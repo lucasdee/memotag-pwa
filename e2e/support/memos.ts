@@ -78,3 +78,33 @@ export const openEditor = async (page: Page, memoTitle: string) => {
  */
 export const authorChip = (scope: Page | Locator, author: TestUser) =>
   scope.getByText(`By ${userLabel(author)}`, { exact: true });
+
+/**
+ * Opens a memo's page and waits until its "Shared with" list has loaded, which it has once
+ * the signed-in user's own row (with the "You" chip) is there. Returns the list.
+ */
+export const openMemoPage = async (page: Page, memoUuid: string) => {
+  await page.goto(`/memos/${memoUuid}`);
+  const list = page.getByRole('list', { name: 'Assignees' });
+  await expect(list.getByText('You', { exact: true })).toBeVisible();
+  return list;
+};
+
+/** A user's row on the "Shared with" list, found by their exact label, not "Assigned by …". */
+export const assigneeRow = (list: Locator, user: TestUser) =>
+  list
+    .getByRole('listitem')
+    .filter({ has: list.page().getByText(userLabel(user), { exact: true }) });
+
+/** The usernames on the "Shared with" list, in order: each row's first "(@…)". */
+export const assigneeUsernames = async (list: Locator) =>
+  (await list.getByRole('listitem').allTextContents()).map(
+    (text) => text.match(/\(@([^)]+)\)/)?.[1],
+  );
+
+/** The Remove button of a user's row. */
+export const removeButton = (page: Page, user: TestUser) =>
+  page.getByRole('button', { name: `Remove ${userLabel(user)}` });
+
+/** The Leave button on the signed-in user's own row. */
+export const leaveButton = (page: Page) => page.getByRole('button', { name: 'Leave', exact: true });
