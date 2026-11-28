@@ -94,7 +94,7 @@ Open DevTools → Application to inspect the registered service worker and cache
 - `src/components/InstallPrompt.tsx` — custom PWA install UI
 - `src/components/Offline.tsx` — offline indicator component
 - `src/hooks/useOnlineStatus.ts` — online/offline hook
-- `e2e/`, `playwright.config.ts` — end-to-end tests with Playwright
+- `e2e/`, `playwright.config.ts` — end-to-end tests with Playwright; `scripts/e2e-local.mjs` runs them against a database in Docker
 - `public/` — static assets and PWA icons
 
 ## Testing
@@ -112,16 +112,20 @@ The tests in `e2e/` drive the app in Chromium against a real insane-node-rest-ap
 
 Prerequisites:
 
-- insane-node-rest-api checked out next to this repo (or set `API_DIR` to its folder), with its `.env` set up and its database migrated. Its `CORS_ORIGIN` must be `http://localhost:5173`.
+- insane-node-rest-api checked out next to this repo (or set `API_DIR` to its folder), with `npm install` run there and its `.env` set up. Its `CORS_ORIGIN` must be `http://localhost:5173`.
 - The browser, once: `npx playwright install chromium`.
+- For `test:e2e:local`: Docker.
 
 ```bash
-npm run test:e2e      # starts the API and the dev server, runs the tests headless
-npm run test:e2e:ui   # Playwright's UI mode, to run and debug single tests
+npm run test:e2e:local       # against a throwaway database in Docker (recommended)
+npm run test:e2e             # against the database in the API's .env
+npm run test:e2e:ui          # Playwright's UI mode, to run and debug single tests
 npx playwright show-report   # the HTML report of the last run, with traces of failures
 ```
 
-- Playwright starts the API (`npm run dev` in `API_DIR`, with `RATE_LIMIT_ENABLED=false`) and this app's dev server on port 5173. When they are already running it uses them, so start an API you run yourself with `RATE_LIMIT_ENABLED=false`, or the per-IP limits on register and login stop the tests.
+`npm run test:e2e:local` (`scripts/e2e-local.mjs`) starts the MariaDB in `e2e/compose.yml`, the same database CI uses. It applies the API's migrations, runs Playwright with the API pointed at it, and removes the database again. The data lives in memory, so every run starts from an empty database and leaves nothing behind. It takes Playwright's arguments, such as `npm run test:e2e:local -- e2e/auth.spec.ts` or `-- --ui`, and `-- --keep-db` keeps the database running for the next run. The database listens on `127.0.0.1:3307` (`E2E_DB_PORT`). The rest of the API's settings, such as the JWT secrets, still come from its `.env`.
+
+- Playwright starts the API (`npm run dev` in `API_DIR`, with `RATE_LIMIT_ENABLED=false`) and this app's dev server on port 5173. With `npm run test:e2e`, it uses servers that are already running, so start an API you run yourself with `RATE_LIMIT_ENABLED=false`, or the per-IP limits on register and login stop the tests. `npm run test:e2e:local` always starts its own API, and stops if port 3000 is taken.
 - Every test registers its own users, named `e2e_…`, through the API, and deletes them afterwards, even when it fails. Their passwords follow from their usernames, so run the tests against a test database only.
 - A test also fails on browser problems its assertions don't check: console errors, uncaught exceptions, failed requests, and API responses of 400 and above. Tests allow the ones they expect with `errors.allow(...)` (see `e2e/fixtures.ts`).
 - Fixtures (`e2e/fixtures.ts`): `newUser` (a unique user, for tests that register through the UI), `createUser` (registered through the API), `pageFor(user)` (a page in its own browser context, signed in through the API), and `errors`.

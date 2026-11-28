@@ -1,0 +1,21 @@
+# A throwaway database for the end-to-end tests, like the service in .github/workflows/e2e.yml.
+# scripts/e2e-local.mjs (npm run test:e2e:local) starts it, migrates it and removes it again.
+# The data lives in memory (tmpfs), so every start is an empty database.
+name: insane-react-pwa-e2e
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: e2e
+      MARIADB_DATABASE: memotag_e2e
+    ports:
+      # Only on this machine: the root password is no secret.
+      - '127.0.0.1:${E2E_DB_PORT:-3307}:3306'
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 2s
+      timeout: 5s
+      retries: 30

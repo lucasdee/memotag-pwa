@@ -21,6 +21,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
+    "test:e2e:local": "node scripts/e2e-local.mjs",
     "types:sync": "node scripts/sync-api-types.mjs"
   },
   "dependencies": {
