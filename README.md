@@ -125,6 +125,7 @@ npx playwright show-report   # the HTML report of the last run, with traces of f
 - Every test registers its own users, named `e2e_…`, through the API, and deletes them afterwards, even when it fails. Their passwords follow from their usernames, so run the tests against a test database only.
 - A test also fails on browser problems its assertions don't check: console errors, uncaught exceptions, failed requests, and API responses of 400 and above. Tests allow the ones they expect with `errors.allow(...)` (see `e2e/fixtures.ts`).
 - Fixtures (`e2e/fixtures.ts`): `newUser` (a unique user, for tests that register through the UI), `createUser` (registered through the API), `pageFor(user)` (a page in its own browser context, signed in through the API), and `errors`.
+- CI: `.github/workflows/e2e.yml` runs the suite on every push to `main` and every pull request. It checks out insane-node-rest-api's `main` next to this repo, builds it, migrates a throwaway MariaDB, and uploads the HTML report and traces when a test fails.
 - Environment variables: `API_DIR` (default `../insane-node-rest-api`), `E2E_API_CMD` (default `npm run dev`), `E2E_API_URL` (default `http://localhost:3000`), `E2E_WORKERS` (default 2 locally).
 
 ## Development notes
