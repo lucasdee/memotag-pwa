@@ -4,14 +4,20 @@ import { makeUser, type RegisteredUser, type TestUser } from './support/users';
 
 const APP_ORIGIN = 'http://localhost:5173';
 
+/** A GET to the origin that the browser cancelled. */
+const abortedGet = (origin: string) =>
+  new RegExp(`request failed: GET ${origin}/\\S* net::ERR_ABORTED$`);
+
 /**
  * Problems the browser reports that aren't worth a failure:
  * - a page that loads without a session asks for a refresh and gets a 401;
- * - `page.goto` cancels requests of the page it leaves (such as the favicon).
+ * - `page.goto` cancels the GETs still running on the page it leaves, such as the favicon,
+ *   or a list the page was still loading. Other cancelled requests still count.
  */
 const ALWAYS_ALLOWED = [
   /POST \/auth\/refresh -> 401$/,
-  new RegExp(`request failed: GET ${APP_ORIGIN}/\\S* net::ERR_ABORTED$`),
+  abortedGet(APP_ORIGIN),
+  abortedGet(API_URL),
 ];
 
 /**
@@ -111,8 +117,9 @@ export const test = base.extend<Fixtures>({
       return user;
     });
     // Also when the test failed: the test database keeps no users behind. A user the test
-    // never registered, or deleted itself, is skipped.
-    await Promise.all(users.map((user) => deleteAccount(request, user)));
+    // never registered, or deleted itself, is skipped. One at a time: deleting accounts that
+    // share memos at the same moment is a race no test here is about.
+    for (const user of users) await deleteAccount(request, user);
   },
 
   createUser: async ({ request, newUser }, use) => {

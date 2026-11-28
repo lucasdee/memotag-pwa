@@ -12,6 +12,13 @@ import type { RegisteredUser, TestUser } from './users';
 /** Base URL of insane-node-rest-api, without a trailing slash. */
 export const API_URL = (process.env.E2E_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 
+/**
+ * Sent with every call here. Node closes a kept-alive connection after 5 idle seconds, and a
+ * request that goes out on it just then fails with ECONNRESET: browsers retry those, but
+ * Playwright's API client doesn't. A test's setup and its cleanup are often that far apart.
+ */
+const NEW_CONNECTION = { Connection: 'close' };
+
 /** Thrown when the API answers a setup or cleanup call with an unexpected status. */
 const failed = async (what: string, response: Awaited<ReturnType<APIRequestContext['get']>>) =>
   new Error(`${what}: ${response.status()} ${await response.text()}`);
@@ -24,7 +31,10 @@ export const register = async (request: APIRequestContext, user: TestUser): Prom
     password: user.password,
     displayName: user.displayName ?? undefined,
   };
-  const response = await request.post(`${API_URL}/auth/register`, { data });
+  const response = await request.post(`${API_URL}/auth/register`, {
+    headers: NEW_CONNECTION,
+    data,
+  });
   if (!response.ok()) throw await failed(`Registering ${user.username}`, response);
   return (await response.json()) as User;
 };
@@ -39,6 +49,7 @@ export const login = async (
   user: TestUser,
 ): Promise<AuthResponse | null> => {
   const response = await request.post(`${API_URL}/auth/login`, {
+    headers: NEW_CONNECTION,
     data: { username: user.username, password: user.password },
   });
   if (response.status() === 401) return null;
@@ -51,7 +62,7 @@ export const deleteAccount = async (request: APIRequestContext, user: TestUser) 
   const auth = await login(request, user);
   if (!auth) return false;
   const response = await request.delete(`${API_URL}/users/me`, {
-    headers: { Authorization: `Bearer ${auth.accessToken}` },
+    headers: { ...NEW_CONNECTION, Authorization: `Bearer ${auth.accessToken}` },
     data: { password: user.password },
   });
   if (response.status() === 404) return false;
@@ -66,7 +77,7 @@ export const deleteAccount = async (request: APIRequestContext, user: TestUser) 
 export const apiAs = async (request: APIRequestContext, user: TestUser) => {
   const auth = await login(request, user);
   if (!auth) throw new Error(`Could not log in ${user.username}`);
-  const headers = { Authorization: `Bearer ${auth.accessToken}` };
+  const headers = { ...NEW_CONNECTION, Authorization: `Bearer ${auth.accessToken}` };
 
   const post = async <T>(path: string, data: unknown, what: string): Promise<T> => {
     const response = await request.post(`${API_URL}${path}`, { headers, data });
