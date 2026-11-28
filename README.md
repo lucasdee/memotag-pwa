@@ -121,12 +121,14 @@ npm run test:e2e:local       # against a throwaway database in Docker (recommend
 npm run test:e2e             # against the database in the API's .env
 npm run test:e2e:ui          # Playwright's UI mode, to run and debug single tests
 npx playwright show-report   # the HTML report of the last run, with traces of failures
+npm run test:e2e:cleanup     # deletes test users a stopped run left behind (see below)
 ```
 
 `npm run test:e2e:local` (`scripts/e2e-local.mjs`) starts the MariaDB in `e2e/compose.yml`, the same database CI uses. It applies the API's migrations, runs Playwright with the API pointed at it, and removes the database again. The data lives in memory, so every run starts from an empty database and leaves nothing behind. It takes Playwright's arguments, such as `npm run test:e2e:local -- e2e/auth.spec.ts` or `-- --ui`, and `-- --keep-db` keeps the database running for the next run. The database listens on `127.0.0.1:3307` (`E2E_DB_PORT`). The rest of the API's settings, such as the JWT secrets, still come from its `.env`.
 
 - Playwright starts the API (`npm run dev` in `API_DIR`, with `RATE_LIMIT_ENABLED=false`) and this app's dev server on port 5173. With `npm run test:e2e`, it uses servers that are already running, so start an API you run yourself with `RATE_LIMIT_ENABLED=false`, or the per-IP limits on register and login stop the tests. `npm run test:e2e:local` always starts its own API, and stops if port 3000 is taken.
-- Every test registers its own users, named `e2e_…`, through the API, and deletes them afterwards, even when it fails. Their passwords follow from their usernames, so run the tests against a test database only.
+- Every test registers its own users, named `e2e_…`, through the API, and deletes them afterwards, one at a time, even when it fails. Their passwords follow from their usernames, so run the tests against a test database only.
+- Only a run that is stopped halfway (Ctrl+C, a crash) leaves users behind, and only in the database of `npm run test:e2e`. `npm run test:e2e:cleanup` (`e2e/cleanup.ts`) deletes them, with their memos, through the API at `E2E_API_URL`. Start that API first, with `RATE_LIMIT_ENABLED=false`, since every user costs a login. It lists the `e2e_` users it can't sign in as, such as ones made before passwords followed from usernames.
 - A test also fails on browser problems its assertions don't check: console errors, uncaught exceptions, failed requests, and API responses of 400 and above. Tests allow the ones they expect with `errors.allow(...)` (see `e2e/fixtures.ts`).
 - Fixtures (`e2e/fixtures.ts`): `newUser` (a unique user, for tests that register through the UI), `createUser` (registered through the API), `pageFor(user)` (a page in its own browser context, signed in through the API), and `errors`.
 - CI: `.github/workflows/e2e.yml` runs the suite on every push to `main` and every pull request. It checks out insane-node-rest-api's `main` next to this repo, builds it, migrates a throwaway MariaDB, and uploads the HTML report and traces when a test fails.
