@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import App from '../App';
 import useOnlineStatus from '../hooks/useOnlineStatus';
 import { TEST_PASSWORD, mockApi } from './handlers';
@@ -100,6 +100,23 @@ describe('App', () => {
     expect(card).toHaveTextContent('Your role: ADMIN');
     expect(card).toHaveTextContent('greeting');
     expect(location()).toHaveTextContent(/^\/memos$/);
+  });
+
+  it('deletes the account from the profile and returns to the home screen', async () => {
+    mockApi.session = true;
+    const { user } = renderWithProviders(<App />, { route: '/profile' });
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Password/), TEST_PASSWORD);
+    await user.click(within(dialog).getByRole('button', { name: 'Delete account' }));
+
+    expect(
+      await screen.findByText('Your account and your memos have been deleted.'),
+    ).toBeInTheDocument();
+    expect(location()).toHaveTextContent(/^\/$/);
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(mockApi.accountDeleted).toBe(true);
   });
 
   it('sends unknown paths to the home screen', async () => {

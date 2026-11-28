@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { API_URL } from '../config';
 import type {
   AuthResponse,
+  DeleteAccountRequest,
   LoginRequest,
   Memo,
   MemoAssignment,
@@ -69,6 +70,8 @@ export const mockApi = {
   validTokens: new Set<string>(),
   /** The signed-in user's memos. */
   memos: [] as MockMemo[],
+  /** Set once `DELETE /users/me` succeeded. */
+  accountDeleted: false,
 };
 
 let memoCount = 0;
@@ -129,6 +132,7 @@ export const resetMockApi = () => {
   mockApi.password = TEST_PASSWORD;
   mockApi.validTokens.clear();
   mockApi.memos = [];
+  mockApi.accountDeleted = false;
   memoCount = 0;
 };
 
@@ -250,6 +254,21 @@ export const handlers = [
   http.get(api('/users/me'), ({ request }) =>
     isAuthorized(request) ? HttpResponse.json(mockApi.user) : unauthorized(),
   ),
+
+  // Like the API: checks the password, then deletes the account and all its sessions.
+  http.delete(api('/users/me'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const { password } = (await request.json()) as DeleteAccountRequest;
+    if (password !== mockApi.password) return forbidden('Incorrect password');
+    mockApi.accountDeleted = true;
+    mockApi.session = false;
+    mockApi.validTokens.clear();
+    mockApi.memos = [];
+    return new HttpResponse(null, {
+      status: 204,
+      headers: { 'Set-Cookie': 'refreshToken=; Path=/auth; Max-Age=0' },
+    });
+  }),
 
   http.get(api('/memos'), ({ request }) =>
     isAuthorized(request) ? HttpResponse.json(mockApi.memos.map(listEntry)) : unauthorized(),

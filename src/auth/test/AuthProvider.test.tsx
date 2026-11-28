@@ -11,7 +11,7 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 
 /** Shows the auth state and offers its actions as buttons. */
 const Consumer = () => {
-  const { status, user, signedOutBy, login, register, logout } = useAuth();
+  const { status, user, signedOutBy, login, register, logout, deleteAccount } = useAuth();
   const [error, setError] = useState('');
   const run = (action: () => Promise<void>) => () =>
     action().catch((e: Error) => setError(e.message));
@@ -36,6 +36,8 @@ const Consumer = () => {
         register
       </button>
       <button onClick={run(logout)}>logout</button>
+      <button onClick={run(() => deleteAccount(TEST_PASSWORD))}>delete account</button>
+      <button onClick={run(() => deleteAccount('wrong'))}>bad delete account</button>
     </div>
   );
 };
@@ -125,6 +127,33 @@ describe('AuthProvider', () => {
 
     await waitForStatus('anonymous');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('deletes the account: signs out and clears cached data', async () => {
+    mockApi.session = true;
+    const { user, queryClient } = renderConsumer();
+    await waitForStatus('authenticated');
+    queryClient.setQueryData(['memos'], ['cached']);
+
+    await user.click(screen.getByRole('button', { name: 'delete account' }));
+
+    await waitForStatus('anonymous');
+    expect(screen.getByText('signed out by: deleted')).toBeInTheDocument();
+    expect(mockApi.accountDeleted).toBe(true);
+    expect(queryClient.getQueryData(['memos'])).toBeUndefined();
+    expect(tokenStore.get()).toBeNull();
+  });
+
+  it('rejects a wrong password when deleting the account and stays signed in', async () => {
+    mockApi.session = true;
+    const { user } = renderConsumer();
+    await waitForStatus('authenticated');
+
+    await user.click(screen.getByRole('button', { name: 'bad delete account' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect password');
+    expect(screen.getByText('status: authenticated')).toBeInTheDocument();
+    expect(mockApi.accountDeleted).toBe(false);
   });
 
   it('becomes anonymous when the session expires', async () => {

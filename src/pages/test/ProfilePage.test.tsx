@@ -1,26 +1,34 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { QueryClientProvider } from '@tanstack/react-query';
 import ProfilePage from '../ProfilePage';
 import { AuthContext, type AuthContextValue } from '../../auth/AuthContext';
 import { testUser } from '../../test/handlers';
+import { createTestQueryClient } from '../../test/renderWithProviders';
 import type { User } from '../../api/types';
 
 const renderProfile = (user: User | null) => {
+  const deleteAccount = vi.fn(async () => {});
   const value: AuthContextValue = {
     status: user ? 'authenticated' : 'anonymous',
     user,
     login: async () => {},
     register: async () => {},
     logout: async () => {},
+    deleteAccount,
   };
-  return render(
-    <MemoryRouter>
-      <AuthContext.Provider value={value}>
-        <ProfilePage />
-      </AuthContext.Provider>
-    </MemoryRouter>,
+  const result = render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <MemoryRouter>
+        <AuthContext.Provider value={value}>
+          <ProfilePage />
+        </AuthContext.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+  return { ...result, user: userEvent.setup(), deleteAccount };
 };
 
 /** The value shown under a label of the details list. */
@@ -42,6 +50,21 @@ describe('ProfilePage', () => {
     renderProfile(testUser);
 
     expect(screen.getByRole('link', { name: 'My memos' })).toHaveAttribute('href', '/memos');
+  });
+
+  it('opens the delete account dialog, which Cancel closes', async () => {
+    const { user, deleteAccount } = renderProfile(testUser);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Delete account' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('heading', { name: 'Delete your account?' })).toBeVisible();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(deleteAccount).not.toHaveBeenCalled();
   });
 
   it('uses the username when there is no display name', () => {

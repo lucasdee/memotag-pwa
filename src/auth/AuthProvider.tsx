@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } fr
 import { useQueryClient } from '@tanstack/react-query';
 import * as authApi from '../api/auth';
 import { onSessionExpired, refreshSession } from '../api/session';
-import { getMe } from '../api/users';
+import { tokenStore } from '../api/tokenStore';
+import { deleteMe, getMe } from '../api/users';
 import type { LoginRequest, RegisterRequest, User } from '../api/types';
 import {
   AuthContext,
@@ -70,9 +71,19 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     signOutLocally('logout');
   }, [signOutLocally]);
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await deleteMe(password);
+      // The API deleted the sessions too; the access token no longer finds the account.
+      tokenStore.clear();
+      signOutLocally('deleted');
+    },
+    [signOutLocally],
+  );
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout }),
-    [state, login, register, logout],
+    () => ({ ...state, login, register, logout, deleteAccount }),
+    [state, login, register, logout, deleteAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
