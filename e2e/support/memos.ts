@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { Role } from '../../src/api/types';
 import { userLabel, type TestUser } from './users';
 
@@ -65,3 +65,16 @@ export const assignIn = async (
 /** The message the memos page shows after assigning. */
 export const assignedNotice = (page: Page, target: TestUser, role: Role) =>
   page.getByText(`Assigned to ${userLabel(target)} as ${role}`);
+
+/** Opens a memo's editor from its card on the memos page, which must be open. */
+export const openEditor = async (page: Page, memoTitle: string) => {
+  await card(page, memoTitle).getByRole('link', { name: 'Edit', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Edit memo' })).toBeVisible();
+};
+
+/**
+ * The chip naming a memo's author, as other users see it. Exact, because the "Shared with"
+ * list on the memo page repeats names in "Assigned by …".
+ */
+export const authorChip = (scope: Page | Locator, author: TestUser) =>
+  scope.getByText(`By ${userLabel(author)}`, { exact: true });
