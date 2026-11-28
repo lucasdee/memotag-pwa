@@ -1,12 +1,14 @@
-import type { FC, ReactNode } from 'react';
+import { useState, type FC, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Avatar, Button, Chip, Container, Paper, Stack, Typography } from '@mui/material';
 import { useAuth } from '../auth/useAuth';
 import { formatDate } from '../utils/format';
+import DeleteAccountDialog from '../components/DeleteAccountDialog';
 
 /** The signed-in user's account. Only rendered inside RequireAuth, so `user` is set. */
 const ProfilePage: FC = () => {
   const { user } = useAuth();
+  const [deleting, setDeleting] = useState(false);
   if (!user) return null;
 
   const name = user.displayName || user.username;
@@ -35,10 +37,19 @@ const ProfilePage: FC = () => {
             </Typography>
           </ProfileField>
         </Stack>
-        <Button component={RouterLink} to='/memos' variant='contained' sx={{ mt: 3 }}>
-          My memos
-        </Button>
+        <Stack
+          direction='row'
+          sx={{ mt: 3, justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}
+        >
+          <Button component={RouterLink} to='/memos' variant='contained'>
+            My memos
+          </Button>
+          <Button color='error' variant='outlined' onClick={() => setDeleting(true)}>
+            Delete account
+          </Button>
+        </Stack>
       </Paper>
+      <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
     </Container>
   );
 };

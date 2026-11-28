@@ -43,6 +43,7 @@ npm run format:check
 ## Features
 
 - Home screen, registration, login and a profile page, with routes only signed-in users can open
+- Account deletion from the profile page, after confirming with your password: it deletes the memos you wrote, the assignments you made, and your access to memos shared with you, then signs you out
 - Memos: list the memos assigned to you, each showing whether you wrote it or who did, create memos, open a memo to edit its title, content and tags, delete memos (after confirming), and assign memos to other users (searched by name). Each memo's page shows who it is shared with, with their role and who assigned them, and lets you remove assignees (after confirming) or leave the memo. What you can do with a memo depends on whether you wrote it and on your role on it: its author can edit and delete it, its ADMINs can edit and delete it, assign any role and remove anyone, its MODs can edit it, assign USERs and remove USERs, its USERs can read it. Anyone can leave a memo except its author, who can't be removed, and anyone can remove assignments they made if their role is at least as high as the assignee's
 - React + TypeScript powered by Vite
 - Material UI (MUI) for UI components
