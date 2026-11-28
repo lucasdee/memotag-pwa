@@ -8,7 +8,7 @@ import prettier from 'eslint-config-prettier';
 import eslintPluginPrettier from 'eslint-plugin-prettier';
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', 'src/api/generated']),
+  globalIgnores(['dist', 'coverage', 'src/api/generated', 'playwright-report', 'test-results']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -27,6 +27,18 @@ export default defineConfig([
     // Test helpers export render functions next to components; fast refresh never loads them.
     files: ['src/test/**', 'src/**/test/**'],
     rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+
+  {
+    // End-to-end tests and their config run in Node, driving the browser with Playwright.
+    files: ['e2e/**', 'playwright.config.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      'react-hooks/rules-of-hooks': 'off',
       'react-refresh/only-export-components': 'off',
     },
   },
