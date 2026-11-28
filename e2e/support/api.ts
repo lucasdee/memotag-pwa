@@ -1,6 +1,13 @@
 import type { APIRequestContext } from '@playwright/test';
-import type { AuthResponse, RegisterRequest } from '../../src/api/types';
-import type { TestUser } from './users';
+import type {
+  AuthResponse,
+  Memo,
+  MemoCreateRequest,
+  RegisterRequest,
+  Role,
+  User,
+} from '../../src/api/types';
+import type { RegisteredUser, TestUser } from './users';
 
 /** Base URL of insane-node-rest-api, without a trailing slash. */
 export const API_URL = (process.env.E2E_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
@@ -10,7 +17,7 @@ const failed = async (what: string, response: Awaited<ReturnType<APIRequestConte
   new Error(`${what}: ${response.status()} ${await response.text()}`);
 
 /** Registers the user through the API. */
-export const register = async (request: APIRequestContext, user: TestUser) => {
+export const register = async (request: APIRequestContext, user: TestUser): Promise<User> => {
   const data: RegisterRequest = {
     username: user.username,
     email: user.email,
@@ -19,6 +26,7 @@ export const register = async (request: APIRequestContext, user: TestUser) => {
   };
   const response = await request.post(`${API_URL}/auth/register`, { data });
   if (!response.ok()) throw await failed(`Registering ${user.username}`, response);
+  return (await response.json()) as User;
 };
 
 /**
@@ -49,4 +57,34 @@ export const deleteAccount = async (request: APIRequestContext, user: TestUser) 
   if (response.status() === 404) return false;
   if (!response.ok()) throw await failed(`Deleting ${user.username}`, response);
   return true;
+};
+
+/**
+ * Calls the API as the user, to set up what a test needs but doesn't test, such as memos
+ * that already exist. Logs in once.
+ */
+export const apiAs = async (request: APIRequestContext, user: TestUser) => {
+  const auth = await login(request, user);
+  if (!auth) throw new Error(`Could not log in ${user.username}`);
+  const headers = { Authorization: `Bearer ${auth.accessToken}` };
+
+  const post = async <T>(path: string, data: unknown, what: string): Promise<T> => {
+    const response = await request.post(`${API_URL}${path}`, { headers, data });
+    if (!response.ok()) throw await failed(what, response);
+    return (await response.json()) as T;
+  };
+
+  return {
+    /** Creates a memo; the user is its author. */
+    createMemo: (memo: MemoCreateRequest) =>
+      post<Memo>('/memos/create', memo, `Creating "${memo.title}"`),
+    /** Assigns the memo to another user with the role. */
+    assign: async (memo: Memo, assignee: RegisteredUser, role: Role) => {
+      await post(
+        '/memos/assign',
+        { memoUuid: memo.uuid, userUuid: assignee.uuid, role },
+        `Assigning "${memo.title}" to ${assignee.username}`,
+      );
+    },
+  };
 };

@@ -1,0 +1,67 @@
+import { expect, type Page } from '@playwright/test';
+import type { Role } from '../../src/api/types';
+import { userLabel, type TestUser } from './users';
+
+/** A memo's card on the memos page. Cards are named by their title (aria-labelledby). */
+export const card = (page: Page, title: string) => page.getByRole('article', { name: title });
+
+/** The tags on a memo's card, for `toHaveText([...])`. */
+export const cardTags = (page: Page, title: string) =>
+  card(page, title).getByRole('list', { name: 'Tags' }).getByRole('listitem');
+
+/** Opens the memos page and waits until the list has loaded. */
+export const gotoMemos = async (page: Page) => {
+  await page.goto('/memos');
+  await expect(page.getByRole('heading', { name: 'My memos' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Loading memos' })).toHaveCount(0);
+};
+
+/** Types a tag into the memo form's tag field and adds it with Enter. */
+export const addTag = async (page: Page, tag: string) => {
+  await page.getByRole('combobox', { name: 'Tags' }).fill(tag);
+  await page.keyboard.press('Enter');
+};
+
+/** Waits until no dialog is open. */
+export const expectNoDialog = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0);
+
+/** Opens the assign dialog of a memo on the memos page, which must be open. */
+export const openAssignDialog = async (page: Page, memoTitle: string) => {
+  await card(page, memoTitle).getByRole('button', { name: 'Assign' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  return dialog;
+};
+
+/** The roles the open assign dialog offers. Closes the list again. */
+export const offeredRoles = async (page: Page) => {
+  await page.getByRole('dialog').getByRole('combobox', { name: 'Role' }).click();
+  const roles = await page.getByRole('option').allTextContents();
+  await page.keyboard.press('Escape');
+  return roles;
+};
+
+/**
+ * In the assign dialog of a memo: searches for the user (by `search`, their username unless
+ * given), picks them, chooses the role and submits. Doesn't wait for the result.
+ */
+export const assignIn = async (
+  page: Page,
+  memoTitle: string,
+  target: TestUser,
+  role: Role,
+  search = target.username,
+) => {
+  const dialog = await openAssignDialog(page, memoTitle);
+  await dialog.getByRole('combobox', { name: 'User' }).fill(search);
+  await page.getByRole('option', { name: userLabel(target) }).click();
+  if (role !== 'USER') {
+    await dialog.getByRole('combobox', { name: 'Role' }).click();
+    await page.getByRole('option', { name: role, exact: true }).click();
+  }
+  await dialog.getByRole('button', { name: 'Assign' }).click();
+};
+
+/** The message the memos page shows after assigning. */
+export const assignedNotice = (page: Page, target: TestUser, role: Role) =>
+  page.getByText(`Assigned to ${userLabel(target)} as ${role}`);

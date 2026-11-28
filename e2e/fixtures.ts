@@ -1,6 +1,6 @@
 import { test as base, type BrowserContext, type Page } from '@playwright/test';
 import { API_URL, deleteAccount, login, register } from './support/api';
-import { makeUser, type TestUser } from './support/users';
+import { makeUser, type RegisteredUser, type TestUser } from './support/users';
 
 const APP_ORIGIN = 'http://localhost:5173';
 
@@ -72,7 +72,7 @@ type Fixtures = {
   /** A new, unique user, not registered: for tests that register through the UI. Deleted afterwards. */
   newUser: (key: string, options?: { displayName?: string | null }) => TestUser;
   /** A new user registered through the API. Deleted afterwards. */
-  createUser: (key: string, options?: { displayName?: string | null }) => Promise<TestUser>;
+  createUser: (key: string, options?: { displayName?: string | null }) => Promise<RegisteredUser>;
   /**
    * A page in a browser context of its own, signed in as the user (through the API, so the
    * refresh-token cookie is set and the app restores the session on load), or signed out
@@ -118,8 +118,8 @@ export const test = base.extend<Fixtures>({
   createUser: async ({ request, newUser }, use) => {
     await use(async (key, options) => {
       const user = newUser(key, options);
-      await register(request, user);
-      return user;
+      const { uuid } = await register(request, user);
+      return { ...user, uuid };
     });
   },
 

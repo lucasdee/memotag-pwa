@@ -7,6 +7,9 @@ export type TestUser = {
   password: string;
 };
 
+/** A test user that is registered, with the uuid the API gave it. */
+export type RegisteredUser = TestUser & { uuid: string };
+
 /** Every test user's username starts with this; `npm run test:e2e:cleanup` deletes them all. */
 export const USERNAME_PREFIX = 'e2e_';
 
