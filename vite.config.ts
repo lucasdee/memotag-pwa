@@ -1,5 +1,5 @@
-/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -56,6 +56,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/setupTests.ts',
+    // e2e/ holds the Playwright tests (npm run test:e2e).
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     css: true,
     coverage: {
       include: ['src/**/*.{ts,tsx}'], // Include all TypeScript and TSX files
