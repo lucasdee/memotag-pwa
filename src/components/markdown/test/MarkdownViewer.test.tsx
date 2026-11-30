@@ -45,13 +45,6 @@ describe('MarkdownViewer', () => {
     );
   });
 
-  it('keeps single newlines of plain-text memos as line breaks', async () => {
-    const { content } = await renderViewer('Milk\nEggs');
-
-    expect(content).toHaveTextContent(/Milk\s+Eggs/);
-    expect(content.querySelector('span[data-type="hardbreak"]')).toBeInTheDocument();
-  });
-
   it('opens safe links in a new tab and drops unsafe ones', async () => {
     const { content } = await renderViewer('[ok](https://example.com) [bad](javascript:alert(1))');
 

@@ -17,12 +17,6 @@ export const markdownSx: SxProps<Theme> = (theme) => ({
     fontVariantLigatures: 'none',
   },
   '& .ProseMirror-selectednode': { outline: `2px solid ${theme.palette.primary.main}` },
-  // Markdown joins lines with a single newline between them, but memos were plain
-  // text, where a newline is a line break. Show it as one, and keep it a newline.
-  '& span[data-type="hardbreak"][data-is-inline="true"]::after': {
-    content: '"\\A"',
-    whiteSpace: 'pre',
-  },
   // Blocks are spaced only from the block before them, so the content has no outer
   // margins. (Emotion warns about :first-child, which would be the other way.)
   '& p, & h1, & h2, & h3, & h4, & h5, & h6, & ul, & ol, & blockquote, & pre, & table, & hr': {

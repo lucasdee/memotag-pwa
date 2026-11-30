@@ -61,18 +61,6 @@ test.describe('markdown content', () => {
     expect((await updated).postDataJSON().content).toBe(markdown.trim());
   });
 
-  test('plain-text memos keep their line breaks', async ({ request, createUser, pageFor }) => {
-    const alice = await createUser('alice');
-    await (await apiAs(request, alice)).createMemo({ title: 'Shop', content: 'Milk\nEggs' });
-    const page = await pageFor(alice);
-
-    await gotoMemos(page);
-    const paragraph = memoContent(card(page, 'Shop')).locator('p');
-    await expect(paragraph).toHaveText(/Milk\s+Eggs/);
-    // Two lines of 24px, not one.
-    expect((await paragraph.boundingBox())?.height).toBeGreaterThan(40);
-  });
-
   test('other people’s markdown can’t run scripts, and links open in a new tab', async ({
     request,
     createUser,
