@@ -22,6 +22,26 @@ export const addTag = async (page: Page, tag: string) => {
   await page.keyboard.press('Enter');
 };
 
+/** The memo form's markdown editor (Milkdown), a textbox named Content. */
+export const contentEditor = (page: Page) => page.getByRole('textbox', { name: 'Content' });
+
+/**
+ * Replaces the content in the memo form's editor by typing `text`. Each `\n` presses
+ * Enter, which starts a new paragraph, as in any rich-text editor.
+ */
+export const typeContent = async (page: Page, text: string) => {
+  await contentEditor(page).click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Backspace');
+  for (const [index, line] of text.split('\n').entries()) {
+    if (index > 0) await page.keyboard.press('Enter');
+    await page.keyboard.type(line);
+  }
+};
+
+/** A memo's content as Milkdown renders it, on its card or its page. */
+export const memoContent = (scope: Page | Locator) => scope.locator('.ProseMirror');
+
 /** Waits until no dialog is open. */
 export const expectNoDialog = (page: Page) => expect(page.getByRole('dialog')).toHaveCount(0);
 

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import MemoCard from '../MemoCard';
 import type { MemoListItem, Role } from '../../../api/types';
+import { findMarkdown } from '../../../test/markdown';
 
 const item = (role: Role, tags = ['home', 'work']): MemoListItem => ({
   memoUuid: 'm-1',
@@ -44,11 +45,11 @@ const renderCard = (memo: MemoListItem, currentUserUuid = 'u-1') => {
 };
 
 describe('MemoCard', () => {
-  it('shows the memo, its tags and the user’s role on it', () => {
+  it('shows the memo, its tags and the user’s role on it', async () => {
     const { card } = renderCard(item('USER'));
 
     expect(within(card).getByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
-    expect(within(card).getByText(/Milk\s+Eggs/)).toBeInTheDocument();
+    expect(await findMarkdown(card)).toHaveTextContent(/Milk\s+Eggs/);
     expect(within(card).getByText('Your role: USER')).toBeInTheDocument();
     expect(within(card).getByText(/2026/)).toBeInTheDocument();
     const tags = within(card).getByRole('list', { name: 'Tags' });
@@ -57,6 +58,17 @@ describe('MemoCard', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['home', 'work']);
+  });
+
+  it('formats the content from its markdown, as a preview', async () => {
+    const memo = item('USER');
+    memo.memo.content = '**Milk** and _eggs_';
+    const { card } = renderCard(memo);
+
+    const content = await findMarkdown(card);
+    expect(content.querySelector('strong')).toHaveTextContent('Milk');
+    expect(content.querySelector('em')).toHaveTextContent('eggs');
+    expect(card.querySelector('[data-overflowing]')).toBeInTheDocument();
   });
 
   it('tells the user they wrote the memo', () => {
