@@ -47,6 +47,7 @@ npm run format:check
 - Memos: list the memos assigned to you, each showing whether you wrote it or who did, create memos, open a memo to edit its title, content and tags, delete memos (after confirming), and assign memos to other users (searched by name). Each memo's page shows who it is shared with, with their role and who assigned them, and lets you remove assignees (after confirming) or leave the memo. What you can do with a memo depends on whether you wrote it and on your role on it: its author can edit and delete it, its ADMINs can edit and delete it, assign any role and remove anyone, its MODs can edit it, assign USERs and remove USERs, its USERs can read it. Anyone can leave a memo except its author, who can't be removed, and anyone can remove assignments they made if their role is at least as high as the assignee's
 - React + TypeScript powered by Vite
 - Material UI (MUI) for UI components
+- Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B), memo cards show a preview of the first lines, and a single newline stays a line break, as in older plain-text memos. Milkdown loads in its own chunk the first time a memo is shown
 - Progressive Web App support via `vite-plugin-pwa`
 - Service worker registration and runtime caching
 - Custom install prompt UI and offline indicator component
@@ -88,6 +89,7 @@ Open DevTools → Application to inspect the registered service worker and cache
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/pages/` — home, login, register, profile, memo list, new memo and memo editor pages
 - `src/components/memos/` — memo card, tag input, user search, assignee list, and the assign, delete and remove-assignee dialogs
+- `src/components/markdown/` — the markdown editor and viewer for memo content (Milkdown, loaded lazily)
 - `src/hooks/useMemos.ts`, `src/hooks/useUserSearch.ts` — React Query hooks for memos, tags and users
 - `src/utils/permissions.ts` — what each role on a memo allows
 - `src/utils/validation.ts` — form and tag checks mirroring the API's rules
@@ -99,7 +101,7 @@ Open DevTools → Application to inspect the registered service worker and cache
 
 ## Testing
 
-Unit tests are powered by Vitest, React Testing Library and user-event. They live in `test/` folders next to the code; setup is in `src/setupTests.ts`. Requests go to an [MSW](https://mswjs.io) server (`src/test/server.ts`) whose handlers in `src/test/handlers.ts` behave like the API, so no backend is needed; override them per test with `server.use(...)`. `renderWithProviders` (`src/test/renderWithProviders.tsx`) renders with React Query, a router and the auth provider. Coverage must stay at 90% or more.
+Unit tests are powered by Vitest, React Testing Library and user-event. They live in `test/` folders next to the code; setup is in `src/setupTests.ts`. Requests go to an [MSW](https://mswjs.io) server (`src/test/server.ts`) whose handlers in `src/test/handlers.ts` behave like the API, so no backend is needed; override them per test with `server.use(...)`. `renderWithProviders` (`src/test/renderWithProviders.tsx`) renders with React Query, a router and the auth provider. jsdom can't type into the Milkdown editor, so page tests swap it for a textarea with `vi.mock(..., () => import('…/test/MarkdownEditorStub'))`; the tests in `src/components/markdown/test/` cover the real editor. Coverage must stay at 90% or more.
 
 ```bash
 npm run test

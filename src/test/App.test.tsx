@@ -7,6 +7,8 @@ import { expireSession } from '../api/session';
 import { renderWithProviders } from './renderWithProviders';
 
 vi.mock('../hooks/useOnlineStatus', () => ({ default: vi.fn(() => true) }));
+// jsdom can't type into Milkdown; the markdown tests cover the real editor.
+vi.mock('../components/markdown/MarkdownEditor', () => import('./MarkdownEditorStub'));
 
 const location = () => screen.getByTestId('location');
 

@@ -2,6 +2,7 @@ import { useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import TagInput from './TagInput';
+import MarkdownEditor from '../markdown/MarkdownEditor';
 import { useTagsQuery } from '../../hooks/useMemos';
 import { errorMessage, fieldErrors } from '../../api/errors';
 import { hasErrors, validateMemo, type FieldErrors, type MemoValues } from '../../utils/validation';
@@ -70,12 +71,10 @@ const MemoForm: FC<Props> = ({
         error={!!errors.title}
         helperText={errors.title}
       />
-      <TextField
+      <MarkdownEditor
         label='Content'
-        multiline
-        minRows={5}
-        value={values.content}
-        onChange={(event) => set('content', event.target.value)}
+        initialValue={initialValues.content}
+        onChange={(content) => set('content', content)}
         error={!!errors.content}
         helperText={errors.content}
       />

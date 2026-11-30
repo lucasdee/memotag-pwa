@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
@@ -6,6 +6,9 @@ import { server } from '../../test/server';
 import { api, mockApi, seedMemo } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { MemoCreateRequest } from '../../api/types';
+
+// jsdom can't type into Milkdown; the markdown tests cover the real editor.
+vi.mock('../../components/markdown/MarkdownEditor', () => import('../../test/MarkdownEditorStub'));
 
 beforeEach(() => {
   mockApi.session = true;

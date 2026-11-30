@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { apiAs } from './support/api';
-import { addTag, authorChip, card, cardTags, gotoMemos, openEditor } from './support/memos';
+import {
+  addTag,
+  authorChip,
+  card,
+  cardTags,
+  contentEditor,
+  gotoMemos,
+  openEditor,
+  typeContent,
+} from './support/memos';
 
 const TITLE = 'Groceries';
 const YOU_WROTE_IT = 'You’re the author';
@@ -132,7 +141,7 @@ test.describe('a MOD', () => {
     await expect(deleteButton(page)).toHaveCount(0);
     await expect(page.getByLabel('Title')).toHaveValue(TITLE);
 
-    await page.getByLabel('Content').fill('Edited by Bob');
+    await typeContent(page, 'Edited by Bob');
     await addTag(page, 'Shared');
     await page.getByRole('button', { name: 'Save changes' }).click();
 
@@ -144,7 +153,7 @@ test.describe('a MOD', () => {
     const alicePage = await pageFor(alice, 'alice');
     await gotoMemos(alicePage);
     await openEditor(alicePage, TITLE);
-    await expect(alicePage.getByLabel('Content')).toHaveValue('Edited by Bob');
+    await expect(contentEditor(alicePage)).toHaveText('Edited by Bob');
   });
 });
 

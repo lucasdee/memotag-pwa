@@ -17,6 +17,7 @@ import AuthorChip from '../components/memos/AuthorChip';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import MemoAssignees from '../components/memos/MemoAssignees';
 import MemoForm from '../components/memos/MemoForm';
+import MarkdownViewer from '../components/markdown/MarkdownViewer';
 import { useMemoQuery, useUpdateMemo } from '../hooks/useMemos';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage, hasStatus } from '../api/errors';
@@ -132,9 +133,7 @@ const MemoDetails: FC<{ item: MemoListItem }> = ({ item }) => {
             <Alert severity='info' sx={{ mb: 2 }}>
               You can read this memo. Only its author, MODs and ADMINs can edit it.
             </Alert>
-            <Typography sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-              {memo.content}
-            </Typography>
+            <MarkdownViewer value={memo.content} />
             {memo.tags.length > 0 && (
               <Stack
                 component='ul'

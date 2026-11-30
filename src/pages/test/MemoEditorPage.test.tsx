@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, authoredBy, mockApi, otherUsers, seedMemo, type MockMemo } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { findMarkdown } from '../../test/markdown';
 import type { MemoUpdateRequest } from '../../api/types';
+
+// jsdom can't type into Milkdown; the markdown tests cover the real editor.
+vi.mock('../../components/markdown/MarkdownEditor', () => import('../../test/MarkdownEditorStub'));
 
 beforeEach(() => {
   mockApi.session = true;
@@ -99,7 +103,7 @@ describe('MemoEditorPage', () => {
     expect(screen.getByText('By Bob Builder (@bob)')).toBeInTheDocument();
     expect(screen.getByText('Your role: USER')).toBeInTheDocument();
     expect(screen.getByText(/Only its author, MODs and ADMINs can edit it/)).toBeInTheDocument();
-    expect(screen.getByText(/Line one\s+Line two/)).toBeInTheDocument();
+    expect(await findMarkdown()).toHaveTextContent(/Line one\s+Line two/);
     const tags = screen.getByRole('list', { name: 'Tags' });
     expect(within(tags).getByText('work')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();

@@ -8,8 +8,10 @@ import {
   cardTags,
   expectNoDialog,
   gotoMemos,
+  memoContent,
   offeredRoles,
   openAssignDialog,
+  typeContent,
 } from './support/memos';
 import { userLabel } from './support/users';
 
@@ -56,7 +58,7 @@ test.describe('creating memos', () => {
 
     await page.goto('/memos/new');
     await page.getByLabel('Title').fill('Groceries');
-    await page.getByLabel('Content').fill('Milk\nEggs\nBread');
+    await typeContent(page, 'Milk\nEggs\nBread');
     await addTag(page, 'Home');
     await addTag(page, 'food');
     await page.getByRole('button', { name: 'Create memo' }).click();
@@ -67,7 +69,7 @@ test.describe('creating memos', () => {
     await expect(groceries.getByText('Your role: ADMIN')).toBeVisible();
     // Tags are stored in lower case and listed in order.
     await expect(cardTags(page, 'Groceries')).toHaveText(['food', 'home']);
-    await expect(groceries.getByText(/Milk\s+Eggs\s+Bread/)).toBeVisible();
+    await expect(memoContent(groceries).locator('p')).toHaveText(['Milk', 'Eggs', 'Bread']);
 
     await page.reload();
     await expect(cardTags(page, 'Groceries')).toHaveText(['food', 'home']);
@@ -90,7 +92,7 @@ test.describe('creating memos', () => {
 
     await page.goto('/memos/new');
     await page.getByLabel('Title').fill('Trip plan');
-    await page.getByLabel('Content').fill('Plan the trip');
+    await typeContent(page, 'Plan the trip');
     await page.getByRole('combobox', { name: 'Tags' }).click();
     await expect(page.getByRole('option', { name: 'home' })).toBeVisible();
     await page.keyboard.press('Escape');

@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
+  Box,
   Button,
   Card,
   CardActions,
@@ -17,6 +18,7 @@ import type { MemoListItem } from '../../api/types';
 import { canAssign, canDeleteMemo, canEditMemo, isAuthor } from '../../utils/permissions';
 import { formatDate } from '../../utils/format';
 import AuthorChip from './AuthorChip';
+import MarkdownViewer from '../markdown/MarkdownViewer';
 
 type Props = {
   item: MemoListItem;
@@ -53,9 +55,9 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
           </Typography>
           <AuthorChip memo={memo} currentUserUuid={currentUserUuid} />
         </Stack>
-        <Typography sx={{ mt: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-          {memo.content}
-        </Typography>
+        <Box sx={{ mt: 1.5 }}>
+          <MarkdownViewer value={memo.content} maxLines={8} />
+        </Box>
         {memo.tags.length > 0 && (
           <Stack
             component='ul'
