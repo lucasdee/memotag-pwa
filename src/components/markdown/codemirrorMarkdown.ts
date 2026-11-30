@@ -1,7 +1,7 @@
-import { alpha, type Theme } from '@mui/material';
+import { alpha, type PaletteColor, type Theme } from '@mui/material';
 import { defineLanguageFacet, HighlightStyle, Language } from '@codemirror/language';
 import { EditorView } from '@codemirror/view';
-import { tags } from '@lezer/highlight';
+import { styleTags, Tag, tags } from '@lezer/highlight';
 import { GFM, parser } from '@lezer/markdown';
 import { CODE_FONT, LINE_HEIGHT_EM } from './markdownSx';
 
@@ -10,28 +10,49 @@ import { CODE_FONT, LINE_HEIGHT_EM } from './markdownSx';
  * Built from the parser directly: @codemirror/lang-markdown would also bring in HTML,
  * CSS and JavaScript support for embedded code, which memos don't need.
  */
+/**
+ * List markers (`-`, `*`, `1.`), which the parser tags as markup like `#` and `**`. A tag
+ * of their own lets them stand out, so a list's shape shows at a glance.
+ */
+export const listMark = Tag.define(tags.processingInstruction);
+
 export const markdownLanguage = new Language(
   defineLanguageFacet(),
-  parser.configure(GFM),
+  parser.configure([GFM, { props: [styleTags({ ListMark: listMark })] }]),
   [],
   'markdown',
 );
 
-/** Colours for markdown source, from the app's theme. */
-export const markdownHighlight = (theme: Theme) =>
-  HighlightStyle.define([
-    { tag: tags.heading, fontWeight: 'bold', color: theme.palette.primary.light },
-    { tag: tags.strong, fontWeight: 'bold' },
-    { tag: tags.emphasis, fontStyle: 'italic' },
-    { tag: tags.strikethrough, textDecoration: 'line-through' },
-    { tag: [tags.link, tags.url], color: theme.palette.primary.main },
-    { tag: tags.monospace, backgroundColor: theme.palette.action.hover },
+/**
+ * Colours for markdown source, from the app's theme: each kind of formatting in its own
+ * colour, and the markup characters dimmed so the text stands out.
+ */
+export const markdownHighlight = (theme: Theme) => {
+  const { palette } = theme;
+  // The light shades read well on a dark background, the dark ones on a light one.
+  const shade = (color: PaletteColor) => (palette.mode === 'dark' ? color.light : color.dark);
+  return HighlightStyle.define([
+    { tag: tags.heading, fontWeight: 'bold', color: palette.primary.main },
+    { tag: tags.strong, fontWeight: 'bold', color: shade(palette.warning) },
+    { tag: tags.emphasis, fontStyle: 'italic', color: palette.secondary.main },
+    { tag: tags.strikethrough, textDecoration: 'line-through', color: palette.text.secondary },
+    { tag: tags.link, color: shade(palette.info) },
+    { tag: tags.url, color: alpha(shade(palette.info), 0.7), textDecoration: 'underline' },
     {
-      // The markup itself (#, *, >, [](), ```), quotes and rules.
-      tag: [tags.processingInstruction, tags.labelName, tags.quote, tags.contentSeparator],
-      color: theme.palette.text.secondary,
+      tag: tags.monospace,
+      color: shade(palette.success),
+      backgroundColor: alpha(shade(palette.success), 0.14),
+      borderRadius: '2px',
+    },
+    { tag: tags.quote, fontStyle: 'italic', color: palette.text.secondary },
+    { tag: listMark, color: shade(palette.warning) },
+    {
+      // The markup itself (#, **, >, [](), ```), link labels and rules.
+      tag: [tags.processingInstruction, tags.labelName, tags.contentSeparator],
+      color: palette.text.disabled,
     },
   ]);
+};
 
 const MIN_HEIGHT = `${5 * LINE_HEIGHT_EM}rem`;
 const PADDING_PX = 12;
