@@ -39,6 +39,26 @@ export const typeContent = async (page: Page, text: string) => {
   }
 };
 
+/**
+ * Switches the memo form's content editor to formatted text (Milkdown) or markdown
+ * source (CodeMirror), and waits until that editor is ready. The choice is remembered in
+ * localStorage, which each test's fresh browser context starts without.
+ */
+export const setEditorMode = async (page: Page, mode: 'Formatted' | 'Markdown') => {
+  await page
+    .getByRole('group', { name: 'Editor mode' })
+    .getByRole('button', { name: mode })
+    .click();
+  await expect(contentEditor(page)).toHaveClass(mode === 'Markdown' ? /cm-content/ : /ProseMirror/);
+};
+
+/** The lines of the markdown source editor, for `toHaveText([...])`. */
+export const sourceLines = (page: Page) => contentEditor(page).locator('.cm-line');
+
+/** The numbers in the markdown source editor's gutter, for `toHaveText([...])`. */
+export const sourceLineNumbers = (page: Page) =>
+  page.locator('.cm-lineNumbers .cm-gutterElement').filter({ visible: true });
+
 /** A memo's content as Milkdown renders it, on its card or its page. */
 export const memoContent = (scope: Page | Locator) => scope.locator('.ProseMirror');
 

@@ -1,5 +1,5 @@
 import type { FC, ReactElement } from 'react';
-import { IconButton, Stack, Tooltip } from '@mui/material';
+import { Stack } from '@mui/material';
 import CodeIcon from '@mui/icons-material/Code';
 import DataObjectIcon from '@mui/icons-material/DataObject';
 import FormatBoldIcon from '@mui/icons-material/FormatBold';
@@ -26,6 +26,7 @@ import {
 } from '@milkdown/kit/preset/commonmark';
 import { toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
 import { callCommand, type $Command } from '@milkdown/kit/utils';
+import { ToolbarButton } from './ToolbarButton';
 
 type Action = { label: string; shortcut?: string; icon: ReactElement; run: (ctx: Ctx) => boolean };
 
@@ -86,29 +87,15 @@ const MarkdownToolbar: FC<{ editor: Editor | undefined }> = ({ editor }) => {
   };
 
   return (
-    <Stack
-      role='toolbar'
-      aria-label='Formatting'
-      direction='row'
-      sx={{ flexWrap: 'wrap', px: 0.5, py: 0.25 }}
-    >
+    <Stack role='toolbar' aria-label='Formatting' direction='row' sx={{ flexWrap: 'wrap' }}>
       {ACTIONS.map((action) => (
-        <Tooltip
+        <ToolbarButton
           key={action.label}
-          title={action.shortcut ? `${action.label} (${action.shortcut})` : action.label}
-        >
-          <IconButton
-            // The toolbar sits in the memo form; a submit button would save it.
-            type='button'
-            size='small'
-            aria-label={action.label}
-            // Keep the editor's selection, so the button formats what is selected.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => run(action)}
-          >
-            {action.icon}
-          </IconButton>
-        </Tooltip>
+          label={action.label}
+          shortcut={action.shortcut}
+          icon={action.icon}
+          onClick={() => run(action)}
+        />
       ))}
     </Stack>
   );
