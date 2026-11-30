@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, type MemoryRouterProps } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '../auth/AuthProvider';
+import { ThemePreferenceProvider } from '../theme/ThemePreferenceProvider';
 
 export const createTestQueryClient = () =>
   new QueryClient({
@@ -25,20 +26,22 @@ type Options = {
 };
 
 /**
- * Renders `ui` with everything the app provides in main.tsx (React Query, a router
- * and the AuthProvider), plus a LocationProbe. Returns a user-event instance too.
+ * Renders `ui` with everything the app provides in main.tsx (the theme, React Query, a
+ * router and the AuthProvider), plus a LocationProbe. Returns a user-event instance too.
  */
 export const renderWithProviders = (ui: ReactElement, options: Options = {}) => {
   const { route = '/', queryClient = createTestQueryClient(), withoutAuth = false } = options;
   const content: ReactNode = withoutAuth ? ui : <AuthProvider>{ui}</AuthProvider>;
   const user = userEvent.setup();
   const result = render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        {content}
-        <LocationProbe />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemePreferenceProvider>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[route]}>
+          {content}
+          <LocationProbe />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ThemePreferenceProvider>,
   );
   return { ...result, user, queryClient };
 };

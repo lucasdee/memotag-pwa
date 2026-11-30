@@ -7,16 +7,10 @@ import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import App from './App.tsx';
 import { AuthProvider } from './auth/AuthProvider';
 import { createQueryClient } from './queryClient';
-
-const theme = createTheme({
-  palette: {
-    mode: 'dark',
-  },
-});
+import { ThemePreferenceProvider } from './theme/ThemePreferenceProvider';
 
 registerSW({
   onNeedRefresh() {},
@@ -27,8 +21,7 @@ const queryClient = createQueryClient();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemePreferenceProvider>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
@@ -36,6 +29,6 @@ createRoot(document.getElementById('root')!).render(
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>
-    </ThemeProvider>
+    </ThemePreferenceProvider>
   </StrictMode>,
 );

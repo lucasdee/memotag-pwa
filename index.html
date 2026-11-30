@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Paints the theme picked on the profile page (see src/theme) before the app loads, so a
+      // dark theme doesn't flash white. The app clears this once its own styles apply.
+      try {
+        var theme = localStorage.getItem('themePreference');
+        var style = document.documentElement.style;
+        if (theme === 'light') style.colorScheme = 'light';
+        if (theme === 'dark' || theme === 'extraDark') style.colorScheme = 'dark';
+        if (theme === 'extraDark') style.background = '#000';
+      } catch (e) {
+        // Storage is blocked: the browser's own light or dark applies.
+      }
+    </script>
     <title>insane-react-pwa</title>
   </head>
   <body>

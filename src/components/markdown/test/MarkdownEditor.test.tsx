@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
+import { ThemeProvider } from '@mui/material';
+import { createAppTheme } from '../../../theme/createAppTheme';
 import MarkdownEditor, { type MarkdownEditorProps } from '../MarkdownEditor';
 import MarkdownToolbar from '../MarkdownToolbar';
 import { EDITOR_MODE_KEY } from '../useEditorMode';
@@ -287,6 +289,27 @@ describe('MarkdownEditor in markdown mode', () => {
     render(<MarkdownEditor label='Content' initialValue='Eggs' onChange={() => {}} />);
 
     expect(sourceView(await findSourceTextbox()).state.doc.toString()).toBe('Eggs');
+  });
+
+  it('recolours the source when the theme changes, keeping the edits', async () => {
+    localStorage.setItem(EDITOR_MODE_KEY, 'markdown');
+    const ui = (mode: 'light' | 'dark') => (
+      <ThemeProvider theme={createAppTheme(mode)}>
+        <MarkdownEditor label='Content' initialValue='# Plan' onChange={() => {}} />
+      </ThemeProvider>
+    );
+    const { rerender } = render(ui('light'));
+    const textbox = await findSourceTextbox();
+    const view = sourceView(textbox);
+    view.dispatch({ changes: { from: 6, insert: ' B' } });
+    const headingClass = () => textbox.querySelector('.cm-line span')!.className;
+    const light = await waitFor(headingClass);
+
+    rerender(ui('dark'));
+
+    expect(headingClass()).not.toBe(light);
+    expect(sourceView(textbox)).toBe(view);
+    expect(view.state.doc.toString()).toBe('# Plan B');
   });
 });
 

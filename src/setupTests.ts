@@ -22,7 +22,7 @@ afterEach(() => {
   server.resetHandlers();
   resetMockApi();
   tokenStore.clear();
-  // The markdown editor remembers its mode there.
+  // The markdown editor remembers its mode there, and the app its theme.
   localStorage.clear();
 });
 
