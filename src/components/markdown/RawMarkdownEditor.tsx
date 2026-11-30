@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type FC } from 'react';
 import { createPortal } from 'react-dom';
-import { Box, Stack, useTheme } from '@mui/material';
+import { Box, Stack, useTheme, type Theme } from '@mui/material';
 import RedoIcon from '@mui/icons-material/Redo';
 import UndoIcon from '@mui/icons-material/Undo';
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands';
@@ -10,6 +10,12 @@ import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { markdownHighlight, markdownLanguage, rawEditorTheme } from './codemirrorMarkdown';
 import { ToolbarButton } from './ToolbarButton';
 import type { EditorSurfaceProps } from './editorSurface';
+
+/** The editor's look and syntax colours for the app's theme. */
+const themeColours = (theme: Theme) => [
+  syntaxHighlighting(markdownHighlight(theme)),
+  rawEditorTheme(theme),
+];
 
 /**
  * The markdown source editor in MarkdownField: CodeMirror with line numbers and syntax
@@ -27,8 +33,10 @@ const RawMarkdownEditor: FC<EditorSurfaceProps> = ({
   const theme = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(undefined);
-  // Holds the textbox's ARIA attributes, which change after the editor is created.
+  // Hold the textbox's ARIA attributes and the theme's colours, which change after the
+  // editor is created (the theme when the system switches between light and dark).
   const [attributes] = useState(() => new Compartment());
+  const [colours] = useState(() => new Compartment());
 
   const reportChange = useEffectEvent((markdown: string) => onChange(markdown));
   const createView = useEffectEvent(
@@ -43,8 +51,7 @@ const RawMarkdownEditor: FC<EditorSurfaceProps> = ({
             history(),
             keymap.of([...defaultKeymap, ...historyKeymap]),
             markdownLanguage,
-            syntaxHighlighting(markdownHighlight(theme)),
-            rawEditorTheme(theme),
+            colours.of(themeColours(theme)),
             attributes.of([]),
             EditorView.updateListener.of((update) => {
               if (update.docChanged) reportChange(update.state.doc.toString());
@@ -77,6 +84,10 @@ const RawMarkdownEditor: FC<EditorSurfaceProps> = ({
       ),
     });
   }, [attributes, labelId, error, describedBy]);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({ effects: colours.reconfigure(themeColours(theme)) });
+  }, [colours, theme]);
 
   const run = (command: (view: EditorView) => boolean) => {
     const view = viewRef.current;

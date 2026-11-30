@@ -8,6 +8,8 @@ import { AuthContext, type AuthContextValue } from '../../auth/AuthContext';
 import { testUser } from '../../test/handlers';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 import type { User } from '../../api/types';
+import { ThemePreferenceProvider } from '../../theme/ThemePreferenceProvider';
+import { THEME_PREFERENCE_KEY } from '../../theme/themePreference';
 
 const renderProfile = (user: User | null) => {
   const deleteAccount = vi.fn(async () => {});
@@ -20,13 +22,15 @@ const renderProfile = (user: User | null) => {
     deleteAccount,
   };
   const result = render(
-    <QueryClientProvider client={createTestQueryClient()}>
-      <MemoryRouter>
-        <AuthContext.Provider value={value}>
-          <ProfilePage />
-        </AuthContext.Provider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemePreferenceProvider>
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter>
+          <AuthContext.Provider value={value}>
+            <ProfilePage />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ThemePreferenceProvider>,
   );
   return { ...result, user: userEvent.setup(), deleteAccount };
 };
@@ -50,6 +54,31 @@ describe('ProfilePage', () => {
     renderProfile(testUser);
 
     expect(screen.getByRole('link', { name: 'My memos' })).toHaveAttribute('href', '/memos');
+  });
+
+  it('picks the theme, starting from the system theme, and remembers it', async () => {
+    const { user } = renderProfile(testUser);
+    const themes = screen.getByRole('group', { name: 'Theme' });
+    const pressed = () =>
+      within(themes)
+        .getAllByRole('button')
+        .filter((button) => button.getAttribute('aria-pressed') === 'true')
+        .map((button) => button.textContent);
+
+    expect(
+      within(themes)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['System', 'Light', 'Dark', 'Extra dark']);
+    expect(pressed()).toEqual(['System']);
+
+    await user.click(within(themes).getByRole('button', { name: 'Extra dark' }));
+    expect(pressed()).toEqual(['Extra dark']);
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('extraDark');
+
+    // Clicking the current theme again keeps it.
+    await user.click(within(themes).getByRole('button', { name: 'Extra dark' }));
+    expect(pressed()).toEqual(['Extra dark']);
   });
 
   it('opens the delete account dialog, which Cancel closes', async () => {
