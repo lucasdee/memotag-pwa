@@ -9,9 +9,10 @@ import { installDomPolyfills } from './test/domPolyfills';
 
 installDomPolyfills();
 
-// Memos load Milkdown lazily, and its first import in a test file can take over a
-// second under coverage, past the 1 s that findBy and waitFor wait by default.
-configure({ asyncUtilTimeout: 3000 });
+// Memos load Milkdown (and CodeMirror) lazily, and the first import in a test file can
+// take seconds under coverage with every worker busy, past the 1 s that findBy and
+// waitFor wait by default.
+configure({ asyncUtilTimeout: 5000 });
 
 // Every request must hit a handler: an unexpected call fails the test.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -21,6 +22,8 @@ afterEach(() => {
   server.resetHandlers();
   resetMockApi();
   tokenStore.clear();
+  // The markdown editor remembers its mode there.
+  localStorage.clear();
 });
 
 afterAll(() => server.close());

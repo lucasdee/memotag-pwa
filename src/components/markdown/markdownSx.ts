@@ -3,6 +3,9 @@ import type { SxProps, Theme } from '@mui/material';
 /** One line of body text, the unit `maxLines` previews are measured in. */
 export const LINE_HEIGHT_EM = 1.5;
 
+/** The font for code, in rendered markdown and in the raw markdown editor. */
+export const CODE_FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
 /** Styles for markdown that Milkdown renders, in the editor and the viewer alike. */
 export const markdownSx: SxProps<Theme> = (theme) => ({
   ...theme.typography.body1,
@@ -44,7 +47,7 @@ export const markdownSx: SxProps<Theme> = (theme) => ({
     color: theme.palette.text.secondary,
   },
   '& code': {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    fontFamily: CODE_FONT,
     fontSize: '0.875em',
     px: 0.5,
     borderRadius: 0.5,

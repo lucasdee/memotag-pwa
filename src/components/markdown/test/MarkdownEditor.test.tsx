@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { EditorView } from '@codemirror/view';
 import MarkdownEditor, { type MarkdownEditorProps } from '../MarkdownEditor';
 import MarkdownToolbar from '../MarkdownToolbar';
+import { EDITOR_MODE_KEY } from '../useEditorMode';
 
 const renderEditor = async (props: Partial<MarkdownEditorProps> = {}) => {
   const onChange = vi.fn();
@@ -34,6 +36,27 @@ const renderEditor = async (props: Partial<MarkdownEditorProps> = {}) => {
 };
 
 const lastMarkdown = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.lastCall?.[0];
+
+/** Waits for the markdown source editor (CodeMirror) to be ready, and returns its textbox. */
+const findSourceTextbox = () =>
+  waitFor(() => {
+    const textbox = screen.getByRole('textbox', { name: 'Content' });
+    expect(textbox).toHaveClass('cm-content');
+    expect(textbox).toHaveAttribute('aria-invalid');
+    return textbox;
+  });
+
+/** The CodeMirror view behind the source editor's textbox. */
+const sourceView = (textbox: HTMLElement) => EditorView.findFromDOM(textbox)!;
+
+/** The numbers in the source editor's line number gutter. */
+const lineNumbers = (textbox: HTMLElement) =>
+  [...textbox.closest('.cm-editor')!.querySelectorAll('.cm-lineNumbers .cm-gutterElement')]
+    .filter((element) => (element as HTMLElement).style.visibility !== 'hidden')
+    .map((element) => element.textContent);
+
+const switchTo = async (user: ReturnType<typeof userEvent.setup>, mode: string) =>
+  user.click(screen.getByRole('button', { name: mode }));
 
 describe('MarkdownEditor', () => {
   it('shows a placeholder while Milkdown loads', () => {
@@ -147,6 +170,123 @@ describe('MarkdownEditor', () => {
 
     await user.click(document.body);
     expect(label).not.toHaveClass('Mui-focused');
+  });
+});
+
+describe('MarkdownEditor in markdown mode', () => {
+  it('shows the markdown source with line numbers, without reporting a change', async () => {
+    const { user, onChange } = await renderEditor({ initialValue: '**Milk**\n* eggs' });
+
+    await switchTo(user, 'Markdown');
+    const textbox = await findSourceTextbox();
+
+    expect(screen.getByRole('button', { name: 'Markdown' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(textbox).toHaveAttribute('aria-multiline', 'true');
+    expect(sourceView(textbox).state.doc.toString()).toBe('**Milk**\n* eggs');
+    expect(textbox).toHaveTextContent('**Milk**');
+    expect(lineNumbers(textbox)).toEqual(['1', '2']);
+
+    await switchTo(user, 'Formatted');
+    const formatted = await screen.findByRole('textbox', { name: 'Content' });
+    await waitFor(() => expect(formatted.querySelector('strong')).toHaveTextContent('Milk'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reports source edits exactly, and shows them formatted after switching back', async () => {
+    const { user, onChange } = await renderEditor();
+    await switchTo(user, 'Markdown');
+    const view = sourceView(await findSourceTextbox());
+
+    view.dispatch({ changes: { from: 4, insert: '\n\n# Eggs' } });
+
+    expect(lastMarkdown(onChange)).toBe('Milk\n\n# Eggs');
+
+    await switchTo(user, 'Formatted');
+    expect(await screen.findByRole('heading', { name: 'Eggs' })).toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows formatted edits as markdown', async () => {
+    const { user, textbox } = await renderEditor();
+    await user.click(textbox);
+    await user.keyboard('{Control>}a{/Control}');
+    await user.click(screen.getByRole('button', { name: 'Bold' }));
+
+    await switchTo(user, 'Markdown');
+
+    expect(sourceView(await findSourceTextbox()).state.doc.toString()).toBe('**Milk**\n');
+  });
+
+  it('undoes and redoes source edits from the toolbar', async () => {
+    const { user, onChange } = await renderEditor();
+    await switchTo(user, 'Markdown');
+    const textbox = await findSourceTextbox();
+    sourceView(textbox).dispatch({ changes: { from: 4, insert: ' and eggs' } });
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Editing' });
+    await user.click(within(toolbar).getByRole('button', { name: 'Undo' }));
+    expect(lastMarkdown(onChange)).toBe('Milk');
+    expect(textbox).toHaveFocus();
+
+    await user.click(within(toolbar).getByRole('button', { name: 'Redo' }));
+    expect(lastMarkdown(onChange)).toBe('Milk and eggs');
+  });
+
+  it('keeps focus on the switch, and never submits the form', async () => {
+    const { user, onSubmit } = await renderEditor();
+
+    await switchTo(user, 'Markdown');
+    await findSourceTextbox();
+    expect(screen.getByRole('button', { name: 'Markdown' })).toHaveFocus();
+
+    await switchTo(user, 'Markdown');
+    const toolbar = screen.getByRole('toolbar', { name: 'Editing' });
+    for (const button of within(toolbar).getAllByRole('button')) await user.click(button);
+
+    expect(screen.getByRole('button', { name: 'Markdown' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows an error, and describes the textbox with it', async () => {
+    const { user, rerender } = await renderEditor({ error: true, helperText: 'Too long' });
+    await switchTo(user, 'Markdown');
+    const textbox = await findSourceTextbox();
+
+    expect(textbox).toHaveAttribute('aria-invalid', 'true');
+    expect(textbox).toHaveAccessibleDescription('Too long');
+
+    rerender({ error: false, helperText: undefined });
+
+    await waitFor(() => expect(textbox).toHaveAttribute('aria-invalid', 'false'));
+    expect(textbox).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('focuses the source editor from its label', async () => {
+    const { user } = await renderEditor();
+    await switchTo(user, 'Markdown');
+    const textbox = await findSourceTextbox();
+
+    await user.click(screen.getByText('Content'));
+
+    expect(textbox).toHaveFocus();
+  });
+
+  it('opens the next editor in the mode chosen last', async () => {
+    const { user, unmount } = await renderEditor();
+    await switchTo(user, 'Markdown');
+    await findSourceTextbox();
+    unmount();
+
+    expect(localStorage.getItem(EDITOR_MODE_KEY)).toBe('markdown');
+    render(<MarkdownEditor label='Content' initialValue='Eggs' onChange={() => {}} />);
+
+    expect(sourceView(await findSourceTextbox()).state.doc.toString()).toBe('Eggs');
   });
 });
 
