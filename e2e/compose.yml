@@ -1,4 +1,4 @@
-# A throwaway database for the end-to-end tests, like the service in .github/workflows/e2e.yml.
+# A throwaway database for the end-to-end tests, like the service of the e2e job in .github/workflows/ci.yml.
 # scripts/e2e-local.mjs (npm run test:e2e:local) starts it, migrates it and removes it again.
 # The data lives in memory (tmpfs), so every start is an empty database.
 name: insane-react-pwa-e2e
