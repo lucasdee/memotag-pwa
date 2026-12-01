@@ -27,6 +27,23 @@ describe('validateUsername', () => {
   });
 });
 
+describe('validateUsername after Unicode NFC, like the API', () => {
+  it.each([
+    // 4 characters as typed: 'éé' in NFC.
+    ['e and a combining accent, twice', 'e\u0301e\u0301', 'at least 3'],
+    // 33 characters as typed: DEVANAGARI LETTER QA becomes two code points in NFC.
+    ['33 letters QA', '\u0958'.repeat(33), 'at most 64'],
+  ])('rejects %s', (_label, username, limit) => {
+    expect(validateUsername(username)).toBe(
+      `Please provide a username that is ${limit} characters long`,
+    );
+  });
+
+  it('accepts 3 characters that NFC composes from 4', () => {
+    expect(validateUsername('abe\u0301')).toBeUndefined();
+  });
+});
+
 describe('validatePassword', () => {
   it.each([
     ['12345', 'Please provide a password that is at least 6 characters long'],

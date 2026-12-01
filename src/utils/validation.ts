@@ -13,9 +13,14 @@ const EMAIL_PATTERN = /^(.+)@(.+)\.(.+)$/;
 
 const byteLength = (value: string) => new TextEncoder().encode(value).length;
 
+/**
+ * The API stores usernames in Unicode NFC and checks the length of that form, which can
+ * differ from what was typed: 'e' plus a combining accent becomes one 'é'.
+ */
 export const validateUsername = (username: string): string | undefined => {
-  if (username.length < 3) return 'Please provide a username that is at least 3 characters long';
-  if (username.length > 64) return 'Please provide a username that is at most 64 characters long';
+  const { length } = username.normalize('NFC');
+  if (length < 3) return 'Please provide a username that is at least 3 characters long';
+  if (length > 64) return 'Please provide a username that is at most 64 characters long';
 };
 
 export const validatePassword = (password: string): string | undefined => {
