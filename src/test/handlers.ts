@@ -397,7 +397,10 @@ export const handlers = [
     const search = new URL(request.url).searchParams.get('search')?.toLowerCase() ?? '';
     return HttpResponse.json(
       otherUsers.filter(
-        (u) => u.username.includes(search) || (u.displayName ?? '').toLowerCase().includes(search),
+        // Like the API, both ignore case.
+        (u) =>
+          u.username.toLowerCase().includes(search) ||
+          (u.displayName ?? '').toLowerCase().includes(search),
       ),
     );
   }),
