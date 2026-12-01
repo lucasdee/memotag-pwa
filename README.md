@@ -43,11 +43,12 @@ npm run format:check
 ## Features
 
 - Home screen, registration, login and a profile page, with routes only signed-in users can open
+- Themes, picked on the profile page: System (the browser's light or dark, and the default; it follows the system when that changes), Light, Dark and Extra dark (pure black for OLED screens, with surfaces set apart by thin borders instead of a lighter tint). The choice is remembered on the device (in `localStorage`), and `index.html` applies it before the app loads, so a dark theme doesn't flash white
 - Account deletion from the profile page, after confirming with your password: it deletes the memos you wrote, the assignments you made, and your access to memos shared with you, then signs you out
 - Memos: list the memos assigned to you, each showing whether you wrote it or who did, create memos, open a memo to edit its title, content and tags, delete memos (after confirming), and assign memos to other users (searched by name). Each memo's page shows who it is shared with, with their role and who assigned them, and lets you remove assignees (after confirming) or leave the memo. What you can do with a memo depends on whether you wrote it and on your role on it: its author can edit and delete it, its ADMINs can edit and delete it, assign any role and remove anyone, its MODs can edit it, assign USERs and remove USERs, its USERs can read it. Anyone can leave a memo except its author, who can't be removed, and anyone can remove assignments they made if their role is at least as high as the assignee's
 - React + TypeScript powered by Vite
 - Material UI (MUI) for UI components
-- Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B), and memo cards show a preview of the first lines. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net); the last mode chosen is remembered on the device. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
+- Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B), and memo cards show a preview of the first lines. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net), which keep a contrast of at least 4.5:1 for text and 3:1 for the dimmed markup and line numbers in every theme; the last mode chosen is remembered on the device. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
 - Progressive Web App support via `vite-plugin-pwa`
 - Service worker registration and runtime caching
 - Custom install prompt UI and offline indicator component
@@ -82,10 +83,12 @@ Open DevTools → Application to inspect the registered service worker and cache
 
 - `package.json` — scripts and dependencies
 - `vite.config.ts` — plugin and PWA configuration
-- `index.html` — app entry
+- `index.html` — app entry, with a script that applies the stored theme before the app loads
 - `src/main.tsx` — app bootstrap (theme, React Query, router, auth) and SW registration
 - `src/App.tsx` — routes
 - `src/api/` — API client, session handling and generated types
+- `src/theme/` — the theme preference (`ThemePreferenceProvider`, `useThemePreference`), stored in `localStorage`, and the MUI themes it picks from (`createAppTheme`)
+- `src/components/ThemeSwitch.tsx` — the theme switch on the profile page
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/pages/` — home, login, register, profile, memo list, new memo and memo editor pages
 - `src/components/memos/` — memo card, tag input, user search, assignee list, and the assign, delete and remove-assignee dialogs
@@ -101,7 +104,7 @@ Open DevTools → Application to inspect the registered service worker and cache
 
 ## Testing
 
-Unit tests are powered by Vitest, React Testing Library and user-event. They live in `test/` folders next to the code; setup is in `src/setupTests.ts`. Requests go to an [MSW](https://mswjs.io) server (`src/test/server.ts`) whose handlers in `src/test/handlers.ts` behave like the API, so no backend is needed; override them per test with `server.use(...)`. `renderWithProviders` (`src/test/renderWithProviders.tsx`) renders with React Query, a router and the auth provider. jsdom can't type into the Milkdown editor, so page tests swap it for a textarea with `vi.mock(..., () => import('…/test/MarkdownEditorStub'))`; the tests in `src/components/markdown/test/` cover the real editor. Coverage must stay at 90% or more.
+Unit tests are powered by Vitest, React Testing Library and user-event. They live in `test/` folders next to the code; setup is in `src/setupTests.ts`. Requests go to an [MSW](https://mswjs.io) server (`src/test/server.ts`) whose handlers in `src/test/handlers.ts` behave like the API, so no backend is needed; override them per test with `server.use(...)`. `renderWithProviders` (`src/test/renderWithProviders.tsx`) renders with the theme provider, React Query, a router and the auth provider. jsdom has no `matchMedia`, so the system theme is light in tests unless one stubs it with `stubSystemColorScheme` (`src/test/matchMedia.ts`). jsdom can't type into the Milkdown editor, so page tests swap it for a textarea with `vi.mock(..., () => import('…/test/MarkdownEditorStub'))`; the tests in `src/components/markdown/test/` cover the real editor. Coverage must stay at 90% or more.
 
 ```bash
 npm run test
