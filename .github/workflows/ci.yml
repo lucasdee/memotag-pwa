@@ -49,3 +49,38 @@ jobs:
       # Fails if coverage drops below the thresholds in vite.config.ts.
       - name: Test
         run: npm run test:coverage
+
+  # src/api/generated/api.ts is a copy of the API's generated/api.ts. This fails when the
+  # API's main has changed it and the copy here has not been synced.
+  api-types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Side by side, as on a developer's machine: scripts/sync-api-types.mjs finds the API
+      # in ../insane-node-rest-api.
+      - uses: actions/checkout@v7
+        with:
+          path: insane-react-pwa
+
+      - uses: actions/checkout@v7
+        with:
+          repository: lucasdee/insane-node-rest-api
+          path: insane-node-rest-api
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # The script uses only Node's built-in modules: no npm ci needed.
+      - name: Copy the API's types
+        working-directory: insane-react-pwa
+        run: node scripts/sync-api-types.mjs
+
+      - name: Check that the app's API types match the API
+        working-directory: insane-react-pwa
+        run: |
+          if ! git diff --exit-code -- src/api/generated/api.ts; then
+            echo "::error::src/api/generated/api.ts differs from the API's generated/api.ts on main. Run 'npm run types:sync' and commit the result."
+            exit 1
+          fi
