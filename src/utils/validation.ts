@@ -31,9 +31,13 @@ export const validatePassword = (password: string): string | undefined => {
   }
 };
 
+/**
+ * The API stores email addresses lowercased in Unicode NFC and checks the length of that
+ * form, which can be longer than what was typed: 'İ' lowercases to 'i' plus a combining dot.
+ */
 export const validateEmail = (email: string): string | undefined => {
   if (!EMAIL_PATTERN.test(email)) return 'Please provide a valid email address';
-  if (email.length > 128) {
+  if (email.normalize('NFC').toLowerCase().length > 128) {
     return 'Please provide an email address that is at most 128 characters long';
   }
 };

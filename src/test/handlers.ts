@@ -225,7 +225,8 @@ export const handlers = [
     mockApi.user = {
       ...testUser,
       username: body.username,
-      email: body.email,
+      // Like the API: stored lowercased in Unicode NFC.
+      email: body.email.normalize('NFC').toLowerCase(),
       displayName: body.displayName ?? null,
     };
     mockApi.password = body.password;

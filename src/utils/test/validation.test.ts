@@ -74,6 +74,34 @@ describe('validateEmail', () => {
   ])('%s -> %s', (email, message) => {
     expect(validateEmail(email)).toBe(message);
   });
+
+  describe('counts the address as the API stores it, lowercased in NFC', () => {
+    const domain = '@example.com';
+    const at128 = (first: string) =>
+      first + 'a'.repeat(128 - domain.length - first.length) + domain;
+
+    it('rejects 128 characters that lowercasing makes 129', () => {
+      // 'İ' (U+0130) lowercases to 'i' plus a combining dot.
+      const email = at128('İ');
+      expect(email).toHaveLength(128);
+
+      expect(validateEmail(email)).toBe(
+        'Please provide an email address that is at most 128 characters long',
+      );
+    });
+
+    it('accepts 128 characters in uppercase', () => {
+      expect(validateEmail(at128('A'))).toBeUndefined();
+    });
+
+    it('accepts 129 characters that NFC composes into 128', () => {
+      // 'e' plus a combining acute accent becomes one 'é'.
+      const email = 'é' + at128('').slice(1);
+      expect(email).toHaveLength(129);
+
+      expect(validateEmail(email)).toBeUndefined();
+    });
+  });
 });
 
 describe('validateDisplayName', () => {
