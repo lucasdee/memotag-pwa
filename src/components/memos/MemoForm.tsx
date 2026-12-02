@@ -1,4 +1,4 @@
-import { useState, type FC, type FormEvent } from 'react';
+import { useEffect, useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Alert, Button, Stack, TextField } from '@mui/material';
 import TagInput from './TagInput';
@@ -8,6 +8,13 @@ import { errorMessage, fieldErrors } from '../../api/errors';
 import { hasErrors, validateMemo, type FieldErrors, type MemoValues } from '../../utils/validation';
 
 const EMPTY: MemoValues = { title: '', content: '', tags: [] };
+
+/** Whether saving `values` would change anything, compared as they would be saved. */
+const differs = (values: MemoValues, initial: MemoValues) =>
+  values.title.trim() !== initial.title.trim() ||
+  values.content.trim() !== initial.content.trim() ||
+  values.tags.length !== initial.tags.length ||
+  values.tags.some((tag, index) => tag !== initial.tags[index]);
 
 type Props = {
   initialValues?: MemoValues;
@@ -20,6 +27,8 @@ type Props = {
   /** Where Cancel goes. */
   cancelTo: string;
   autoFocus?: boolean;
+  /** Called when the form starts or stops differing from `initialValues`. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** A memo's title, content and tags, checked like the API checks them before saving. */
@@ -29,12 +38,18 @@ const MemoForm: FC<Props> = ({
   onSubmit,
   cancelTo,
   autoFocus,
+  onDirtyChange,
 }) => {
   const { data: tagCounts = [] } = useTagsQuery();
   const [values, setValues] = useState<MemoValues>(initialValues);
   const [errors, setErrors] = useState<FieldErrors<keyof MemoValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const dirty = differs(values, initialValues);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const set = <K extends keyof MemoValues>(field: K, value: MemoValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }));

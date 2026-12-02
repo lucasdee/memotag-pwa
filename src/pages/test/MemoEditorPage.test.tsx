@@ -185,12 +185,36 @@ describe('MemoEditorPage', () => {
   });
 
   it('goes back to the memo on Cancel without saving', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
+  });
+
+  it('asks before discarding changes on Cancel, and keeps them on Keep editing', async () => {
     const bodies = capturePatch();
     const entry = seedMemo({ title: 'Groceries' });
     const { user } = await openEditor(entry);
 
     await user.type(screen.getByLabelText('Title'), ' changed');
     await user.click(screen.getByRole('link', { name: 'Cancel' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries changed');
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
+    );
 
     expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(
@@ -264,6 +288,60 @@ describe('MemoEditorPage', () => {
     expect(await screen.findByText('You left “Plan”')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
     expect(await screen.findByText('No memos yet')).toBeInTheDocument();
+  });
+
+  it('asks before leaving with changes by the Back to memo link or the top bar', async () => {
+    const entry = seedMemo({ title: 'Groceries', tags: ['home'] });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByRole('combobox', { name: 'Tags' }), 'food{Enter}');
+    await user.click(screen.getByRole('link', { name: 'Back to memo' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('link', { name: 'Memos' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeVisible();
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+  });
+
+  it('does not ask once the changes are undone', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), 'x ');
+    await user.type(screen.getByLabelText('Title'), '{Backspace}{Backspace}');
+    await user.click(screen.getByRole('link', { name: 'Back to memo' }));
+
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does not ask when deleting a memo with unsaved changes', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), ' changed');
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Deleted “Groceries”')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps asking after a failed save', async () => {
+    server.use(http.patch(api('/memos/:memoUuid'), () => HttpResponse.error()));
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), ' changed');
+    await save(user);
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeVisible();
   });
 
   it('links back to the memo', async () => {
