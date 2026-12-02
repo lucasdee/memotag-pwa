@@ -10,11 +10,13 @@ type Props = {
   value: string;
   /** Lines to show at most, for a preview. Without it, everything shows. */
   maxLines?: number;
+  /** Called when the content starts or stops being cut off by `maxLines`. */
+  onOverflowChange?: (overflowing: boolean) => void;
 };
 
 /** Memo content, formatted from its markdown; plain text until the formatter has loaded. */
-const MarkdownViewer: FC<Props> = ({ value, maxLines }) => (
-  <ClampedBox maxLines={maxLines}>
+const MarkdownViewer: FC<Props> = ({ value, maxLines, onOverflowChange }) => (
+  <ClampedBox maxLines={maxLines} onOverflowChange={onOverflowChange}>
     <Suspense fallback={<PlainMarkdown value={value} />}>
       <MilkdownViewer value={value} />
     </Suspense>

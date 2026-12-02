@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import MemoCard from '../MemoCard';
 import type { MemoListItem, Role } from '../../../api/types';
 import { findMarkdown } from '../../../test/markdown';
+import { resizeAll } from '../../../test/domPolyfills';
 
 const item = (role: Role, tags = ['home', 'work']): MemoListItem => ({
   memoUuid: 'm-1',
@@ -91,6 +92,24 @@ describe('MemoCard', () => {
     expect(within(card).queryByRole('list', { name: 'Tags' })).not.toBeInTheDocument();
   });
 
+  it('links to the whole memo with Read more only when the content is cut off', async () => {
+    const { card } = renderCard(item('USER'), 'u-2');
+    await findMarkdown(card);
+    const readMore = () => within(card).queryByRole('link', { name: 'Read more: Groceries' });
+    expect(readMore()).not.toBeInTheDocument();
+
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(192);
+    act(resizeAll);
+    expect(readMore()).toHaveAttribute('href', '/memos/m-1');
+    expect(readMore()).toHaveTextContent('Read more');
+
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(24);
+    act(resizeAll);
+    expect(readMore()).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
   it('links the title to the memo', () => {
     const { card } = renderCard(item('USER'), 'u-2');
 
@@ -126,7 +145,10 @@ describe('MemoCard', () => {
   it('links Edit to the memo', () => {
     const { card } = renderCard(item('MOD'), 'u-2');
 
-    expect(within(card).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/memos/m-1');
+    expect(within(card).getByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/memos/m-1/edit',
+    );
   });
 
   it('calls back with the memo from its actions', async () => {

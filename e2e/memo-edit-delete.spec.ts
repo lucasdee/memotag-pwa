@@ -135,7 +135,7 @@ test.describe('a MOD', () => {
     const page = await pageFor(bob, 'bob');
     await gotoMemos(page);
     await openEditor(page, TITLE);
-    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}/edit$`));
     await expect(authorChip(page, alice)).toBeVisible();
     await expect(page.getByText('Your role: MOD')).toBeVisible();
     await expect(deleteButton(page)).toHaveCount(0);
@@ -146,7 +146,10 @@ test.describe('a MOD', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(page.getByText(`Saved “${TITLE}”`)).toBeVisible();
-    await expect(page).toHaveURL(/\/memos$/);
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+    await expect(page.getByText('Edited by Bob')).toBeVisible();
+    await gotoMemos(page);
     await expect(card(page, TITLE).getByText('Edited by Bob')).toBeVisible();
     await expect(cardTags(page, TITLE)).toHaveText(['home', 'shared']);
 
@@ -166,7 +169,8 @@ test.describe('a USER', () => {
     const alice = await createUser('alice');
     const carol = await createUser('carol');
     const api = await apiAs(request, alice);
-    await api.assign(await api.createMemo({ title: TITLE, content: 'Milk' }), carol, 'USER');
+    const memo = await api.createMemo({ title: TITLE, content: 'Milk' });
+    await api.assign(memo, carol, 'USER');
     const page = await pageFor(carol);
 
     await gotoMemos(page);
@@ -177,13 +181,20 @@ test.describe('a USER', () => {
     await expect(memoCard.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
 
     await memoCard.getByRole('link', { name: TITLE }).click();
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
     await expect(authorChip(page, alice)).toBeVisible();
-    await expect(page.getByText(/Only its author, MODs and ADMINs can edit it/)).toBeVisible();
     await expect(page.getByText('Milk')).toBeVisible();
     await expect(page.getByRole('textbox')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Assign', exact: true })).toHaveCount(0);
     await expect(deleteButton(page)).toHaveCount(0);
+
+    // The editor's address sends them back to the memo.
+    await page.goto(`/memos/${memo.uuid}/edit`);
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
   });
 });
 

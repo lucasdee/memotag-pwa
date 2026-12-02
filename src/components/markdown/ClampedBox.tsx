@@ -5,11 +5,13 @@ import { LINE_HEIGHT_EM } from './markdownSx';
 type Props = {
   /** Lines of body text to show at most. Without it, the box shows everything. */
   maxLines?: number;
+  /** Called when the content starts or stops being cut off. */
+  onOverflowChange?: (overflowing: boolean) => void;
   children: ReactNode;
 };
 
 /** Cuts its content off after `maxLines` lines, and fades the last ones out if it did. */
-const ClampedBox: FC<Props> = ({ maxLines, children }) => {
+const ClampedBox: FC<Props> = ({ maxLines, onOverflowChange, children }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [overflowing, setOverflowing] = useState(false);
@@ -25,6 +27,10 @@ const ClampedBox: FC<Props> = ({ maxLines, children }) => {
     observer.observe(content);
     return () => observer.disconnect();
   }, [maxLines]);
+
+  useEffect(() => {
+    onOverflowChange?.(overflowing);
+  }, [overflowing, onOverflowChange]);
 
   if (!maxLines) return children;
 

@@ -120,6 +120,22 @@ describe('MarkdownViewer', () => {
       vi.restoreAllMocks();
     });
 
+    it('tells when the content starts and stops being cut off', async () => {
+      const onOverflowChange = vi.fn();
+      const { container } = render(
+        <MarkdownViewer value='Milk' maxLines={8} onOverflowChange={onOverflowChange} />,
+      );
+      await findMarkdown(container);
+      expect(onOverflowChange).toHaveBeenLastCalledWith(false);
+
+      layout(300, 192);
+      expect(onOverflowChange).toHaveBeenLastCalledWith(true);
+
+      layout(24, 192);
+      expect(onOverflowChange).toHaveBeenLastCalledWith(false);
+      vi.restoreAllMocks();
+    });
+
     it('stops measuring once unmounted', async () => {
       const { unmount } = await renderViewer('Milk', 8);
 

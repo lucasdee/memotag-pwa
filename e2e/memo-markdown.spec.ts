@@ -95,9 +95,12 @@ test.describe('markdown content', () => {
     pageFor,
   }) => {
     const alice = await createUser('alice');
+    const bob = await createUser('bob');
     const lines = Array.from({ length: 30 }, (_, index) => `Line ${index + 1}`);
-    await (await apiAs(request, alice)).createMemo({ title: 'Long', content: lines.join('\n\n') });
-    const page = await pageFor(alice);
+    const api = await apiAs(request, alice);
+    const memo = await api.createMemo({ title: 'Long', content: lines.join('\n\n') });
+    await api.assign(memo, bob, 'USER');
+    const page = await pageFor(alice, 'alice');
 
     await gotoMemos(page);
     const memoCard = card(page, 'Long');
@@ -109,5 +112,14 @@ test.describe('markdown content', () => {
     await openEditor(page, 'Long');
     await expect(contentEditor(page).locator('p')).toHaveCount(30);
     await expect(page.locator('[data-overflowing]')).toHaveCount(0);
+
+    // A USER reads it all on the memo's page, from the card's Read more.
+    const bobPage = await pageFor(bob, 'bob');
+    await gotoMemos(bobPage);
+    await card(bobPage, 'Long').getByRole('link', { name: 'Read more: Long' }).click();
+    await expect(bobPage).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await expect(memoContent(bobPage).locator('p')).toHaveCount(30);
+    await expect(memoContent(bobPage).getByText('Line 30')).toBeVisible();
+    await expect(bobPage.locator('[data-overflowing]')).toHaveCount(0);
   });
 });
