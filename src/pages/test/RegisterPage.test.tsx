@@ -86,6 +86,16 @@ describe('RegisterPage', () => {
     ]);
   });
 
+  it('sends the email as typed and shows it as the API stored it, lowercased', async () => {
+    const bodies = captureRegister();
+    const { user } = await renderRegister();
+
+    await fillAndSubmit(user, { ...VALID, email: 'NewBie@Example.COM' });
+
+    expect(await screen.findByText('newbie@example.com')).toBeInTheDocument();
+    expect(bodies[0]).toMatchObject({ email: 'NewBie@Example.COM' });
+  });
+
   it('leaves out an empty display name', async () => {
     const bodies = captureRegister();
     const { user } = await renderRegister();
