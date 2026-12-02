@@ -157,6 +157,22 @@ describe('CreateMemoPage', () => {
     expect(bodies).toEqual([]);
   });
 
+  it('asks before logging out with what was entered', async () => {
+    const { user } = await renderCreate();
+
+    await fill(user, 'Draft', '');
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).getByRole(
+        'button',
+        { name: 'Discard and log out' },
+      ),
+    );
+
+    expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
+    expect(mockApi.session).toBe(false);
+  });
+
   it('does not ask after the memo is created', async () => {
     const { user } = await renderCreate();
 

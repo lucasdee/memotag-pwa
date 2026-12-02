@@ -1,8 +1,10 @@
-import { useState, type FC } from 'react';
+import { useCallback, useRef, useState, type FC } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
+import UnsavedChangesDialog from './UnsavedChangesDialog';
 import { useAuth } from '../auth/useAuth';
+import { UnsavedChangesContext } from '../hooks/unsavedChangesContext';
 
 const navLinks = [
   { to: '/profile', label: 'Profile' },
@@ -11,15 +13,28 @@ const navLinks = [
 
 /**
  * The signed-in part of the app: a top bar with navigation and logout, then the page.
- * After logging out, RequireAuth takes the user to the home screen.
+ * After logging out, RequireAuth takes the user to the home screen. Logging out from a
+ * page with unsaved changes asks first.
  */
 const AppLayout: FC = () => {
   const { logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
+  // Read only when Log out is clicked, so a ref: reporting doesn't re-render the layout.
+  const hasUnsavedChanges = useRef(false);
+  const reportDirty = useCallback((dirty: boolean) => {
+    hasUnsavedChanges.current = dirty;
+  }, []);
 
-  const handleLogout = async () => {
+  const logOut = async () => {
+    setConfirmingLogout(false);
     setLoggingOut(true);
     await logout();
+  };
+
+  const handleLogout = () => {
+    if (hasUnsavedChanges.current) setConfirmingLogout(true);
+    else void logOut();
   };
 
   return (
@@ -53,8 +68,16 @@ const AppLayout: FC = () => {
         </Toolbar>
       </AppBar>
       <Box component='main'>
-        <Outlet />
+        <UnsavedChangesContext.Provider value={reportDirty}>
+          <Outlet />
+        </UnsavedChangesContext.Provider>
       </Box>
+      <UnsavedChangesDialog
+        open={confirmingLogout}
+        onKeepEditing={() => setConfirmingLogout(false)}
+        onDiscard={logOut}
+        discardLabel='Discard and log out'
+      />
     </>
   );
 };

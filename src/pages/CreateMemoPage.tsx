@@ -39,7 +39,7 @@ const CreateMemoPage: FC = () => {
           onDirtyChange={setDirty}
         />
       </Paper>
-      <UnsavedChangesDialog blocker={guard.blocker} />
+      <UnsavedChangesDialog {...guard.dialog} />
     </Container>
   );
 };

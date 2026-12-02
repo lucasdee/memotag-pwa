@@ -331,6 +331,48 @@ describe('MemoEditorPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('asks before logging out with unsaved changes', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), ' changed');
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries changed');
+    expect(mockApi.session).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Discard and log out',
+      }),
+    );
+
+    expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    expect(mockApi.session).toBe(false);
+    expect(entry.memo.title).toBe('Groceries');
+  });
+
+  it('logs out at once without unsaved changes, also after discarding them', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), ' changed');
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
+    );
+    await screen.findByRole('heading', { name: 'Groceries' });
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
+    expect(mockApi.session).toBe(false);
+  });
+
   it('keeps asking after a failed save', async () => {
     server.use(http.patch(api('/memos/:memoUuid'), () => HttpResponse.error()));
     const entry = seedMemo({ title: 'Groceries' });

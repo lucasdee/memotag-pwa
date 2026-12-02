@@ -100,7 +100,7 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
           cancelTo={viewPath}
           onDirtyChange={setDirty}
         />
-        <UnsavedChangesDialog blocker={guard.blocker} />
+        <UnsavedChangesDialog {...guard.dialog} />
       </Paper>
       <Paper sx={{ p: { xs: 3, sm: 4 }, mt: 3 }}>
         <MemoAssignees item={item} onLeft={(left) => goTo('/memos', `You left “${left.title}”`)} />
