@@ -8,7 +8,9 @@ import MemoAssignees from '../components/memos/MemoAssignees';
 import MemoForm from '../components/memos/MemoForm';
 import MemoLoader from '../components/memos/MemoLoader';
 import MemoMeta from '../components/memos/MemoMeta';
+import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useUpdateMemo } from '../hooks/useMemos';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useAuth } from '../auth/useAuth';
 import { canDeleteMemo, canEditMemo, isAuthor } from '../utils/permissions';
 import { memoPath } from '../utils/paths';
@@ -20,6 +22,7 @@ import type { NoticeState } from '../hooks/useNotice';
  * A memo's edit form, for its author, MODs and ADMINs; anyone else is sent to the memo's
  * page. A Delete button for its author and ADMINs, and below it who the memo is shared
  * with. Returns to the memo after saving or cancelling, to the list after deleting it.
+ * Asks before leaving with unsaved changes.
  */
 const MemoEditorPage: FC = () => {
   const { memoUuid = '' } = useParams();
@@ -45,13 +48,17 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
   const navigate = useNavigate();
   const updateMemo = useUpdateMemo();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const guard = useUnsavedChangesGuard(dirty);
   const author = isAuthor(memo, user?.uuid);
   const editable = canEditMemo(role, author);
   const deletable = canDeleteMemo(role, author);
   const viewPath = memoPath(memo.uuid);
 
+  /** Leaves after saving, deleting or leaving the memo, so without asking about changes. */
   const goTo = (path: string, notice: string) => {
     const state: NoticeState = { notice };
+    guard.allowNavigation();
     navigate(path, { state });
   };
 
@@ -91,7 +98,9 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
           submitLabel='Save changes'
           onSubmit={save}
           cancelTo={viewPath}
+          onDirtyChange={setDirty}
         />
+        <UnsavedChangesDialog blocker={guard.blocker} />
       </Paper>
       <Paper sx={{ p: { xs: 3, sm: 4 }, mt: 3 }}>
         <MemoAssignees item={item} onLeft={(left) => goTo('/memos', `You left “${left.title}”`)} />

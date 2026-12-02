@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
@@ -132,5 +132,51 @@ describe('CreateMemoPage', () => {
     await user.click(screen.getByRole('link', { name: 'Cancel' }));
 
     expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks before discarding what was entered, and keeps it on Keep editing', async () => {
+    const bodies = captureCreate();
+    const { user } = await renderCreate();
+
+    await fill(user, 'Draft', 'Half a thought');
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Title')).toHaveValue('Draft');
+    expect(screen.getByLabelText('Content')).toHaveValue('Half a thought');
+
+    await user.click(screen.getByRole('link', { name: 'Memos' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+  });
+
+  it('does not ask after the memo is created', async () => {
+    const { user } = await renderCreate();
+
+    await fill(user, 'Plan', 'Things');
+    await submit(user);
+
+    expect(await screen.findByText('Created “Plan”')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps asking after a failed create', async () => {
+    server.use(http.post(api('/memos/create'), () => HttpResponse.error()));
+    const { user } = await renderCreate();
+
+    await fill(user, 'Plan', 'Things');
+    await submit(user);
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeVisible();
+    expect(screen.getByTestId('location')).toHaveTextContent('/memos/new');
   });
 });
