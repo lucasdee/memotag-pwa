@@ -18,7 +18,7 @@ beforeEach(() => {
 const bob = otherUsers[0];
 
 const renderEditor = (memoUuid: string) =>
-  renderWithProviders(<AppRoutes />, { route: `/memos/${memoUuid}` });
+  renderWithProviders(<AppRoutes />, { route: `/memos/${memoUuid}/edit` });
 
 /** Renders the editor for `entry` and waits until its form is shown. */
 const openEditor = async (entry: MockMemo) => {
@@ -56,7 +56,7 @@ describe('MemoEditorPage', () => {
     expect(screen.getByText('Your role: ADMIN')).toBeInTheDocument();
   });
 
-  it('saves the changes and returns to the list with a confirmation', async () => {
+  it('saves the changes and returns to the memo with a confirmation', async () => {
     const bodies = capturePatch();
     const entry = seedMemo({ title: 'Groceries', content: 'Milk', tags: ['home'] });
     const { user } = await openEditor(entry);
@@ -68,8 +68,11 @@ describe('MemoEditorPage', () => {
     await save(user);
 
     expect(await screen.findByText('Saved “Shopping”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
-    expect(await screen.findByRole('article', { name: 'Shopping' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
+    expect(await screen.findByRole('heading', { name: 'Shopping' })).toBeInTheDocument();
+    expect(await findMarkdown()).toHaveTextContent('Milk, eggs');
     expect(bodies).toEqual([{ title: 'Shopping', content: 'Milk, eggs', tags: ['home', 'food'] }]);
     expect(entry.memo).toMatchObject({ title: 'Shopping', tags: ['food', 'home'] });
   });
@@ -89,25 +92,16 @@ describe('MemoEditorPage', () => {
     },
   );
 
-  it('shows a USER someone else’s memo read-only', async () => {
-    const entry = seedMemo({
-      title: 'Plan',
-      content: 'Line one\nLine two',
-      tags: ['work'],
-      role: 'USER',
-      ...authoredBy(bob),
-    });
+  it('sends a USER of someone else’s memo to the memo instead', async () => {
+    const entry = seedMemo({ title: 'Plan', content: 'Steps', role: 'USER', ...authoredBy(bob) });
     renderEditor(entry.memo.uuid);
 
     expect(await screen.findByRole('heading', { name: 'Plan' })).toBeInTheDocument();
-    expect(screen.getByText('By Bob Builder (@bob)')).toBeInTheDocument();
-    expect(screen.getByText('Your role: USER')).toBeInTheDocument();
-    expect(screen.getByText(/Only its author, MODs and ADMINs can edit it/)).toBeInTheDocument();
-    expect(await findMarkdown()).toHaveTextContent(/Line one\s+Line two/);
-    const tags = screen.getByRole('list', { name: 'Tags' });
-    expect(within(tags).getByText('work')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
+    expect(screen.queryByRole('heading', { name: 'Edit memo' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
   });
 
   it('lets the author edit even with the USER role on the memo', async () => {
@@ -145,7 +139,7 @@ describe('MemoEditorPage', () => {
     await save(user);
 
     expect(await screen.findByText('Too long')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}`);
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
   });
 
   it('shows why the API refused to save, e.g. a 403', async () => {
@@ -190,7 +184,7 @@ describe('MemoEditorPage', () => {
     expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
   });
 
-  it('goes back to the list on Cancel without saving', async () => {
+  it('goes back to the memo on Cancel without saving', async () => {
     const bodies = capturePatch();
     const entry = seedMemo({ title: 'Groceries' });
     const { user } = await openEditor(entry);
@@ -198,7 +192,10 @@ describe('MemoEditorPage', () => {
     await user.type(screen.getByLabelText('Title'), ' changed');
     await user.click(screen.getByRole('link', { name: 'Cancel' }));
 
-    expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
     expect(bodies).toEqual([]);
     expect(entry.memo.title).toBe('Groceries');
   });
@@ -228,16 +225,12 @@ describe('MemoEditorPage', () => {
     expect(await screen.findByText('Deleted “Plan”')).toBeInTheDocument();
   });
 
-  it.each(['MOD', 'USER'] as const)(
-    'offers a %s no Delete on someone else’s memo',
-    async (role) => {
-      const entry = seedMemo({ title: 'Plan', role, ...authoredBy(bob) });
-      renderEditor(entry.memo.uuid);
-      await screen.findByText('By Bob Builder (@bob)');
+  it('offers a MOD no Delete on someone else’s memo', async () => {
+    const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
+    await openEditor(entry);
 
-      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    },
-  );
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
 
   it('stays on the memo when deleting is cancelled', async () => {
     const entry = seedMemo({ title: 'Groceries' });
@@ -252,7 +245,7 @@ describe('MemoEditorPage', () => {
   });
 
   it('shows who the memo is shared with below it', async () => {
-    const entry = seedMemo({ title: 'Plan', role: 'USER', ...authoredBy(bob) });
+    const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
     renderEditor(entry.memo.uuid);
 
     const section = await screen.findByRole('region', { name: 'Shared with' });
@@ -262,7 +255,7 @@ describe('MemoEditorPage', () => {
   });
 
   it('returns to the list after leaving the memo', async () => {
-    const entry = seedMemo({ title: 'Plan', role: 'USER', ...authoredBy(bob) });
+    const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
     const { user } = renderEditor(entry.memo.uuid);
 
     await user.click(await screen.findByRole('button', { name: 'Leave' }));
@@ -273,12 +266,15 @@ describe('MemoEditorPage', () => {
     expect(await screen.findByText('No memos yet')).toBeInTheDocument();
   });
 
-  it('links back to the list', async () => {
+  it('links back to the memo', async () => {
     const entry = seedMemo({ title: 'Groceries' });
     const { user } = await openEditor(entry);
 
-    await user.click(screen.getByRole('link', { name: 'Back to memos' }));
+    await user.click(screen.getByRole('link', { name: 'Back to memo' }));
 
-    expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
   });
 });

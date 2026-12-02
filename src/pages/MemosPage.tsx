@@ -1,5 +1,5 @@
-import { useEffect, useState, type FC } from 'react';
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
+import { useState, type FC } from 'react';
+import { Link as RouterLink } from 'react-router';
 import {
   Alert,
   Box,
@@ -7,7 +7,6 @@ import {
   CircularProgress,
   Container,
   Paper,
-  Snackbar,
   Stack,
   Typography,
 } from '@mui/material';
@@ -17,42 +16,18 @@ import AssignMemoDialog from '../components/memos/AssignMemoDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import { useMemosQuery } from '../hooks/useMemos';
 import { useAuth } from '../auth/useAuth';
+import { useNotice } from '../hooks/useNotice';
 import { errorMessage } from '../api/errors';
 import { userLabel } from '../utils/format';
 import type { MemoListItem } from '../api/types';
-
-/** Location state another page can pass to show a message here, e.g. after creating a memo. */
-export type MemosPageState = { notice?: string };
 
 /** The memos assigned to the signed-in user, newest first. */
 const MemosPage: FC = () => {
   const { data: items, isPending, isError, error, refetch, isRefetching } = useMemosQuery();
   const { user } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
   const [assigning, setAssigning] = useState<MemoListItem | null>(null);
   const [deleting, setDeleting] = useState<MemoListItem | null>(null);
-  const stateNotice = (location.state as MemosPageState | null)?.notice;
-  const [notice, setNotice] = useState<string | null>(stateNotice ?? null);
-  // Counts the messages shown. Keying the Snackbar by it gives each new message, even
-  // one replacing a showing message or repeating it, its own full auto-hide time.
-  const [noticeId, setNoticeId] = useState(0);
-  const showNotice = (message: string) => {
-    setNotice(message);
-    setNoticeId((id) => id + 1);
-  };
-
-  // Take over a message passed in and drop it from the history entry right away, so it
-  // doesn't come back on reload or Back. Done here, not when the message closes: a
-  // navigation then could undo one the user started meanwhile, e.g. to "New memo".
-  useEffect(() => {
-    if (stateNotice) navigate(location.pathname, { replace: true, state: null });
-  }, [stateNotice, location.pathname, navigate]);
-
-  const closeNotice = (_event: unknown, reason?: string) => {
-    // A click elsewhere shouldn't cut the message short; it still hides after a while.
-    if (reason !== 'clickaway') setNotice(null);
-  };
+  const { showNotice, snackbar } = useNotice();
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
@@ -128,13 +103,7 @@ const MemosPage: FC = () => {
           showNotice(`Deleted “${memo.title}”`);
         }}
       />
-      <Snackbar
-        key={noticeId}
-        open={notice !== null}
-        message={notice}
-        autoHideDuration={4000}
-        onClose={closeNotice}
-      />
+      {snackbar}
     </Container>
   );
 };

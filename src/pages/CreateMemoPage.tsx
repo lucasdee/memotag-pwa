@@ -4,7 +4,7 @@ import { Container, Paper, Typography } from '@mui/material';
 import MemoForm from '../components/memos/MemoForm';
 import { useCreateMemo } from '../hooks/useMemos';
 import type { MemoValues } from '../utils/validation';
-import type { MemosPageState } from './MemosPage';
+import type { NoticeState } from '../hooks/useNotice';
 
 /** Creates a memo; the user becomes its ADMIN. Returns to the list on success. */
 const CreateMemoPage: FC = () => {
@@ -13,7 +13,7 @@ const CreateMemoPage: FC = () => {
 
   const create = async (values: MemoValues) => {
     await createMemo.mutateAsync(values);
-    const state: MemosPageState = { notice: `Created “${values.title}”` };
+    const state: NoticeState = { notice: `Created “${values.title}”` };
     navigate('/memos', { state });
   };
 

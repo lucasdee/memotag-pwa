@@ -6,6 +6,7 @@ import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { findMarkdown } from '../../test/markdown';
 
 beforeEach(() => {
   mockApi.session = true;
@@ -95,15 +96,24 @@ describe('MemosPage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('opens a memo from its title', async () => {
-    seedMemo({ title: 'Shared with me', role: 'USER', ...authoredBy(otherUsers[0]) });
+  it('opens a memo from its title, read-only and in full', async () => {
+    const entry = seedMemo({
+      title: 'Shared with me',
+      content: 'All of it',
+      role: 'USER',
+      ...authoredBy(otherUsers[0]),
+    });
     const { user } = renderMemos();
     await screen.findByRole('article', { name: 'Shared with me' });
 
     await user.click(within(card('Shared with me')).getByRole('link', { name: 'Shared with me' }));
 
     expect(await screen.findByRole('heading', { name: 'Shared with me' })).toBeInTheDocument();
-    expect(screen.getByText(/Only its author, MODs and ADMINs can edit it/)).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
+    expect(await findMarkdown()).toHaveTextContent('All of it');
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
   });
 
   it('opens the editor from Edit', async () => {
@@ -114,7 +124,7 @@ describe('MemosPage', () => {
     await user.click(within(card('Mine')).getByRole('link', { name: 'Edit' }));
 
     expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}`);
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
   });
 
   it('assigns a memo in a dialog and confirms it', async () => {

@@ -124,6 +124,7 @@ test.describe('creating memos', () => {
     await page.getByRole('button', { name: 'Save changes' }).click();
 
     await expect(page.getByText('Saved “Groceries”')).toBeVisible();
+    await gotoMemos(page);
     await expect(cardTags(page, 'Groceries')).toHaveText(['home', 'urgent']);
   });
 });
@@ -270,6 +271,7 @@ test.describe('roles on a memo', () => {
     await addTag(page, 'shared');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByText('Saved “Trip plan”')).toBeVisible();
+    await gotoMemos(page);
     await expect(cardTags(page, 'Trip plan')).toHaveText(['shared']);
 
     const bobPage = await pageFor(bob, 'bob');
