@@ -1,6 +1,8 @@
 # Apache / LiteSpeed settings for the built app (dist/), served at the root of its domain.
 # Vite copies this file from public/ into dist/. Needs mod_rewrite, and AllowOverride
 # FileInfo for the document root (the usual setting on shared hosting).
+# Save it as UTF-8 without a BOM: Apache reads a BOM as part of the first line, rejects the
+# file and answers every request with a 500.
 
 # Page URLs such as /memos/<uuid> exist only in the app: answer any path that isn't a file
 # or a folder with index.html, and React Router shows the page. Files missing from assets/
@@ -11,6 +13,11 @@ RewriteCond %{REQUEST_URI} !^/assets/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [L]
+
+# Not every server knows the web app manifest's type; browsers expect it.
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
 
 # index.html and sw.js keep their names between releases: browsers must check them on every
 # visit, so a new release reaches users. Files in assets/ have a hash in their names.
