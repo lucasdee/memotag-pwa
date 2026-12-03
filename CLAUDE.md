@@ -1,0 +1,135 @@
+# CLAUDE.md
+
+Guidance for Claude Code (and anyone else) working in this repository. The [README](README.md) is the user-facing reference for features, connecting to the API, deploying, scripts and the test setup; this file covers how the code is put together, the rules it relies on, and how changes are made. Don't repeat the README here: when behaviour changes, update the README (its Features and Project structure sections in particular).
+
+## What this is
+
+The frontend of [insane-node-rest-api](https://github.com/lucasdee/insane-node-rest-api), a PWA for **memos**: users register, log in, write memos in markdown, tag them, and share them with other users, each with a role on that memo (`USER`, `MOD`, `ADMIN`). The API is usually checked out next to this repo (`../insane-node-rest-api`); the type sync, the E2E tests and CI all expect it there (or `API_DIR` / `API_TYPES_SRC`).
+
+Stack: Node ≥ 26, TypeScript 6, React 19, Vite 8 with `vite-plugin-pwa`, MUI 9 (Emotion), React Router 8 (data router), TanStack Query 5, Milkdown 7 and CodeMirror 6 for memo content, Vitest 5 + Testing Library + MSW 3 for unit tests, Playwright for E2E, ESLint 10 and Prettier. ES modules (`"type": "module"`).
+
+## Commands
+
+```bash
+npm run dev               # Vite on http://localhost:5173 (talks to VITE_API_URL, default http://localhost:3000)
+npm run build             # tsc -b (app, vite.config.ts, e2e) then vite build into dist/
+npx vitest run            # unit tests once (npm run test starts watch mode)
+npx vitest run src/pages/test/MemoPage.test.tsx   # one file
+npm run test:coverage     # unit tests with the 90% thresholds, as CI runs them
+npm run lint && npm run format:check   # ESLint (includes Prettier for TS), Prettier for the rest
+npm run types:sync        # copy ../insane-node-rest-api/generated/api.ts into src/api/generated/
+npm run test:e2e:local    # Playwright against a throwaway MariaDB in Docker (needs the API checked out)
+npm run test:e2e:local -- e2e/memos.spec.ts --repeat-each=3
+```
+
+Before calling a change done, run what CI runs: lint, `format:check`, build, `test:coverage`, and for anything a user can see or do, the E2E suite (`test:e2e:local`).
+
+**Windows:** run Vitest from PowerShell. From Git Bash the root resolves as `c:/…` instead of `C:/…`, and every file fails with "No test suite found". That is a path-casing problem, not a regression. Commit messages containing double quotes break `git commit -m` in Windows PowerShell 5.1; write the message to a file and use `git commit -F`.
+
+## Layout
+
+```
+index.html               inline script that paints the stored theme before the app loads (reads localStorage 'themePreference')
+src/
+  main.tsx               SW registration; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
+  App.tsx                offline screen, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt
+  config.ts              API_URL from VITE_API_URL
+  queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry
+  api/                   client.ts (apiFetch), session.ts (authFetch, refresh), tokenStore.ts, errors.ts,
+                         auth.ts / memos.ts / users.ts (one function per endpoint), types.ts, generated/api.ts
+  auth/                  AuthProvider, useAuth, RequireAuth, PublicOnly
+  pages/                 one component per route
+  components/            AppLayout (app bar, Log out), dialogs, memos/, markdown/
+  components/markdown/   MarkdownEditor / MarkdownViewer (lazy entry points), Milkdown and CodeMirror internals
+  hooks/                 useMemos (queries + mutations), useUserSearch, useUnsavedChangesGuard, useNotice, …
+  theme/                 theme preference (localStorage) and createAppTheme (light, dark, extraDark)
+  utils/                 permissions.ts, validation.ts, memoDrafts.ts, paths.ts, format.ts
+  test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
+  **/test/*.test.ts(x)   unit tests next to the code they cover
+e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
+scripts/                 e2e-local.mjs, sync-api-types.mjs
+public/.htaccess         Apache/LiteSpeed rewrite and cache rules, copied into dist/
+```
+
+`src/components/Hello.tsx` and `src/components/DndSortList/` are leftovers from the project template: nothing in the app uses them, only their own tests.
+
+Data flows **page/component → hook in `hooks/` (React Query) → function in `api/` → `authFetch`/`apiFetch`**. Pages don't call `fetch` or the `api/` functions for server data directly; they use the hooks, so caching and invalidation stay in one place.
+
+## Invariants: don't break these
+
+**Talking to the API**
+
+- Every authenticated call goes through `authFetch` (`api/session.ts`). Only `refreshSession` calls `/auth/refresh`: the API rotates the refresh token on every use and treats a reused one as theft (revoking the whole login), so refreshes are shared within a tab (`inFlight`) and serialized across tabs with a Web Lock. A second, independent refresh path would log users out.
+- The access token lives in memory only (`tokenStore`), never in `localStorage`/`sessionStorage`. A reload restores the session from the `HttpOnly` refresh cookie (`AuthProvider`).
+- `apiFetch` sends `credentials: 'include'`, and the cookie only reaches the API on the same site: `localhost` for both in development (not `127.0.0.1`), a subdomain of the app's domain in production.
+- When a refresh gets a 401, `expireSession` fires `onSessionExpired`; `AuthProvider` clears the query cache and signs out with `signedOutBy: 'expired'`, and `RequireAuth` sends the user to `/login` with `from`, so they come back. After `logout`/`deleted` they go to `/` instead.
+- The service worker never caches API responses (they are per user and need a fresh token). Only images get a runtime cache in `vite.config.ts`.
+- Errors are `ApiError` (status 0 for network failures). Show them with `errorMessage`, and map a 422's `details` onto form fields with `fieldErrors`.
+
+**API types**
+
+- `src/api/generated/api.ts` is a copy of the API's committed `generated/api.ts`: never edit it, run `npm run types:sync`. Import types from `src/api/types.ts`, which re-exports and derives them; nothing in it is written by hand.
+- CI's `api-types` job fails when the copy differs from the API's `main`. So an API change that touches types is merged in the API first, then synced here in its own PR. A breaking response change needs matching code here.
+
+**Rules mirrored from the API**
+
+- `utils/permissions.ts` mirrors the API's memo permission rules (author vs. per-memo role; who may edit, delete, assign which roles, remove whom; the author's assignment can't be removed), and `utils/validation.ts` its validation rules and messages (lengths after NFC normalization, emails lowercased, password ≤ 72 bytes, tag pattern, tags trimmed, lowercased and de-duplicated). They only decide what the UI offers; the API still enforces everything. When the API's rules change, change these, the MSW handlers in `src/test/handlers.ts`, and the README together.
+- The API answers 403 for memos that don't exist as well as for ones the user can't see, so uuids can't be probed. `MemoLoader` shows one message for 403 and 404; don't distinguish them in the UI.
+- A wrong password on `DELETE /users/me` is a 403, not a 401, so `authFetch` doesn't refresh and retry it.
+
+**Server state (React Query)**
+
+- Query keys are hierarchical: `memoKey(uuid)` starts with `memosKey`, and `assignmentsKey(uuid)` with `memoKey(uuid)`, so invalidating the list refetches open memos and dropping a memo drops its assignees. Keep new memo-related keys under them.
+- Memos and tag counts change together: mutations that change memos invalidate both (`useInvalidateMemos`). Deleting or leaving a memo removes it from the cache at once (`useForgetMemo`), so a page still showing it doesn't refetch it and get a 403.
+
+**Forms and navigation**
+
+- The app uses a data router (`createBrowserRouter` in `main.tsx`, `createMemoryRouter` in tests) because `useBlocker` needs one. `App` still declares its routes with `<Routes>`.
+- A form with unsaved changes uses `useUnsavedChangesGuard` and renders `UnsavedChangesDialog`. Call `allowNavigation()` right before navigating after a save or delete, or the guard blocks it. The guard reports to `UnsavedChangesContext`, so Log out asks too.
+- `MemoForm` keeps unsaved changes as a draft when the session expires (`utils/memoDrafts.ts`, per user and memo), offers it after the user logs back in, and `AuthProvider` removes a user's drafts on logout and account deletion. Messages after a navigation go in the location state as `NoticeState` and are shown by `useNotice`.
+
+**Browser storage**
+
+- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `memoEditorMode`, and `memoDraft:<userUuid>:<memoUuid|new>`. Every access is in a `try`/`catch`, because storage can be blocked or full; the app must keep working without it.
+
+**Markdown**
+
+- Milkdown and CodeMirror are large and load lazily, each in its own chunk: only `MarkdownEditor` and `MarkdownViewer` import them, through `lazy()`. Don't import from `@milkdown/*` or `@codemirror/*` anywhere else that pages load eagerly.
+- The source editor's colours keep a contrast of at least 4.5:1 for text and 3:1 for dimmed markup and line numbers in every theme; `codemirrorMarkdown.test.ts` checks this. Keep it when changing colours or adding a theme.
+
+**Styling**
+
+- Use MUI components and `sx`. Don't use `:first-child` / `:nth-child` in `sx`: Emotion logs a console error for them in development, which fails every E2E test that renders the component (the `errors` fixture), and unit tests don't notice. Use sibling selectors such as `* + p`.
+- Pages should work in all four themes (System, Light, Dark, Extra dark); Extra dark uses pure black surfaces separated by borders (`createAppTheme`).
+
+## Tests
+
+**Unit** (`src/**/test/*.test.ts(x)`, jsdom):
+
+- Every request hits MSW (`src/test/server.ts`); an unhandled request fails the test. `src/test/handlers.ts` is a stateful fake of the API (`mockApi`, `seedMemo`, `authoredBy`, `testUser`, `otherUsers`); override per test with `server.use(http.get(api('/…'), …))`. `setupTests.ts` resets it, the token store and `localStorage` after every test.
+- Render with `renderWithProviders` (theme, React Query without retries, a memory data router, `AuthProvider`, and a `LocationProbe` showing the current path). Start signed in by setting `mockApi.session = true`.
+- jsdom can't type into Milkdown: page tests replace the editor with `vi.mock('…/components/markdown/MarkdownEditor', () => import('…/test/MarkdownEditorStub'))`. Wait for rendered markdown with `findMarkdown`. jsdom has no `matchMedia` (use `stubSystemColorScheme`) and no layout (`domPolyfills.ts`).
+- Query by role and accessible name, as a user would. Coverage must stay at 90% (lines, branches, functions, statements); CI fails below it.
+
+**E2E** (`e2e/*.spec.ts`, Playwright, Chromium, against a real API and database):
+
+- New user-facing features get a spec. Use the fixtures in `e2e/fixtures.ts` (`createUser`, `newUser`, `pageFor(user)`, `errors`) and the helpers in `e2e/support/`. Set up preconditions through the API (`apiAs(request, user).createMemo(…)`, `.assign(…)`) and drive only the behaviour under test through the UI.
+- A test fails on any console error, page error, failed request or API response ≥ 400 it didn't expect; allow expected ones with `errors.allow(/^\[label\] METHOD \/path -> 403$/)`.
+- Memo content is a Milkdown editor, not a textarea: use `contentEditor`, `typeContent`, `memoContent`, and for the source editor `setEditorMode`, `sourceLines`, `sourceLineNumbers` (`e2e/support/memos.ts`). Each test gets a fresh browser context, so it starts in Formatted mode and the default theme.
+- Use `exact: true` for user names, which the "Shared with" list repeats in "Assigned by …". Run new or changed specs with `--repeat-each=3`; repeats have found real races before.
+- Test users are named `e2e_…` and their passwords follow from their usernames (`passwordFor`), so only run the suite against a test database. `npm run test:e2e:local` uses a throwaway Docker database and needs no approval. `npm run test:e2e` (and `test:e2e:cleanup`) use the database in the API's `.env`, which may be a shared hosted database: ask before running them.
+
+## Style
+
+- Prettier: single quotes (JSX too), semicolons, trailing commas, width 100, LF line endings, 2 spaces. ESLint runs Prettier as a rule for TS files; `format:check` covers JSON, Markdown, CSS and YAML. The README and `src/api/generated` are Prettier-ignored.
+- Function components typed as `FC<Props>`; components and pages are default exports. `import type` for types (`verbatimModuleSyntax`).
+- Comments explain _why_, in full sentences: the API behaviour a check mirrors, the race it closes, the browser quirk it works around. Exported functions, hooks and props get a JSDoc summary. Match that when adding code; don't comment what the code already says.
+- UI text and error messages are user-facing sentences. Validation messages match the API's wording (`Please provide a title that is at least 3 characters long`).
+
+## Git workflow
+
+- `main` is changed only through pull requests, which the owner reviews and merges by hand. Never commit to `main` directly; check the current branch right before committing.
+- One branch per change, made from an up-to-date `main`, named `<type>/<short-topic>` (`feat/memo-drafts-on-expiry`, `fix/email-rules-like-api`, `docs/…`, `test/…`, `ci/…`, `refactor/…`, `chore/…`).
+- Conventional commit subjects with an optional scope: `feat(memos): …`, `fix: …`, `test(e2e): …`, `ci: …`. The body explains the problem and why this fix, in prose.
+- Push the branch, then print a concise PR description (a title, plus a short body: what changed and why, and how it was tested) as raw Markdown in a code block, for the owner to paste into the PR. Then stop: the owner opens and merges the PR. Start the next change only after the merge.
+- CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main`: `check` (npm audit at high, lint, format check, build, unit tests with coverage), `api-types` (the generated types match the API's `main`), and `e2e` (after `check`: builds the API's `main`, migrates a MariaDB service, runs Playwright, uploads the report on failure).
