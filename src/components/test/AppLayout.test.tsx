@@ -5,6 +5,7 @@ import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
 const renderSignedIn = async () => {
   mockApi.session = true;
@@ -42,6 +43,23 @@ describe('AppLayout', () => {
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
     expect(mockApi.session).toBe(false);
+  });
+
+  it('removes the user’s kept memo drafts from this device on logout', async () => {
+    const draft = {
+      values: { title: 'Mine', content: '', tags: [] },
+      base: { title: '', content: '', tags: [] },
+      savedAt: '2026-12-03T10:00:00.000Z',
+    };
+    saveMemoDraft(mockApi.user.uuid, null, draft);
+    saveMemoDraft('someone-else', null, draft);
+    const { user } = await renderSignedIn();
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
+    expect(readMemoDraft(mockApi.user.uuid, null)).toBeNull();
+    expect(readMemoDraft('someone-else', null)).toEqual(draft);
   });
 
   it('returns to the home screen even when the logout request fails', async () => {

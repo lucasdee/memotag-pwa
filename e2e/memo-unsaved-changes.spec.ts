@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { apiAs } from './support/api';
+import { fillLoginForm } from './support/auth';
 import {
   contentEditor,
   expectNoDialog,
@@ -131,6 +132,46 @@ test.describe('logging out', () => {
 
     await expect(page.getByRole('link', { name: 'Register' })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('when the session expires', () => {
+  test('a save that finds it over keeps the changes, restored after logging in again', async ({
+    request,
+    errors,
+    createUser,
+    pageFor,
+  }) => {
+    const alice = await createUser('alice');
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+
+    // The session ends: no refresh cookie, and the API turns down the access token once.
+    errors.allow(new RegExp(`^\\[${alice.username}\\] PATCH /memos/${memo.uuid} -> 401$`));
+    await page.context().clearCookies();
+    let turnedDown = false;
+    await page.route(`**/memos/${memo.uuid}`, (route) => {
+      if (route.request().method() !== 'PATCH' || turnedDown) return route.fallback();
+      turnedDown = true;
+      return route.fulfill({ status: 401, json: { message: 'Token expired' } });
+    });
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page.getByText('Your session has expired. Please log in again.')).toBeVisible();
+    await fillLoginForm(page, alice.username, alice.password);
+
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}/edit$`));
+    await expect(page.getByRole('alert')).toContainText(
+      'Restored the changes you hadn’t saved when your session ended',
+    );
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page.getByText(`Saved “${TITLE}”`)).toBeVisible();
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
   });
 });
 

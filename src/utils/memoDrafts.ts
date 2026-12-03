@@ -1,0 +1,86 @@
+import type { MemoValues } from './validation';
+
+/**
+ * Unsaved memo changes kept on this device (in localStorage) when the session expires,
+ * so the memo form can offer them again after the user logs back in. Each user's drafts
+ * are kept apart, one per memo plus one for a new memo, and are removed when that user
+ * logs out or deletes their account.
+ */
+export type MemoDraft = {
+  /** What the form held. */
+  values: MemoValues;
+  /** What the form started from, to tell whether the memo changed since. */
+  base: MemoValues;
+  /** When the draft was kept, as an ISO date. */
+  savedAt: string;
+};
+
+const PREFIX = 'memoDraft:';
+
+/** `memoUuid` null for the new-memo form. */
+const draftKey = (userUuid: string, memoUuid: string | null) =>
+  `${PREFIX}${userUuid}:${memoUuid ?? 'new'}`;
+
+const isMemoValues = (value: unknown): value is MemoValues => {
+  const v = value as MemoValues | null;
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    typeof v.title === 'string' &&
+    typeof v.content === 'string' &&
+    Array.isArray(v.tags) &&
+    v.tags.every((tag) => typeof tag === 'string')
+  );
+};
+
+const isMemoDraft = (value: unknown): value is MemoDraft => {
+  const v = value as MemoDraft | null;
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    isMemoValues(v.values) &&
+    isMemoValues(v.base) &&
+    typeof v.savedAt === 'string'
+  );
+};
+
+// Storage can be blocked (privacy settings) or full: then drafts just aren't kept.
+
+export const saveMemoDraft = (userUuid: string, memoUuid: string | null, draft: MemoDraft) => {
+  try {
+    localStorage.setItem(draftKey(userUuid, memoUuid), JSON.stringify(draft));
+  } catch {
+    // Not kept, as above.
+  }
+};
+
+/** The kept draft, or null when there is none or it can't be read. */
+export const readMemoDraft = (userUuid: string, memoUuid: string | null): MemoDraft | null => {
+  try {
+    const stored = localStorage.getItem(draftKey(userUuid, memoUuid));
+    if (stored === null) return null;
+    const parsed: unknown = JSON.parse(stored);
+    return isMemoDraft(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+export const removeMemoDraft = (userUuid: string, memoUuid: string | null) => {
+  try {
+    localStorage.removeItem(draftKey(userUuid, memoUuid));
+  } catch {
+    // Nothing kept to remove.
+  }
+};
+
+/** Removes all of a user's drafts, when they log out or delete their account. */
+export const removeMemoDrafts = (userUuid: string) => {
+  try {
+    const prefix = `${PREFIX}${userUuid}:`;
+    const keys = Object.keys(localStorage).filter((key) => key.startsWith(prefix));
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Nothing kept to remove.
+  }
+};

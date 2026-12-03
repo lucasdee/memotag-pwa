@@ -5,6 +5,7 @@ import { onSessionExpired, refreshSession } from '../api/session';
 import { tokenStore } from '../api/tokenStore';
 import { deleteMe, getMe } from '../api/users';
 import type { LoginRequest, RegisterRequest, User } from '../api/types';
+import { removeMemoDrafts } from '../utils/memoDrafts';
 import {
   AuthContext,
   type AuthContextValue,
@@ -62,23 +63,29 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     [login],
   );
 
+  const userUuid = state.user?.uuid;
+
+  // Drafts kept when a session expired are only for coming back to; leaving on purpose
+  // removes them from this device.
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
     } catch {
       // Already signed out on the server, or unreachable: sign out here anyway.
     }
+    if (userUuid) removeMemoDrafts(userUuid);
     signOutLocally('logout');
-  }, [signOutLocally]);
+  }, [signOutLocally, userUuid]);
 
   const deleteAccount = useCallback(
     async (password: string) => {
       await deleteMe(password);
       // The API deleted the sessions too; the access token no longer finds the account.
       tokenStore.clear();
+      if (userUuid) removeMemoDrafts(userUuid);
       signOutLocally('deleted');
     },
-    [signOutLocally],
+    [signOutLocally, userUuid],
   );
 
   const value = useMemo<AuthContextValue>(

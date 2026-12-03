@@ -1,11 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api, authoredBy, mockApi, otherUsers, seedMemo, type MockMemo } from '../../test/handlers';
+import {
+  api,
+  authoredBy,
+  mockApi,
+  otherUsers,
+  seedMemo,
+  TEST_PASSWORD,
+  type MockMemo,
+} from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
+import { expireSession } from '../../api/session';
+import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 import type { MemoUpdateRequest } from '../../api/types';
 
 // jsdom can't type into Milkdown; the markdown tests cover the real editor.
@@ -396,5 +406,121 @@ describe('MemoEditorPage', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(
       new RegExp(`^/memos/${entry.memo.uuid}$`),
     );
+  });
+});
+
+describe('MemoEditorPage when the session expires', () => {
+  type User = ReturnType<typeof renderEditor>['user'];
+
+  const RESTORED = /^Restored the changes you hadn’t saved when your session ended/;
+
+  const logBackIn = async (user: User) => {
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Username'), 'alice');
+    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+  };
+
+  const keepDraft = (entry: MockMemo, title: string, base = entry.memo) =>
+    saveMemoDraft(mockApi.user.uuid, entry.memo.uuid, {
+      values: { title, content: entry.memo.content, tags: entry.memo.tags },
+      base: { title: base.title, content: base.content, tags: base.tags },
+      savedAt: '2026-12-03T10:00:00.000Z',
+    });
+
+  it('keeps the changes when saving finds the session over, and restores them after logging in', async () => {
+    const bodies = capturePatch();
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user } = await openEditor(entry);
+    server.use(
+      http.patch(api('/memos/:memoUuid'), () => HttpResponse.json({}, { status: 401 }), {
+        once: true,
+      }),
+    );
+    mockApi.session = false;
+
+    await user.type(screen.getByLabelText('Title'), ' and more');
+    await user.type(screen.getByLabelText('Content'), ', eggs');
+    await save(user);
+    await logBackIn(user);
+
+    expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(screen.getByRole('alert')).toHaveTextContent(RESTORED);
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries and more');
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk, eggs');
+    expect(readMemoDraft(mockApi.user.uuid, entry.memo.uuid)).toBeNull();
+
+    await save(user);
+
+    expect(await screen.findByText('Saved “Groceries and more”')).toBeInTheDocument();
+    expect(bodies.at(-1)).toEqual({ title: 'Groceries and more', content: 'Milk, eggs', tags: [] });
+  });
+
+  it('keeps nothing when the form had no changes', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    act(() => expireSession());
+    await logBackIn(user);
+
+    expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('lets the user discard restored changes', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    keepDraft(entry, 'Groceries changed');
+    const { user } = await openEditor(entry);
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries changed');
+
+    await user.click(screen.getByRole('button', { name: 'Discard them' }));
+
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks before leaving with restored changes, which are then gone', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    keepDraft(entry, 'Groceries changed');
+    const { user } = await openEditor(entry);
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
+    );
+    await screen.findByRole('heading', { name: 'Groceries' });
+
+    expect(readMemoDraft(mockApi.user.uuid, entry.memo.uuid)).toBeNull();
+  });
+
+  it('warns when the memo has changed since the changes were kept', async () => {
+    const entry = seedMemo({ title: 'Groceries v2' });
+    keepDraft(entry, 'Groceries mine', { ...entry.memo, title: 'Groceries' });
+
+    await openEditor(entry);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The memo has been changed since; saving replaces those changes.',
+    );
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries mine');
+  });
+
+  it('does not restore another user’s changes', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    saveMemoDraft(bob.uuid, entry.memo.uuid, {
+      values: { title: 'Bob’s', content: '', tags: [] },
+      base: { title: 'Groceries', content: '', tags: [] },
+      savedAt: '2026-12-03T10:00:00.000Z',
+    });
+
+    await openEditor(entry);
+
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

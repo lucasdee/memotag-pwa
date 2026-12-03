@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api, mockApi, seedMemo } from '../../test/handlers';
+import { api, mockApi, seedMemo, TEST_PASSWORD } from '../../test/handlers';
+import { expireSession } from '../../api/session';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { MemoCreateRequest } from '../../api/types';
 
@@ -171,6 +172,23 @@ describe('CreateMemoPage', () => {
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(mockApi.session).toBe(false);
+  });
+
+  it('keeps what was entered when the session expires, until logging in again', async () => {
+    const { user } = await renderCreate();
+    await fill(user, 'Draft', 'Half a thought', ['ideas']);
+
+    act(() => expireSession());
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Username'), 'alice');
+    await user.type(screen.getByLabelText('Password'), TEST_PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByRole('heading', { name: 'New memo' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Restored the changes you hadn’t saved/);
+    expect(screen.getByLabelText('Title')).toHaveValue('Draft');
+    expect(screen.getByLabelText('Content')).toHaveValue('Half a thought');
+    expect(screen.getByText('ideas')).toBeInTheDocument();
   });
 
   it('does not ask after the memo is created', async () => {
