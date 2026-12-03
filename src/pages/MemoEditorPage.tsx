@@ -94,6 +94,7 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
         />
         <MemoMeta item={item} currentUserUuid={user?.uuid} />
         <MemoForm
+          memoUuid={memo.uuid}
           initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}
           submitLabel='Save changes'
           onSubmit={save}

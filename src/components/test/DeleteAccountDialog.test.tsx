@@ -6,6 +6,7 @@ import DeleteAccountDialog from '../DeleteAccountDialog';
 import { server } from '../../test/server';
 import { TEST_PASSWORD, api, mockApi, seedMemo } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
 beforeEach(() => {
   mockApi.session = true;
@@ -72,6 +73,22 @@ describe('DeleteAccountDialog', () => {
       await screen.findByText('status: anonymous, signed out by: deleted'),
     ).toBeInTheDocument();
     expect(mockApi.accountDeleted).toBe(true);
+  });
+
+  it('removes the user’s kept memo drafts from this device', async () => {
+    const userUuid = mockApi.user.uuid;
+    saveMemoDraft(userUuid, null, {
+      values: { title: 'Mine', content: '', tags: [] },
+      base: { title: '', content: '', tags: [] },
+      savedAt: '2026-12-03T10:00:00.000Z',
+    });
+    const { user } = await renderDialog();
+
+    await user.type(password(), TEST_PASSWORD);
+    await user.click(confirm());
+
+    expect(await screen.findByText(/signed out by: deleted/)).toBeInTheDocument();
+    expect(readMemoDraft(userUuid, null)).toBeNull();
   });
 
   it('deletes on Enter in the password field', async () => {
