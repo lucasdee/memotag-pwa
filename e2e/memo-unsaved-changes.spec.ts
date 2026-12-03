@@ -105,6 +105,35 @@ test.describe('the memo editor', () => {
   });
 });
 
+test.describe('logging out', () => {
+  test('asks first with unsaved changes, and keeps them on Keep editing', async ({
+    request,
+    createUser,
+    pageFor,
+  }) => {
+    const alice = await createUser('alice');
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    const logOut = page.getByRole('button', { name: 'Log out' });
+
+    await logOut.click();
+    const dialog = unsavedDialog(page);
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
+    await expectNoDialog(page);
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}/edit$`));
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+
+    await logOut.click();
+    await dialog.getByRole('button', { name: 'Discard and log out' }).click();
+
+    await expect(page.getByRole('link', { name: 'Register' })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
 test.describe('a new memo', () => {
   test('asks before the top bar discards what was entered', async ({ createUser, pageFor }) => {
     const alice = await createUser('alice');

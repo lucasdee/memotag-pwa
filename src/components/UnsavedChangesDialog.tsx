@@ -1,5 +1,4 @@
 import type { FC } from 'react';
-import type { Blocker } from 'react-router';
 import {
   Button,
   Dialog,
@@ -10,36 +9,38 @@ import {
 } from '@mui/material';
 
 type Props = {
-  /** From useUnsavedChangesGuard; the dialog is open while it blocks a navigation. */
-  blocker: Blocker;
+  open: boolean;
+  /** Keep editing, Escape or a click outside the dialog. */
+  onKeepEditing: () => void;
+  onDiscard: () => void;
+  /** The discard button's label, saying what happens next. */
+  discardLabel?: string;
 };
 
-/** Asks whether to discard unsaved changes before leaving a page. */
-const UnsavedChangesDialog: FC<Props> = ({ blocker }) => {
-  const blocked = blocker.state === 'blocked';
-  const stay = () => {
-    if (blocker.state === 'blocked') blocker.reset();
-  };
-  const leave = () => {
-    if (blocker.state === 'blocked') blocker.proceed();
-  };
-
-  return (
-    <Dialog open={blocked} onClose={stay} fullWidth maxWidth='xs'>
-      <DialogTitle>Discard unsaved changes?</DialogTitle>
-      <DialogContent>
-        <DialogContentText>
-          Your changes haven’t been saved. If you leave now, they’ll be lost.
-        </DialogContentText>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={stay}>Keep editing</Button>
-        <Button color='error' variant='contained' onClick={leave}>
-          Discard changes
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-};
+/**
+ * Asks whether to discard unsaved changes: before leaving a page (driven by
+ * useUnsavedChangesGuard's `dialog`), or before logging out.
+ */
+const UnsavedChangesDialog: FC<Props> = ({
+  open,
+  onKeepEditing,
+  onDiscard,
+  discardLabel = 'Discard changes',
+}) => (
+  <Dialog open={open} onClose={onKeepEditing} fullWidth maxWidth='xs'>
+    <DialogTitle>Discard unsaved changes?</DialogTitle>
+    <DialogContent>
+      <DialogContentText>
+        Your changes haven’t been saved. If you leave now, they’ll be lost.
+      </DialogContentText>
+    </DialogContent>
+    <DialogActions>
+      <Button onClick={onKeepEditing}>Keep editing</Button>
+      <Button color='error' variant='contained' onClick={onDiscard}>
+        {discardLabel}
+      </Button>
+    </DialogActions>
+  </Dialog>
+);
 
 export default UnsavedChangesDialog;
