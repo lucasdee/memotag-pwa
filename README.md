@@ -59,7 +59,7 @@ npm run format:check
 
 - `VITE_API_URL` (in `.env`, see `.env.example`) is the API's base URL. It defaults to `http://localhost:3000`.
 - The API's `CORS_ORIGIN` must be this app's origin: `http://localhost:5173` for `npm run dev`.
-- Sessions use a short-lived access token, kept in memory only, and a refresh-token cookie (`HttpOnly`, `SameSite=Strict`, path `/auth`) set by the API. The cookie is only sent when the app and the API are on the same site: use the same host name for both (`localhost`, not `127.0.0.1`), and in production serve them from the same site.
+- Sessions use a short-lived access token, kept in memory only, and a refresh-token cookie (`HttpOnly`, `SameSite=Strict`, path `/auth`) set by the API. The cookie is only sent when the app and the API are on the same site: use the same host name for both (`localhost`, not `127.0.0.1`), and in production put the API on a subdomain of the app's domain (see [Deploying](#deploying)).
 - `src/api/session.ts` refreshes the access token before it expires, or when a request gets a 401, and retries that request once. Refreshes are shared within a tab and serialized across tabs with a Web Lock, because the API rotates the refresh token on every use. A reload restores the session from the cookie.
 - API responses are never cached by the service worker.
 
@@ -80,6 +80,27 @@ API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 - Icons & manifest: `public/logo192.png`, `public/logo512.png`, and the PWA manifest are configured in `vite.config.ts` (via `VitePWA`).
 
 Open DevTools → Application to inspect the registered service worker and cached resources.
+
+## Deploying
+
+The app is a static site: `npm run build` writes it to `dist/`. On hosting with Apache or LiteSpeed (typical shared hosting with Node support), deploy the API as its own Node app on a subdomain:
+
+| Part | Address (example)       | What runs there                                    |
+| ---- | ----------------------- | -------------------------------------------------- |
+| App  | `https://myapp.com`     | the contents of `dist/`, in the domain's web root  |
+| API  | `https://api.myapp.com` | insane-node-rest-api, as a Node app                |
+
+1. API: set `NODE_ENV=production` (the refresh cookie is then `Secure`, so both need HTTPS) and `CORS_ORIGIN=https://myapp.com`.
+2. App: build with the API's address, e.g. `VITE_API_URL=https://api.myapp.com` in `.env.production.local`. It is built into the code, so changing it needs a new build. Upload the contents of `dist/`, including the hidden `.htaccess`.
+
+The two are different hosts of one site, so the browser still sends the refresh-token cookie (`SameSite=Strict`). The API must be on a subdomain of the app's domain: on another domain the cookie isn't sent and sessions don't last.
+
+`dist/.htaccess` (copied from `public/.htaccess`) needs `mod_rewrite` and `AllowOverride FileInfo`, both usual on shared hosting:
+
+- Page URLs such as `/memos/<uuid>` exist only in the app, so any path that isn't a file answers with `index.html` and the router shows the page: links, reloads and shared links all work. A missing file in `assets/` stays a 404.
+- `index.html` and `sw.js` are sent with `Cache-Control: no-cache`, so browsers check them on every visit and a new release reaches users. The files in `assets/` have a hash in their names and can be cached.
+
+The app must be at the root of its domain: under a subfolder it would also need Vite's `base` and the router's `basename`.
 
 ## Project structure (key files)
 
@@ -103,7 +124,7 @@ Open DevTools → Application to inspect the registered service worker and cache
 - `src/components/Offline.tsx` — offline indicator component
 - `src/hooks/useOnlineStatus.ts` — online/offline hook
 - `e2e/`, `playwright.config.ts` — end-to-end tests with Playwright; `scripts/e2e-local.mjs` runs them against a database in Docker
-- `public/` — static assets and PWA icons
+- `public/` — static assets and PWA icons; `public/.htaccess` — Apache/LiteSpeed settings for the built app (see [Deploying](#deploying))
 
 ## Testing
 

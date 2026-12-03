@@ -1,0 +1,21 @@
+# Apache / LiteSpeed settings for the built app (dist/), served at the root of its domain.
+# Vite copies this file from public/ into dist/. Needs mod_rewrite, and AllowOverride
+# FileInfo for the document root (the usual setting on shared hosting).
+
+# Page URLs such as /memos/<uuid> exist only in the app: answer any path that isn't a file
+# or a folder with index.html, and React Router shows the page. Files missing from assets/
+# (e.g. from an older release) stay a 404 instead of becoming a page.
+RewriteEngine On
+RewriteBase /
+RewriteCond %{REQUEST_URI} !^/assets/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+# index.html and sw.js keep their names between releases: browsers must check them on every
+# visit, so a new release reaches users. Files in assets/ have a hash in their names.
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|sw\.js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
