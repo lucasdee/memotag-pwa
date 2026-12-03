@@ -41,9 +41,9 @@ export default defineConfig({
         name: 'insane-react-pwa',
         short_name: 'insane-pwa',
         description: 'Store & share notes, lists, links and others!',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
-        display: 'standalone',
+        theme_color: '#000000',
+        background_color: '#000000',
+        display: 'fullscreen',
         start_url: '/',
         icons: [
           { src: 'logo192.png', sizes: '192x192', type: 'image/png' },
