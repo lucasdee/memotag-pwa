@@ -17,7 +17,9 @@ import { findMarkdown } from '../../test/markdown';
 import { expireSession } from '../../api/session';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 import { memoKey } from '../../hooks/useMemos';
+import type { QueryClient } from '@tanstack/react-query';
 import type { MemoUpdateRequest } from '../../api/types';
+import type { MemoValues } from '../../utils/validation';
 
 // jsdom can't type into Milkdown; the markdown tests cover the real editor.
 vi.mock('../../components/markdown/MarkdownEditor', () => import('../../test/MarkdownEditorStub'));
@@ -792,5 +794,156 @@ describe('MemoEditorPage when refreshing the memo fails', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
     expect(draftOf(entry)?.values.content).toBe('Milk and eggs');
+  });
+});
+
+describe('MemoEditorPage when the changes can’t be saved to the memo', () => {
+  const LOCKED = /^Your changes can’t be saved to this memo any more/;
+  const draftOf = (entry: MockMemo) => readMemoDraft(mockApi.user.uuid, entry.memo.uuid);
+  const saveAsNewButton = () => screen.getByRole('button', { name: 'Save as a new memo' });
+
+  /** Records the bodies posted to /memos/create; the default handler still answers. */
+  const captureCreate = () => {
+    const bodies: MemoValues[] = [];
+    server.use(
+      http.post(api('/memos/create'), async ({ request }) => {
+        bodies.push((await request.clone().json()) as MemoValues);
+        return undefined;
+      }),
+    );
+    return bodies;
+  };
+
+  /** Bob's memo, which the signed-in user may edit as a MOD until `entry.role` changes. */
+  const bobsMemo = () =>
+    seedMemo({ title: 'Plan', content: 'Steps', role: 'MOD', ...authoredBy(bob) });
+
+  const refetch = (queryClient: QueryClient, entry: MockMemo) =>
+    act(() => queryClient.refetchQueries({ queryKey: memoKey(entry.memo.uuid) }));
+
+  it('keeps the changes when the role no longer allows editing, and saves them as a new memo', async () => {
+    const bodies = captureCreate();
+    const entry = bobsMemo();
+    const { user, queryClient } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and more');
+    entry.role = 'USER';
+
+    await refetch(queryClient, entry);
+
+    expect(await screen.findByText(LOCKED)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(screen.getByLabelText('Content')).toHaveValue('Steps and more');
+    expect(draftOf(entry)?.values.content).toBe('Steps and more');
+
+    await user.click(saveAsNewButton());
+
+    expect(await screen.findByText('Saved your changes as a new memo, “Plan”')).toBeInTheDocument();
+    expect(bodies).toEqual([{ title: 'Plan', content: 'Steps and more', tags: [] }]);
+    const created = mockApi.memos.at(-1)!.memo;
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${created.uuid}`);
+    expect(created).toMatchObject({ content: 'Steps and more', authorUuid: mockApi.user.uuid });
+    expect(entry.memo.content).toBe('Steps');
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('finds out from a refused save that the role was lowered', async () => {
+    const entry = bobsMemo();
+    const { user } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and more');
+    entry.role = 'USER';
+
+    await save(user);
+
+    expect(
+      await screen.findByText("Only the memo's author, ADMINs and MODs can edit it"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(LOCKED)).toBeInTheDocument();
+    expect(screen.getByLabelText('Content')).toHaveValue('Steps and more');
+  });
+
+  it('still sends someone without changes to the memo when the role is lowered', async () => {
+    const entry = bobsMemo();
+    const { queryClient } = await openEditor(entry);
+    entry.role = 'USER';
+
+    await refetch(queryClient, entry);
+
+    expect(await screen.findByRole('heading', { name: 'Plan', level: 1 })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      new RegExp(`^/memos/${entry.memo.uuid}$`),
+    );
+  });
+
+  it('shows a draft kept for a memo the user may no longer edit, which they can discard', async () => {
+    const entry = seedMemo({ title: 'Plan', content: 'Steps', role: 'USER', ...authoredBy(bob) });
+    saveMemoDraft(mockApi.user.uuid, entry.memo.uuid, {
+      values: { title: 'Plan', content: 'Steps and more', tags: [] },
+      base: { title: 'Plan', content: 'Steps', tags: [] },
+      baseVersion: 1,
+      savedAt: '2026-12-04T10:00:00.000Z',
+    });
+    const { user } = await openEditor(entry);
+
+    expect(screen.getByText(LOCKED)).toBeInTheDocument();
+    expect(screen.getByLabelText('Content')).toHaveValue('Steps and more');
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Plan', level: 1 })).toBeInTheDocument();
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('offers to save the changes as a new memo when the memo is gone', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user, queryClient } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    mockApi.memos = mockApi.memos.filter((other) => other !== entry);
+
+    await refetch(queryClient, entry);
+    await screen.findByText(LOCKED);
+    await user.click(saveAsNewButton());
+
+    expect(
+      await screen.findByText('Saved your changes as a new memo, “Groceries”'),
+    ).toBeInTheDocument();
+    expect(mockApi.memos.map((other) => other.memo.content)).toEqual(['Milk and eggs']);
+  });
+
+  it('keeps both versions when the memo changed meanwhile and the changes are saved as new', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    entry.memo = { ...entry.memo, content: 'Bread', version: 2 };
+    await save(user);
+    await screen.findByText(/^This memo was changed elsewhere/);
+
+    await user.click(saveAsNewButton());
+
+    expect(
+      await screen.findByText('Saved your changes as a new memo, “Groceries”'),
+    ).toBeInTheDocument();
+    expect(mockApi.memos.map((other) => other.memo.content)).toEqual(['Bread', 'Milk and eggs']);
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('checks the fields before saving as a new memo', async () => {
+    const bodies = captureCreate();
+    const entry = bobsMemo();
+    const { user, queryClient } = await openEditor(entry);
+    await user.clear(screen.getByLabelText('Title'));
+    await user.type(screen.getByLabelText('Title'), 'ab');
+    entry.role = 'USER';
+    await refetch(queryClient, entry);
+    await screen.findByText(LOCKED);
+
+    await user.click(saveAsNewButton());
+
+    expect(
+      await screen.findByText('Please provide a title that is at least 3 characters long'),
+    ).toBeInTheDocument();
+    expect(bodies).toEqual([]);
   });
 });

@@ -99,6 +99,16 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
       if (!response.ok()) throw await failed(`Editing "${memo.title}"`, response);
       return (await response.json()) as Memo;
     },
+    /** Removes a user's assignment to the memo, e.g. before assigning them another role. */
+    removeAssignment: async (memo: Memo, assignee: RegisteredUser) => {
+      const response = await request.delete(
+        `${API_URL}/memos/${memo.uuid}/assignments/${assignee.uuid}`,
+        { headers },
+      );
+      if (!response.ok()) {
+        throw await failed(`Removing ${assignee.username} from "${memo.title}"`, response);
+      }
+    },
     /** Assigns the memo to another user with the role. */
     assign: async (memo: Memo, assignee: RegisteredUser, role: Role) => {
       await post(
