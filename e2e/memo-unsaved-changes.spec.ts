@@ -16,6 +16,9 @@ const TITLE = 'Groceries';
 const unsavedDialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Discard unsaved changes?' });
 
+const restoredNotice = (page: Page) =>
+  page.getByRole('alert').filter({ hasText: 'Restored changes you hadn’t saved' });
+
 test.describe('the memo editor', () => {
   test('asks before the browser’s Back button discards an edit', async ({
     request,
@@ -103,6 +106,52 @@ test.describe('the memo editor', () => {
 
     expect(dialog.type()).toBe('beforeunload');
     await dialog.accept();
+  });
+
+  test('keeps an edit across a reload, then saves it', async ({ request, createUser, pageFor }) => {
+    const alice = await createUser('alice');
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+
+    // The browser still asks first, in case storage was unavailable; leave anyway.
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.reload();
+
+    await expect(restoredNotice(page)).toBeVisible();
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(`Saved “${TITLE}”`)).toBeVisible();
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
+
+    await page.goto(`/memos/${memo.uuid}/edit`);
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await expect(restoredNotice(page)).toHaveCount(0);
+  });
+
+  test('offers an edit again after the tab was closed', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    const alice = await createUser('alice');
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+
+    const context = page.context();
+    await page.close();
+    const again = await context.newPage();
+    errors.watch(again, 'alice again');
+    await again.goto(`/memos/${memo.uuid}/edit`);
+
+    await expect(restoredNotice(again)).toBeVisible();
+    await expect(contentEditor(again)).toHaveText('Milk and eggs');
   });
 
   test('keeps an edit while the connection drops and comes back, then saves it', async ({
@@ -196,9 +245,7 @@ test.describe('when the session expires', () => {
     await fillLoginForm(page, alice.username, alice.password);
 
     await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}/edit$`));
-    await expect(page.getByRole('alert')).toContainText(
-      'Restored the changes you hadn’t saved when your session ended',
-    );
+    await expect(restoredNotice(page)).toBeVisible();
     await expect(contentEditor(page)).toHaveText('Milk and eggs');
     await page.getByRole('button', { name: 'Save changes' }).click();
 

@@ -51,6 +51,8 @@ test.describe('theme', () => {
       await page.goto('/memos/new');
       await setEditorMode(page, 'Markdown');
       await contentEditor(page).click();
+      // Replaces the previous round's text, which the form restores as a draft after page.goto.
+      await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.type('# Plan');
 
       const heading = sourceLines(page).first().locator('span').last();

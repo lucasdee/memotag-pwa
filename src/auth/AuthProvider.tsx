@@ -65,8 +65,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const userUuid = state.user?.uuid;
 
-  // Drafts kept when a session expired are only for coming back to; leaving on purpose
-  // removes them from this device.
+  // Drafts are only for coming back to after a reload, a closed tab or an expired session;
+  // leaving on purpose removes them from this device.
   const logout = useCallback(async () => {
     try {
       await authApi.logout();

@@ -39,8 +39,10 @@ type Props = {
 
 /**
  * A memo's title, content and tags, checked like the API checks them before saving.
- * When the session expires with unsaved changes, they are kept on this device as a draft
- * (see memoDrafts), and the form starts from that draft when the same user opens it again.
+ * While the form has unsaved changes they are kept on this device as a draft (see
+ * memoDrafts), so a reload, a closed tab or an expired session doesn't lose them: the form
+ * starts from that draft when the same user opens it again, and says so. Saving, discarding
+ * or undoing the changes, or leaving the form within the app, removes the draft.
  */
 const MemoForm: FC<Props> = ({
   memoUuid,
@@ -58,6 +60,9 @@ const MemoForm: FC<Props> = ({
   const [restored] = useState(() => (userUuid ? readMemoDraft(userUuid, draftFor) : null));
   const [showRestored, setShowRestored] = useState(restored !== null);
   const [values, setValues] = useState<MemoValues>(restored?.values ?? initialValues);
+  // What the changes were made to. Kept apart from initialValues, which follows refetches,
+  // so a restored draft can still tell that the memo was changed since.
+  const [base] = useState<MemoValues>(() => restored?.base ?? initialValues);
   // MarkdownEditor only reads its initial value, so discarding a draft remounts it.
   const [editor, setEditor] = useState({ key: 0, content: values.content });
   const [errors, setErrors] = useState<FieldErrors<keyof MemoValues>>({});
@@ -69,28 +74,32 @@ const MemoForm: FC<Props> = ({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  // The draft now lives in the form; leaving without saving discards it, as any change.
-  useEffect(() => {
-    if (restored && userUuid) removeMemoDraft(userUuid, draftFor);
-  }, [restored, userUuid, draftFor]);
-
-  // Read when the session expires, which happens outside React.
-  const latest = useRef({ values, initialValues, dirty });
-  useEffect(() => {
-    latest.current = { values, initialValues, dirty };
-  });
-
+  // Written on every change rather than debounced, so a reload right after typing loses
+  // nothing; content is at most 10000 characters, so this stays cheap. Once the changes are
+  // undone (or a restored draft is discarded) there is nothing left to keep.
   useEffect(() => {
     if (!userUuid) return;
-    return onSessionExpired(() => {
-      const { values, initialValues, dirty } = latest.current;
-      if (!dirty) return;
-      saveMemoDraft(userUuid, draftFor, {
-        values,
-        base: initialValues,
-        savedAt: new Date().toISOString(),
-      });
+    if (dirty) {
+      saveMemoDraft(userUuid, draftFor, { values, base, savedAt: new Date().toISOString() });
+    } else {
+      removeMemoDraft(userUuid, draftFor);
+    }
+  }, [userUuid, draftFor, values, base, dirty]);
+
+  // Unmounting within the app means the user saved, deleted or left the memo, or chose to
+  // discard the changes, so the draft goes with the form. A reload or a closed tab never
+  // unmounts, which is how drafts survive those. An expired session does unmount the form
+  // (the user is sent to log in), and there the draft is kept for after logging back in.
+  const sessionExpired = useRef(false);
+  useEffect(() => {
+    if (!userUuid) return;
+    const unsubscribe = onSessionExpired(() => {
+      sessionExpired.current = true;
     });
+    return () => {
+      unsubscribe();
+      if (!sessionExpired.current) removeMemoDraft(userUuid, draftFor);
+    };
   }, [userUuid, draftFor]);
 
   const set = <K extends keyof MemoValues>(field: K, value: MemoValues[K]) => {
@@ -124,7 +133,7 @@ const MemoForm: FC<Props> = ({
     }
   };
 
-  const changedSince = restored !== null && differs(restored.base, initialValues);
+  const changedSince = restored !== null && differs(base, initialValues);
 
   return (
     <Stack component='form' spacing={2} noValidate onSubmit={submit}>
@@ -137,8 +146,7 @@ const MemoForm: FC<Props> = ({
             </Button>
           }
         >
-          Restored the changes you hadn’t saved when your session ended (
-          {formatDateTime(restored.savedAt)}).
+          Restored changes you hadn’t saved ({formatDateTime(restored.savedAt)}).
           {changedSince && ' The memo has been changed since; saving replaces those changes.'}
         </Alert>
       )}
