@@ -16,6 +16,7 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
 import { expireSession } from '../../api/session';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
+import { memoKey } from '../../hooks/useMemos';
 import type { MemoUpdateRequest } from '../../api/types';
 
 // jsdom can't type into Milkdown; the markdown tests cover the real editor.
@@ -428,7 +429,7 @@ describe('MemoEditorPage', () => {
 describe('MemoEditorPage when the session expires', () => {
   type User = ReturnType<typeof renderEditor>['user'];
 
-  const RESTORED = /^Restored the changes you hadn’t saved when your session ended/;
+  const RESTORED = /^Restored changes you hadn’t saved/;
 
   const logBackIn = async (user: User) => {
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
@@ -465,12 +466,16 @@ describe('MemoEditorPage when the session expires', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(RESTORED);
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries and more');
     expect(screen.getByLabelText('Content')).toHaveValue('Milk, eggs');
-    expect(readMemoDraft(mockApi.user.uuid, entry.memo.uuid)).toBeNull();
+    // Still kept until the changes are saved, in case of a reload before that.
+    expect(readMemoDraft(mockApi.user.uuid, entry.memo.uuid)?.values.title).toBe(
+      'Groceries and more',
+    );
 
     await save(user);
 
     expect(await screen.findByText('Saved “Groceries and more”')).toBeInTheDocument();
     expect(bodies.at(-1)).toEqual({ title: 'Groceries and more', content: 'Milk, eggs', tags: [] });
+    expect(readMemoDraft(mockApi.user.uuid, entry.memo.uuid)).toBeNull();
   });
 
   it('keeps nothing when the form had no changes', async () => {
@@ -538,5 +543,97 @@ describe('MemoEditorPage when the session expires', () => {
 
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('MemoEditorPage drafts', () => {
+  const draftOf = (entry: MockMemo) => readMemoDraft(mockApi.user.uuid, entry.memo.uuid);
+
+  it('keeps the changes as a draft while typing, and drops it once they are undone', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk', tags: ['home'] });
+    const { user } = await openEditor(entry);
+    expect(draftOf(entry)).toBeNull();
+
+    await user.type(screen.getByLabelText('Title'), '!');
+
+    const draft = draftOf(entry);
+    expect(draft?.values).toEqual({ title: 'Groceries!', content: 'Milk', tags: ['home'] });
+    expect(draft?.base).toEqual({ title: 'Groceries', content: 'Milk', tags: ['home'] });
+    expect(Number.isNaN(Date.parse(draft?.savedAt ?? ''))).toBe(false);
+
+    await user.type(screen.getByLabelText('Title'), '{Backspace}');
+
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('offers the changes again after a reload', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user, unmount } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    // A reload never unmounts, so what is in storage at that moment is what survives.
+    const draft = draftOf(entry)!;
+    unmount();
+    saveMemoDraft(mockApi.user.uuid, entry.memo.uuid, draft);
+
+    await openEditor(entry);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Restored changes you hadn’t saved/);
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+  });
+
+  it('removes the draft when leaving the form within the app', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Title'), '!');
+
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
+    );
+    await screen.findByRole('heading', { name: 'Groceries' });
+
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('removes the draft when the memo is deleted', async () => {
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Title'), '!');
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await screen.findByText('Deleted “Groceries”');
+
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('keeps the memo the changes were made to, even after it is refetched changed', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user, queryClient } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+
+    entry.memo.title = 'Groceries v2';
+    await act(() => queryClient.refetchQueries({ queryKey: memoKey(entry.memo.uuid) }));
+    expect(queryClient.getQueryData<MockMemo>(memoKey(entry.memo.uuid))?.memo.title).toBe(
+      'Groceries v2',
+    );
+    await user.type(screen.getByLabelText('Content'), '!');
+
+    expect(draftOf(entry)?.base.title).toBe('Groceries');
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs!');
+  });
+
+  it('keeps working when storage is unavailable', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    const entry = seedMemo({ title: 'Groceries' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), '!');
+
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries!');
+    expect(draftOf(entry)).toBeNull();
+    setItem.mockRestore();
   });
 });

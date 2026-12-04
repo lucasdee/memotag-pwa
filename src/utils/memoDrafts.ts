@@ -1,10 +1,11 @@
 import type { MemoValues } from './validation';
 
 /**
- * Unsaved memo changes kept on this device (in localStorage) when the session expires,
- * so the memo form can offer them again after the user logs back in. Each user's drafts
- * are kept apart, one per memo plus one for a new memo, and are removed when that user
- * logs out or deletes their account.
+ * Unsaved memo changes kept on this device (in localStorage) while the memo form has them,
+ * so the form can offer them again after a reload, a closed tab or an expired session.
+ * Each user's drafts are kept apart, one per memo plus one for a new memo. The form removes
+ * a draft when its changes are saved, discarded or undone, and all of a user's drafts are
+ * removed when they log out or delete their account.
  */
 export type MemoDraft = {
   /** What the form held. */

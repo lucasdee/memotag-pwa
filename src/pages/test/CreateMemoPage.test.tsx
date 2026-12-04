@@ -5,6 +5,7 @@ import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi, seedMemo, TEST_PASSWORD } from '../../test/handlers';
 import { expireSession } from '../../api/session';
+import { readMemoDraft } from '../../utils/memoDrafts';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { MemoCreateRequest } from '../../api/types';
 
@@ -185,10 +186,25 @@ describe('CreateMemoPage', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'New memo' })).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(/^Restored the changes you hadn’t saved/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Restored changes you hadn’t saved/);
     expect(screen.getByLabelText('Title')).toHaveValue('Draft');
     expect(screen.getByLabelText('Content')).toHaveValue('Half a thought');
     expect(screen.getByText('ideas')).toBeInTheDocument();
+  });
+
+  it('keeps what is entered as a draft until the memo is created', async () => {
+    const { user } = await renderCreate();
+
+    await fill(user, 'Plan', 'Things');
+
+    expect(readMemoDraft(mockApi.user.uuid, null)?.values).toEqual({
+      title: 'Plan',
+      content: 'Things',
+      tags: [],
+    });
+    await submit(user);
+    await screen.findByText('Created “Plan”');
+    expect(readMemoDraft(mockApi.user.uuid, null)).toBeNull();
   });
 
   it('does not ask after the memo is created', async () => {

@@ -86,7 +86,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - The app uses a data router (`createBrowserRouter` in `main.tsx`, `createMemoryRouter` in tests) because `useBlocker` needs one. `App` still declares its routes with `<Routes>`.
 - A form with unsaved changes uses `useUnsavedChangesGuard` and renders `UnsavedChangesDialog`. Call `allowNavigation()` right before navigating after a save or delete, or the guard blocks it. The guard reports to `UnsavedChangesContext`, so Log out asks too.
-- `MemoForm` keeps unsaved changes as a draft when the session expires (`utils/memoDrafts.ts`, per user and memo), offers it after the user logs back in, and `AuthProvider` removes a user's drafts on logout and account deletion. Messages after a navigation go in the location state as `NoticeState` and are shown by `useNotice`.
+- `MemoForm` writes its unsaved changes to a draft on every change (`utils/memoDrafts.ts`, per user and memo) and offers it when it opens again, so reloads, closed tabs and expired sessions lose nothing. It removes the draft when the changes are saved, discarded or undone, and when it unmounts within the app, except after the session expired; `AuthProvider` removes a user's drafts on logout and account deletion. Messages after a navigation go in the location state as `NoticeState` and are shown by `useNotice`.
 
 **Browser storage**
 
