@@ -1,26 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import Offline from '../Offline';
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe('Offline', () => {
-  it('explains that the app is offline', () => {
+  it('tells the user they are offline and can keep working', () => {
     render(<Offline />);
 
-    expect(screen.getByRole('heading', { name: /offline mode/i })).toBeInTheDocument();
-    expect(screen.getByText('Please check your internet connection.')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'You’re offline. You can keep working; changes can be saved once you’re back online.',
+    );
   });
 
-  it('reloads the page on "Try Again"', () => {
-    const reload = vi.fn();
-    vi.stubGlobal('location', { ...window.location, reload });
+  it('offers no reload, which would discard unsaved changes', () => {
     render(<Offline />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
-
-    expect(reload).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

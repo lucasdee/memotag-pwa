@@ -383,6 +383,22 @@ describe('MemoEditorPage', () => {
     expect(mockApi.session).toBe(false);
   });
 
+  it('keeps the changes when saving fails without a connection', async () => {
+    server.use(http.patch(api('/memos/:memoUuid'), () => HttpResponse.error()));
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user } = await openEditor(entry);
+
+    await user.type(screen.getByLabelText('Title'), ' and more');
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    await save(user);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cannot reach the server. Check your connection and try again.',
+    );
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries and more');
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+  });
+
   it('keeps asking after a failed save', async () => {
     server.use(http.patch(api('/memos/:memoUuid'), () => HttpResponse.error()));
     const entry = seedMemo({ title: 'Groceries' });

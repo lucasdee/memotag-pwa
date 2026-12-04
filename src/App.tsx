@@ -38,11 +38,12 @@ export const AppRoutes: FC = () => (
 const App: FC = () => {
   const isOnline = useOnlineStatus();
 
-  if (!isOnline) return <Offline />;
-
+  // The offline notice is shown over the routes, never instead of them: unmounting the
+  // routes would throw away the state of the open page, such as unsaved memo changes.
   return (
     <>
       <AppRoutes />
+      {!isOnline && <Offline />}
       <InstallPrompt />
     </>
   );

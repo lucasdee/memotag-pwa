@@ -32,9 +32,9 @@ Before calling a change done, run what CI runs: lint, `format:check`, build, `te
 index.html               inline script that paints the stored theme before the app loads (reads localStorage 'themePreference')
 src/
   main.tsx               SW registration; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
-  App.tsx                offline screen, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt
+  App.tsx                offline notice, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt
   config.ts              API_URL from VITE_API_URL
-  queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry
+  queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry and fail at once offline
   api/                   client.ts (apiFetch), session.ts (authFetch, refresh), tokenStore.ts, errors.ts,
                          auth.ts / memos.ts / users.ts (one function per endpoint), types.ts, generated/api.ts
   auth/                  AuthProvider, useAuth, RequireAuth, PublicOnly

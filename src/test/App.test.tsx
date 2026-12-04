@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import App from '../App';
 import useOnlineStatus from '../hooks/useOnlineStatus';
-import { TEST_PASSWORD, mockApi } from './handlers';
+import { TEST_PASSWORD, mockApi, seedMemo } from './handlers';
 import { expireSession } from '../api/session';
 import { renderWithProviders } from './renderWithProviders';
 
@@ -17,13 +17,39 @@ afterEach(() => {
 });
 
 describe('App', () => {
-  it('shows the offline screen without a connection', () => {
+  it('shows an offline notice over the page without a connection', async () => {
     vi.mocked(useOnlineStatus).mockReturnValue(false);
 
     renderWithProviders(<App />);
 
-    expect(screen.getByRole('heading', { name: /offline mode/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('You’re offline.');
+    expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('keeps unsaved memo changes while the connection drops and comes back', async () => {
+    // The real hook, so the browser's offline and online events drive it.
+    const actual = await vi.importActual<typeof import('../hooks/useOnlineStatus')>(
+      '../hooks/useOnlineStatus',
+    );
+    vi.mocked(useOnlineStatus).mockImplementation(actual.default);
+    mockApi.session = true;
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user } = renderWithProviders(<App />, { route: `/memos/${entry.memo.uuid}/edit` });
+    await screen.findByRole('heading', { name: 'Edit memo' });
+    await user.type(screen.getByLabelText('Title'), ' and more');
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('You’re offline.');
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries and more');
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
   });
 
   it('shows the home screen with login and register buttons', async () => {
