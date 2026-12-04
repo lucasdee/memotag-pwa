@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   Memo,
   MemoCreateRequest,
+  MemoUpdateRequest,
   RegisterRequest,
   Role,
   User,
@@ -89,6 +90,15 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
     /** Creates a memo; the user is its author. */
     createMemo: (memo: MemoCreateRequest) =>
       post<Memo>('/memos/create', memo, `Creating "${memo.title}"`),
+    /** Edits the memo, as someone else would while a test has it open. */
+    updateMemo: async (memo: Memo, changes: MemoUpdateRequest) => {
+      const response = await request.patch(`${API_URL}/memos/${memo.uuid}`, {
+        headers,
+        data: changes,
+      });
+      if (!response.ok()) throw await failed(`Editing "${memo.title}"`, response);
+      return (await response.json()) as Memo;
+    },
     /** Assigns the memo to another user with the role. */
     assign: async (memo: Memo, assignee: RegisteredUser, role: Role) => {
       await post(

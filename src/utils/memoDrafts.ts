@@ -12,6 +12,12 @@ export type MemoDraft = {
   values: MemoValues;
   /** What the form started from, to tell whether the memo changed since. */
   base: MemoValues;
+  /**
+   * The memo's version the changes were made to, sent with the save so the API refuses it
+   * if the memo changed since. Missing for a new memo, and in drafts kept before memos had
+   * versions.
+   */
+  baseVersion?: number;
   /** When the draft was kept, as an ISO date. */
   savedAt: string;
 };
@@ -41,6 +47,7 @@ const isMemoDraft = (value: unknown): value is MemoDraft => {
     v !== null &&
     isMemoValues(v.values) &&
     isMemoValues(v.base) &&
+    (v.baseVersion === undefined || typeof v.baseVersion === 'number') &&
     typeof v.savedAt === 'string'
   );
 };

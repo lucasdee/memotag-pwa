@@ -29,6 +29,12 @@ describe('memo drafts', () => {
     expect(readMemoDraft('alice', 'memo-2')).toBeNull();
   });
 
+  it('keeps the version the changes were made to', () => {
+    saveMemoDraft('alice', 'memo-1', { ...draft('One'), baseVersion: 3 });
+
+    expect(readMemoDraft('alice', 'memo-1')?.baseVersion).toBe(3);
+  });
+
   it('removes one draft', () => {
     saveMemoDraft('alice', 'memo-1', draft('One'));
     saveMemoDraft('alice', null, draft('New'));
@@ -60,6 +66,7 @@ describe('memo drafts', () => {
       'tags that are not strings',
       JSON.stringify({ ...draft('X'), base: { ...draft('X').base, tags: [1] } }),
     ],
+    ['a base version that is not a number', JSON.stringify({ ...draft('X'), baseVersion: '1' })],
   ])('ignores a stored draft that is %s', (_, stored) => {
     localStorage.setItem('memoDraft:alice:memo-1', stored);
 

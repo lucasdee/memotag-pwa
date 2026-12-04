@@ -21,6 +21,8 @@ const item = (role: Role, tags = ['home', 'work']): MemoListItem => ({
     authorUsername: 'alice',
     authorDisplayName: 'Alice',
     createdAt: '2026-02-01T00:00:00.000Z',
+    updatedAt: '2026-02-01T00:00:00.000Z',
+    version: 1,
     tags,
   },
 });

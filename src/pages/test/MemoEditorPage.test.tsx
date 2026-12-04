@@ -84,7 +84,9 @@ describe('MemoEditorPage', () => {
     );
     expect(await screen.findByRole('heading', { name: 'Shopping' })).toBeInTheDocument();
     expect(await findMarkdown()).toHaveTextContent('Milk, eggs');
-    expect(bodies).toEqual([{ title: 'Shopping', content: 'Milk, eggs', tags: ['home', 'food'] }]);
+    expect(bodies).toEqual([
+      { title: 'Shopping', content: 'Milk, eggs', tags: ['home', 'food'], expectedVersion: 1 },
+    ]);
     expect(entry.memo).toMatchObject({ title: 'Shopping', tags: ['food', 'home'] });
   });
 
@@ -474,7 +476,12 @@ describe('MemoEditorPage when the session expires', () => {
     await save(user);
 
     expect(await screen.findByText('Saved “Groceries and more”')).toBeInTheDocument();
-    expect(bodies.at(-1)).toEqual({ title: 'Groceries and more', content: 'Milk, eggs', tags: [] });
+    expect(bodies.at(-1)).toEqual({
+      title: 'Groceries and more',
+      content: 'Milk, eggs',
+      tags: [],
+      expectedVersion: 1,
+    });
     expect(readMemoDraft(mockApi.user.uuid, entry.memo.uuid)).toBeNull();
   });
 
@@ -635,5 +642,104 @@ describe('MemoEditorPage drafts', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries!');
     expect(draftOf(entry)).toBeNull();
     setItem.mockRestore();
+  });
+});
+
+describe('MemoEditorPage when the memo changed elsewhere', () => {
+  const CHANGED = /^This memo was changed elsewhere since you started editing it/;
+  const conflictAlert = () => screen.findByText(CHANGED);
+  const draftOf = (entry: MockMemo) => readMemoDraft(mockApi.user.uuid, entry.memo.uuid);
+
+  /** Someone else's edit, as the API would have saved it. */
+  const changeElsewhere = (entry: MockMemo, content: string) => {
+    entry.memo = { ...entry.memo, content, version: entry.memo.version + 1 };
+  };
+
+  it('keeps the changes when the save is refused, and saves them over the other version', async () => {
+    const bodies = capturePatch();
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    changeElsewhere(entry, 'Bread');
+
+    await save(user);
+
+    expect(await conflictAlert()).toBeInTheDocument();
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+    expect(draftOf(entry)?.values.content).toBe('Milk and eggs');
+    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    const saveAnyway = screen.getByRole('button', { name: 'Save mine anyway' });
+    await waitFor(() => expect(saveAnyway).toBeEnabled());
+
+    await user.click(saveAnyway);
+
+    expect(await screen.findByText('Saved “Groceries”')).toBeInTheDocument();
+    expect(bodies.map((body) => body.expectedVersion)).toEqual([1, 2]);
+    expect(entry.memo).toMatchObject({ content: 'Milk and eggs', version: 3 });
+    expect(draftOf(entry)).toBeNull();
+  });
+
+  it('loads the other version instead, dropping the changes', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    changeElsewhere(entry, 'Bread');
+    await save(user);
+    await conflictAlert();
+    const load = screen.getByRole('button', { name: 'Load their version' });
+    await waitFor(() => expect(load).toBeEnabled());
+
+    await user.click(load);
+
+    expect(screen.getByLabelText('Content')).toHaveValue('Bread');
+    expect(screen.queryByText(CHANGED)).not.toBeInTheDocument();
+    expect(draftOf(entry)).toBeNull();
+    await user.click(screen.getByRole('link', { name: 'Cancel' }));
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
+  });
+
+  it('says so before saving when a refetch brings a newer version', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user, queryClient } = await openEditor(entry);
+    await user.type(screen.getByLabelText('Content'), ' and eggs');
+    changeElsewhere(entry, 'Bread');
+
+    await act(() => queryClient.refetchQueries({ queryKey: memoKey(entry.memo.uuid) }));
+
+    expect(await conflictAlert()).toBeInTheDocument();
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+    expect(screen.getByRole('button', { name: 'Save mine anyway' })).toBeEnabled();
+  });
+
+  it('keeps the version the changes were made to in the draft, and warns when it is old', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const first = await openEditor(entry);
+    await first.user.type(screen.getByLabelText('Content'), ' and eggs');
+    const draft = draftOf(entry)!;
+    expect(draft.baseVersion).toBe(1);
+    first.unmount();
+    saveMemoDraft(mockApi.user.uuid, entry.memo.uuid, draft);
+    changeElsewhere(entry, 'Bread');
+
+    await openEditor(entry);
+
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+    expect(await conflictAlert()).toBeInTheDocument();
+  });
+
+  it('saves a draft kept before memos had versions without a version', async () => {
+    const bodies = capturePatch();
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    saveMemoDraft(mockApi.user.uuid, entry.memo.uuid, {
+      values: { title: 'Groceries', content: 'Milk and eggs', tags: [] },
+      base: { title: 'Groceries', content: 'Milk', tags: [] },
+      savedAt: '2026-12-03T10:00:00.000Z',
+    });
+    const { user } = await openEditor(entry);
+
+    await save(user);
+
+    expect(await screen.findByText('Saved “Groceries”')).toBeInTheDocument();
+    expect(bodies[0]).not.toHaveProperty('expectedVersion');
   });
 });

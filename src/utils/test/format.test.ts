@@ -10,6 +10,8 @@ const memo = (authorDisplayName: string | null): Memo => ({
   authorUsername: 'bob',
   authorDisplayName,
   createdAt: '2026-01-15T10:00:00.000Z',
+  updatedAt: '2026-01-15T10:00:00.000Z',
+  version: 1,
   tags: [],
 });
 
