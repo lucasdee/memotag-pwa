@@ -154,6 +154,39 @@ test.describe('the memo editor', () => {
     await expect(contentEditor(again)).toHaveText('Milk and eggs');
   });
 
+  test('keeps an edit when refreshing the memo fails', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    errors.allow(/GET \/memos\/\S+ -> 500$/);
+    const alice = await createUser('alice');
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    // Fast-forwarded below, so the memo counts as stale and is refetched on reconnecting.
+    await page.clock.install();
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    await page.route(new RegExp(`/memos/${memo.uuid}$`), (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 500, json: { message: 'Internal server error' } })
+        : route.fallback(),
+    );
+
+    await page.clock.fastForward('00:31');
+    await page.context().setOffline(true);
+    await page.context().setOffline(false);
+
+    await expect(page.getByText('Could not refresh the memo', { exact: false })).toBeVisible();
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await page.unroute(new RegExp(`/memos/${memo.uuid}$`));
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(`Saved “${TITLE}”`)).toBeVisible();
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
+  });
+
   test('keeps an edit while the connection drops and comes back, then saves it', async ({
     request,
     createUser,
