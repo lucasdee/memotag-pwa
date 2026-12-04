@@ -75,6 +75,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - `utils/permissions.ts` mirrors the API's memo permission rules (author vs. per-memo role; who may edit, delete, assign which roles, remove whom; the author's assignment can't be removed), and `utils/validation.ts` its validation rules and messages (lengths after NFC normalization, emails lowercased, password ≤ 72 bytes, tag pattern, tags trimmed, lowercased and de-duplicated). They only decide what the UI offers; the API still enforces everything. When the API's rules change, change these, the MSW handlers in `src/test/handlers.ts`, and the README together.
 - The API answers 403 for memos that don't exist as well as for ones the user can't see, so uuids can't be probed. `MemoLoader` shows one message for 403 and 404; don't distinguish them in the UI.
+- Once `MemoLoader` has loaded a memo, it keeps rendering it when a refetch fails and only adds a warning above it (with Retry, or saying the memo is gone for a 403). Replacing the page would unmount an open edit, and `MemoForm` deletes its draft on unmount.
 - A wrong password on `DELETE /users/me` is a 403, not a 401, so `authFetch` doesn't refresh and retry it.
 
 **Server state (React Query)**

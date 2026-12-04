@@ -743,3 +743,54 @@ describe('MemoEditorPage when the memo changed elsewhere', () => {
     expect(bodies[0]).not.toHaveProperty('expectedVersion');
   });
 });
+
+describe('MemoEditorPage when refreshing the memo fails', () => {
+  const draftOf = (entry: MockMemo) => readMemoDraft(mockApi.user.uuid, entry.memo.uuid);
+
+  /** Opens the editor, changes the content, then refetches the memo, which `answer` fails. */
+  const editThenRefetchFailing = async (entry: MockMemo, answer: () => Response) => {
+    const result = await openEditor(entry);
+    await result.user.type(screen.getByLabelText('Content'), ' and eggs');
+    let failing = true;
+    server.use(http.get(api('/memos/:memoUuid'), () => (failing ? answer() : undefined)));
+    await act(() => result.queryClient.refetchQueries({ queryKey: memoKey(entry.memo.uuid) }));
+    return { ...result, recover: () => (failing = false) };
+  };
+
+  it('keeps the form and its changes, and refreshes again on Retry', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    const { user, recover } = await editThenRefetchFailing(entry, () =>
+      HttpResponse.json({ message: 'Down for a moment' }, { status: 500 }),
+    );
+
+    const alert = await screen.findByText(/^Could not refresh the memo/);
+    expect(alert).toHaveTextContent('Something went wrong on the server.');
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+    expect(draftOf(entry)?.values.content).toBe('Milk and eggs');
+
+    recover();
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(/^Could not refresh the memo/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+    await save(user);
+    expect(await screen.findByText('Saved “Groceries”')).toBeInTheDocument();
+  });
+
+  it('keeps the changes on screen when the memo is gone, saying they can’t be saved', async () => {
+    const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
+    await editThenRefetchFailing(entry, () =>
+      HttpResponse.json(
+        { message: 'Memo not found or you do not have access to it' },
+        { status: 403 },
+      ),
+    );
+
+    expect(await screen.findByText(/^This memo no longer exists/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+    expect(draftOf(entry)?.values.content).toBe('Milk and eggs');
+  });
+});

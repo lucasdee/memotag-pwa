@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
+import { memoKey } from '../../hooks/useMemos';
 import type { Role } from '../../api/types';
 
 beforeEach(() => {
@@ -164,5 +165,21 @@ describe('MemoPage', () => {
     await user.click(await screen.findByRole('link', { name: 'Back to memos' }));
 
     expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+  });
+
+  it('keeps showing the memo when refreshing it fails', async () => {
+    const entry = seedMemo({ title: 'Plan', content: 'Steps' });
+    const { queryClient } = renderMemo(entry.memo.uuid);
+    await screen.findByRole('heading', { name: 'Plan', level: 1 });
+    server.use(
+      http.get(api('/memos/:memoUuid'), () =>
+        HttpResponse.json({ message: 'Down for a moment' }, { status: 500 }),
+      ),
+    );
+
+    await act(() => queryClient.refetchQueries({ queryKey: memoKey(entry.memo.uuid) }));
+
+    expect(await screen.findByText(/^Could not refresh the memo/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Plan', level: 1 })).toBeInTheDocument();
   });
 });
