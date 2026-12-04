@@ -9,11 +9,12 @@ import MemoForm from '../components/memos/MemoForm';
 import MemoLoader from '../components/memos/MemoLoader';
 import MemoMeta from '../components/memos/MemoMeta';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
-import { useUpdateMemo } from '../hooks/useMemos';
+import { useCreateMemo, useUpdateMemo } from '../hooks/useMemos';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useAuth } from '../auth/useAuth';
 import { canDeleteMemo, canEditMemo, isAuthor } from '../utils/permissions';
 import { memoPath } from '../utils/paths';
+import { readMemoDraft } from '../utils/memoDrafts';
 import type { MemoListItem } from '../api/types';
 import type { MemoValues } from '../utils/validation';
 import type { NoticeState } from '../hooks/useNotice';
@@ -24,6 +25,10 @@ import type { NoticeState } from '../hooks/useNotice';
  * with. Returns to the memo after saving or cancelling, to the list after deleting it.
  * Asks before leaving with unsaved changes. Saves only while the memo has the version the
  * changes were made to (see MemoForm).
+ *
+ * Changes that can't be saved to the memo any more (a refetch finds it gone, or the user's
+ * role no longer lets them edit it) stay in the form, which offers to save them as a new
+ * memo. Only someone without changes, or a kept draft, who may not edit is sent away.
  */
 const MemoEditorPage: FC = () => {
   const { memoUuid = '' } = useParams();
@@ -38,21 +43,28 @@ const MemoEditorPage: FC = () => {
       >
         Back to memo
       </Button>
-      <MemoLoader memoUuid={memoUuid}>{(item) => <MemoEditor item={item} />}</MemoLoader>
+      <MemoLoader memoUuid={memoUuid}>
+        {(item, { gone }) => <MemoEditor item={item} gone={gone} />}
+      </MemoLoader>
     </Container>
   );
 };
 
-const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
+const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) => {
   const { memo, role } = item;
   const { user } = useAuth();
   const navigate = useNavigate();
   const updateMemo = useUpdateMemo();
+  const createMemo = useCreateMemo();
+  // Read once: a draft kept for a memo the user may no longer edit is still shown, to save
+  // as a new memo, instead of being left behind unreachable.
+  const [hadDraft] = useState(() => !!user && readMemoDraft(user.uuid, memo.uuid) !== null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [dirty, setDirty] = useState(false);
   const guard = useUnsavedChangesGuard(dirty);
   const author = isAuthor(memo, user?.uuid);
   const editable = canEditMemo(role, author);
+  const locked = gone || !editable;
   const deletable = canDeleteMemo(role, author);
   const viewPath = memoPath(memo.uuid);
 
@@ -68,7 +80,12 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
     goTo(viewPath, `Saved “${values.title}”`);
   };
 
-  if (!editable) return <Navigate to={viewPath} replace />;
+  const saveAsNew = async (values: MemoValues) => {
+    const created = await createMemo.mutateAsync(values);
+    goTo(memoPath(created.uuid), `Saved your changes as a new memo, “${values.title}”`);
+  };
+
+  if (!editable && !dirty && !hadDraft) return <Navigate to={viewPath} replace />;
 
   return (
     <>
@@ -98,6 +115,8 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
           memoUuid={memo.uuid}
           initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}
           version={memo.version}
+          locked={locked}
+          onSaveAsNew={saveAsNew}
           submitLabel='Save changes'
           onSubmit={save}
           cancelTo={viewPath}

@@ -59,4 +59,66 @@ test.describe('saving a memo someone else changed meanwhile', () => {
     await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
     await expect(memoContent(page)).toHaveText('Bread');
   });
+
+  test('keeps both versions by saving the edit as a new memo', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    errors.allow(/PATCH \/memos\/\S+ -> 409$/);
+    const alice = await createUser('alice');
+    const api = await apiAs(request, alice);
+    const memo = await api.createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    await api.updateMemo(memo, { content: 'Bread' });
+
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await conflictAlert(page).getByRole('button', { name: 'Save as a new memo' }).click();
+
+    await expect(page.getByText(`Saved your changes as a new memo, “${TITLE}”`)).toBeVisible();
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
+    await expect(page).not.toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await gotoMemos(page);
+    await expect(page.getByRole('article', { name: TITLE })).toHaveCount(2);
+  });
+});
+
+test.describe('saving a memo the user may no longer edit', () => {
+  test('keeps the edit and saves it as a new memo', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    errors.allow(/PATCH \/memos\/\S+ -> 403$/);
+    const alice = await createUser('alice');
+    const bob = await createUser('bob');
+    const api = await apiAs(request, alice);
+    const memo = await api.createMemo({ title: TITLE, content: 'Milk' });
+    await api.assign(memo, bob, 'MOD');
+    const page = await pageFor(bob);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    await api.removeAssignment(memo, bob);
+    await api.assign(memo, bob, 'USER');
+
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    const locked = page
+      .getByRole('alert')
+      .filter({ hasText: 'Your changes can’t be saved to this memo any more' });
+    await expect(locked).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await locked.getByRole('button', { name: 'Save as a new memo' }).click();
+
+    await expect(page.getByText(`Saved your changes as a new memo, “${TITLE}”`)).toBeVisible();
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
+    await expect(page.getByText('You’re the author')).toBeVisible();
+  });
 });

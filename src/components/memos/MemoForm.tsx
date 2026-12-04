@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Alert, Button, Stack, TextField } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import TagInput from './TagInput';
 import MarkdownEditor from '../markdown/MarkdownEditor';
 import { useAuth } from '../../auth/useAuth';
@@ -33,6 +33,16 @@ type Props = {
    * message above the form; a 409 offers to save over the other version or load it.
    */
   onSubmit: (values: MemoValues, options: { expectedVersion?: number }) => Promise<unknown>;
+  /**
+   * Creates a new memo from the checked values, trimmed like `onSubmit`'s. Offered when the
+   * changes can't be saved to the edited memo as they are: it changed meanwhile, or is locked.
+   */
+  onSaveAsNew?: (values: MemoValues) => Promise<unknown>;
+  /**
+   * The changes can no longer be saved to the edited memo: it is gone, or the user may no
+   * longer edit it. Saving is then disabled, and changes are offered to save as a new memo.
+   */
+  locked?: boolean;
   /** Where Cancel goes. */
   cancelTo: string;
   autoFocus?: boolean;
@@ -49,7 +59,8 @@ type Props = {
  *
  * An edit is saved only if the memo still has the version it was made to. When someone
  * changed it meanwhile (the save is refused, or a refetch shows a newer version), the form
- * keeps the changes and offers to save them over the other version or to load that one.
+ * keeps the changes and offers to save them over the other version, to load that one, or to
+ * save them as a new memo. When the memo is locked, only the last of these is left.
  */
 const MemoForm: FC<Props> = ({
   memoUuid,
@@ -57,6 +68,8 @@ const MemoForm: FC<Props> = ({
   version,
   submitLabel,
   onSubmit,
+  onSaveAsNew,
+  locked = false,
   cancelTo,
   autoFocus,
   onDirtyChange,
@@ -137,7 +150,8 @@ const MemoForm: FC<Props> = ({
     setShowRestored(false);
   };
 
-  const save = async (expectedVersion: number | undefined) => {
+  /** Checks the values, then hands them to `action` trimmed, showing why it failed if it does. */
+  const attempt = async (action: (values: MemoValues) => Promise<unknown>) => {
     const invalid = validateMemo(values);
     setErrors(invalid);
     setFormError(null);
@@ -145,10 +159,7 @@ const MemoForm: FC<Props> = ({
 
     setSaving(true);
     try {
-      await onSubmit(
-        { ...values, title: values.title.trim(), content: values.content.trim() },
-        { expectedVersion },
-      );
+      await action({ ...values, title: values.title.trim(), content: values.content.trim() });
     } catch (error) {
       if (version !== undefined && hasStatus(error, 409)) {
         setRefused(true);
@@ -162,9 +173,16 @@ const MemoForm: FC<Props> = ({
     }
   };
 
+  const save = (expectedVersion: number | undefined) =>
+    attempt((checked) => onSubmit(checked, { expectedVersion }));
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    void save(baseVersion);
+    if (!locked) void save(baseVersion);
+  };
+
+  const saveAsNew = () => {
+    if (onSaveAsNew) void attempt(onSaveAsNew);
   };
 
   /** Saves the changes over the memo's newest version, which the user has decided to replace. */
@@ -178,7 +196,8 @@ const MemoForm: FC<Props> = ({
   // The memo has a newer version than the changes were made to. After a refused save, the
   // choice waits for the refetch to bring that version in, so neither button acts on an old one.
   const outdated = baseVersion !== undefined && version !== undefined && version > baseVersion;
-  const conflict = outdated || refused;
+  // A locked memo can't take the changes in any version, so only the lock is explained then.
+  const conflict = (outdated || refused) && !locked;
   const legacyChangedSince =
     restored !== null && baseVersion === undefined && differs(base, initialValues);
 
@@ -198,33 +217,51 @@ const MemoForm: FC<Props> = ({
         </Alert>
       )}
       {conflict && (
+        <Alert severity='warning'>
+          <Box>
+            This memo was changed elsewhere since you started editing it. Your changes are still
+            here: save them to replace the other changes, load the other version to drop yours, or
+            keep both by saving yours as a new memo.
+          </Box>
+          <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
+            <Button color='inherit' size='small' onClick={loadCurrent} loading={!outdated}>
+              Load their version
+            </Button>
+            <Button
+              color='inherit'
+              size='small'
+              onClick={saveOverCurrent}
+              loading={!outdated || saving}
+            >
+              Save mine anyway
+            </Button>
+            {onSaveAsNew && (
+              <Button color='inherit' size='small' onClick={saveAsNew} loading={saving}>
+                Save as a new memo
+              </Button>
+            )}
+          </Stack>
+        </Alert>
+      )}
+      {locked && dirty && (
         <Alert
           severity='warning'
           action={
-            <Stack direction='row' spacing={1}>
+            onSaveAsNew && (
               <Button
                 color='inherit'
                 size='small'
-                onClick={loadCurrent}
-                loading={!outdated}
+                onClick={saveAsNew}
+                loading={saving}
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                Load their version
+                Save as a new memo
               </Button>
-              <Button
-                color='inherit'
-                size='small'
-                onClick={saveOverCurrent}
-                loading={!outdated || saving}
-                sx={{ whiteSpace: 'nowrap' }}
-              >
-                Save mine anyway
-              </Button>
-            </Stack>
+            )
           }
         >
-          This memo was changed elsewhere since you started editing it. Your changes are still here:
-          save them to replace the other changes, or load the other version to drop yours.
+          Your changes can’t be saved to this memo any more: it was deleted, or you may no longer
+          edit it. They are still here, so you can save them as a new memo.
         </Alert>
       )}
       {formError && <Alert severity='error'>{formError}</Alert>}
@@ -254,7 +291,7 @@ const MemoForm: FC<Props> = ({
         <Button component={RouterLink} to={cancelTo}>
           Cancel
         </Button>
-        <Button type='submit' variant='contained' loading={saving}>
+        <Button type='submit' variant='contained' loading={saving} disabled={locked}>
           {submitLabel}
         </Button>
       </Stack>

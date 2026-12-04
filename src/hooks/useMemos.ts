@@ -61,8 +61,9 @@ export const useCreateMemo = () => {
 };
 
 /**
- * Saves changes to a memo. A 409 (the memo changed since `changes.expectedVersion`) also
- * refetches the memo, so the form can offer the other version.
+ * Saves changes to a memo. A 409 (the memo changed since `changes.expectedVersion`) or a 403
+ * (it is gone, or the user may no longer edit it) also refetches the memo, so the form can
+ * offer the other version, or see that the changes can't be saved to it any more.
  */
 export const useUpdateMemo = () => {
   const invalidate = useInvalidateMemos();
@@ -71,7 +72,7 @@ export const useUpdateMemo = () => {
       updateMemo(memoUuid, changes),
     onSuccess: invalidate,
     onError: (error) => {
-      if (hasStatus(error, 409)) void invalidate();
+      if (hasStatus(error, 403, 409)) void invalidate();
     },
   });
 };

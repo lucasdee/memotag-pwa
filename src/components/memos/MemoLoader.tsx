@@ -6,8 +6,11 @@ import type { MemoListItem } from '../../api/types';
 
 type Props = {
   memoUuid: string;
-  /** What to show once the memo has loaded. */
-  children: (item: MemoListItem) => ReactNode;
+  /**
+   * What to show once the memo has loaded. `gone` says a refetch found it deleted or no
+   * longer shared, while `item` is still how it was.
+   */
+  children: (item: MemoListItem, status: { gone: boolean }) => ReactNode;
 };
 
 /**
@@ -51,7 +54,7 @@ const MemoLoader: FC<Props> = ({ memoUuid, children }) => {
         (gone ? (
           <Alert severity='warning' sx={{ mb: 2 }}>
             This memo no longer exists, or you no longer have access to it. What you see is how it
-            was; changes to it can’t be saved.
+            was.
           </Alert>
         ) : (
           <Alert severity='warning' action={retry} sx={{ mb: 2 }}>
@@ -59,7 +62,7 @@ const MemoLoader: FC<Props> = ({ memoUuid, children }) => {
           </Alert>
         ))}
       {/* Keyed, so state below starts afresh for another memo. */}
-      <Fragment key={item.memo.uuid}>{children(item)}</Fragment>
+      <Fragment key={item.memo.uuid}>{children(item, { gone })}</Fragment>
     </>
   );
 };
