@@ -60,12 +60,19 @@ export const useCreateMemo = () => {
   return useMutation({ mutationFn: createMemo, onSuccess: invalidate });
 };
 
+/**
+ * Saves changes to a memo. A 409 (the memo changed since `changes.expectedVersion`) also
+ * refetches the memo, so the form can offer the other version.
+ */
 export const useUpdateMemo = () => {
   const invalidate = useInvalidateMemos();
   return useMutation({
     mutationFn: ({ memoUuid, changes }: { memoUuid: string; changes: MemoUpdateRequest }) =>
       updateMemo(memoUuid, changes),
     onSuccess: invalidate,
+    onError: (error) => {
+      if (hasStatus(error, 409)) void invalidate();
+    },
   });
 };
 

@@ -1,0 +1,62 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { apiAs } from './support/api';
+import { contentEditor, gotoMemos, memoContent, openEditor, typeContent } from './support/memos';
+
+const TITLE = 'Groceries';
+
+const conflictAlert = (page: Page) =>
+  page.getByRole('alert').filter({ hasText: 'This memo was changed elsewhere' });
+
+test.describe('saving a memo someone else changed meanwhile', () => {
+  test('keeps the edit and saves it over the other version on request', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    errors.allow(/PATCH \/memos\/\S+ -> 409$/);
+    const alice = await createUser('alice');
+    const api = await apiAs(request, alice);
+    const memo = await api.createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    await api.updateMemo(memo, { content: 'Bread' });
+
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(conflictAlert(page)).toBeVisible();
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await conflictAlert(page).getByRole('button', { name: 'Save mine anyway' }).click();
+    await expect(page.getByText(`Saved “${TITLE}”`)).toBeVisible();
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
+  });
+
+  test('loads the other version instead, dropping the edit', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    errors.allow(/PATCH \/memos\/\S+ -> 409$/);
+    const alice = await createUser('alice');
+    const api = await apiAs(request, alice);
+    const memo = await api.createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    await api.updateMemo(memo, { content: 'Bread' });
+
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await conflictAlert(page).getByRole('button', { name: 'Load their version' }).click();
+
+    await expect(conflictAlert(page)).toHaveCount(0);
+    await expect(contentEditor(page)).toHaveText('Bread');
+    await page.getByRole('link', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await expect(memoContent(page)).toHaveText('Bread');
+  });
+});

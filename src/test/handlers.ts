@@ -97,6 +97,7 @@ export const seedMemo = (
       | 'content'
       | 'tags'
       | 'createdAt'
+      | 'version'
       | 'authorUuid'
       | 'authorUsername'
       | 'authorDisplayName'
@@ -105,13 +106,16 @@ export const seedMemo = (
 ): MockMemo => {
   const n = ++memoCount;
   const { role = 'ADMIN', ...memo } = overrides;
+  const createdAt = memo.createdAt ?? new Date(Date.UTC(2026, 0, n)).toISOString();
   const entry: MockMemo = {
     memo: {
       uuid: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
       title: `Memo ${n}`,
       content: `Content of memo ${n}`,
       ...authoredBy(mockApi.user),
-      createdAt: new Date(Date.UTC(2026, 0, n)).toISOString(),
+      createdAt,
+      updatedAt: createdAt,
+      version: 1,
       tags: [],
       ...memo,
     },
@@ -153,6 +157,7 @@ const unauthorized = (message = 'Invalid token') => HttpResponse.json({ message 
 const forbidden = (message: string) => HttpResponse.json({ message }, { status: 403 });
 
 const NO_ACCESS = 'Memo not found or you do not have access to it';
+export const MEMO_CHANGED = 'This memo was changed since you started editing it';
 
 const findMemo = (uuid: unknown) => mockApi.memos.find((entry) => entry.memo.uuid === uuid);
 
@@ -280,7 +285,7 @@ export const handlers = [
     const body = (await request.json()) as MemoCreateRequest;
     const { memo } = seedMemo({ title: body.title, content: body.content, role: 'ADMIN' });
     memo.tags = storedTags(body.tags);
-    memo.createdAt = new Date().toISOString();
+    memo.createdAt = memo.updatedAt = new Date().toISOString();
     return HttpResponse.json(memo, { status: 201 });
   }),
 
@@ -295,12 +300,21 @@ export const handlers = [
     const entry = findMemo(params.memoUuid);
     if (!entry) return forbidden(NO_ACCESS);
     if (!canEdit(entry)) return forbidden("Only the memo's author, ADMINs and MODs can edit it");
-    const { title, content, tags } = (await request.json()) as MemoUpdateRequest;
+    const { title, content, tags, expectedVersion } = (await request.json()) as MemoUpdateRequest;
+    // Like the API: an edit of another version is refused, and an empty one saves nothing.
+    if (expectedVersion !== undefined && expectedVersion !== entry.memo.version) {
+      return HttpResponse.json({ message: MEMO_CHANGED }, { status: 409 });
+    }
+    if (title === undefined && content === undefined && tags === undefined) {
+      return HttpResponse.json(entry.memo);
+    }
     entry.memo = {
       ...entry.memo,
       ...(title !== undefined && { title }),
       ...(content !== undefined && { content }),
       ...(tags !== undefined && { tags: storedTags(tags) }),
+      version: entry.memo.version + 1,
+      updatedAt: new Date().toISOString(),
     };
     return HttpResponse.json(entry.memo);
   }),

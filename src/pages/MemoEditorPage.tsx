@@ -22,7 +22,8 @@ import type { NoticeState } from '../hooks/useNotice';
  * A memo's edit form, for its author, MODs and ADMINs; anyone else is sent to the memo's
  * page. A Delete button for its author and ADMINs, and below it who the memo is shared
  * with. Returns to the memo after saving or cancelling, to the list after deleting it.
- * Asks before leaving with unsaved changes.
+ * Asks before leaving with unsaved changes. Saves only while the memo has the version the
+ * changes were made to (see MemoForm).
  */
 const MemoEditorPage: FC = () => {
   const { memoUuid = '' } = useParams();
@@ -62,8 +63,8 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
     navigate(path, { state });
   };
 
-  const save = async (values: MemoValues) => {
-    await updateMemo.mutateAsync({ memoUuid: memo.uuid, changes: values });
+  const save = async (values: MemoValues, { expectedVersion }: { expectedVersion?: number }) => {
+    await updateMemo.mutateAsync({ memoUuid: memo.uuid, changes: { ...values, expectedVersion } });
     goTo(viewPath, `Saved “${values.title}”`);
   };
 
@@ -96,6 +97,7 @@ const MemoEditor: FC<{ item: MemoListItem }> = ({ item }) => {
         <MemoForm
           memoUuid={memo.uuid}
           initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}
+          version={memo.version}
           submitLabel='Save changes'
           onSubmit={save}
           cancelTo={viewPath}

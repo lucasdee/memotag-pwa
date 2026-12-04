@@ -6,7 +6,7 @@ import MarkdownEditor from '../markdown/MarkdownEditor';
 import { useAuth } from '../../auth/useAuth';
 import { useTagsQuery } from '../../hooks/useMemos';
 import { onSessionExpired } from '../../api/session';
-import { errorMessage, fieldErrors } from '../../api/errors';
+import { errorMessage, fieldErrors, hasStatus } from '../../api/errors';
 import { formatDateTime } from '../../utils/format';
 import { readMemoDraft, removeMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 import { hasErrors, validateMemo, type FieldErrors, type MemoValues } from '../../utils/validation';
@@ -24,12 +24,15 @@ type Props = {
   /** The memo being edited; leave it out for a new memo. Its draft is kept under it. */
   memoUuid?: string;
   initialValues?: MemoValues;
+  /** The edited memo's current version, following refetches; leave it out for a new memo. */
+  version?: number;
   submitLabel: string;
   /**
-   * Saves the checked values, with title and content trimmed. A rejection shows its
-   * field errors on the fields, or its message above the form.
+   * Saves the checked values, with title and content trimmed, and for an edited memo the
+   * version they were made to. A rejection shows its field errors on the fields, or its
+   * message above the form; a 409 offers to save over the other version or load it.
    */
-  onSubmit: (values: MemoValues) => Promise<unknown>;
+  onSubmit: (values: MemoValues, options: { expectedVersion?: number }) => Promise<unknown>;
   /** Where Cancel goes. */
   cancelTo: string;
   autoFocus?: boolean;
@@ -43,10 +46,15 @@ type Props = {
  * memoDrafts), so a reload, a closed tab or an expired session doesn't lose them: the form
  * starts from that draft when the same user opens it again, and says so. Saving, discarding
  * or undoing the changes, or leaving the form within the app, removes the draft.
+ *
+ * An edit is saved only if the memo still has the version it was made to. When someone
+ * changed it meanwhile (the save is refused, or a refetch shows a newer version), the form
+ * keeps the changes and offers to save them over the other version or to load that one.
  */
 const MemoForm: FC<Props> = ({
   memoUuid,
   initialValues = EMPTY,
+  version,
   submitLabel,
   onSubmit,
   cancelTo,
@@ -60,9 +68,14 @@ const MemoForm: FC<Props> = ({
   const [restored] = useState(() => (userUuid ? readMemoDraft(userUuid, draftFor) : null));
   const [showRestored, setShowRestored] = useState(restored !== null);
   const [values, setValues] = useState<MemoValues>(restored?.values ?? initialValues);
-  // What the changes were made to. Kept apart from initialValues, which follows refetches,
-  // so a restored draft can still tell that the memo was changed since.
-  const [base] = useState<MemoValues>(() => restored?.base ?? initialValues);
+  // What the changes were made to. Kept apart from initialValues and version, which follow
+  // refetches, so the form can tell that the memo was changed since. A draft kept before
+  // memos had versions has no baseVersion: its edit is then compared by content alone.
+  const [base, setBase] = useState<MemoValues>(() => restored?.base ?? initialValues);
+  const [baseVersion, setBaseVersion] = useState(() => (restored ? restored.baseVersion : version));
+  // A save was refused because the memo has another version; the refetch it started brings
+  // that version in as `version`.
+  const [refused, setRefused] = useState(false);
   // MarkdownEditor only reads its initial value, so discarding a draft remounts it.
   const [editor, setEditor] = useState({ key: 0, content: values.content });
   const [errors, setErrors] = useState<FieldErrors<keyof MemoValues>>({});
@@ -80,11 +93,16 @@ const MemoForm: FC<Props> = ({
   useEffect(() => {
     if (!userUuid) return;
     if (dirty) {
-      saveMemoDraft(userUuid, draftFor, { values, base, savedAt: new Date().toISOString() });
+      saveMemoDraft(userUuid, draftFor, {
+        values,
+        base,
+        baseVersion,
+        savedAt: new Date().toISOString(),
+      });
     } else {
       removeMemoDraft(userUuid, draftFor);
     }
-  }, [userUuid, draftFor, values, base, dirty]);
+  }, [userUuid, draftFor, values, base, baseVersion, dirty]);
 
   // Unmounting within the app means the user saved, deleted or left the memo, or chose to
   // discard the changes, so the draft goes with the form. A reload or a closed tab never
@@ -107,15 +125,19 @@ const MemoForm: FC<Props> = ({
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const discardRestored = () => {
+  /** Starts over from the memo as it is now, dropping the changes. */
+  const loadCurrent = () => {
     setValues(initialValues);
     setErrors({});
+    setFormError(null);
     setEditor((current) => ({ key: current.key + 1, content: initialValues.content }));
+    setBase(initialValues);
+    setBaseVersion(version);
+    setRefused(false);
     setShowRestored(false);
   };
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const save = async (expectedVersion: number | undefined) => {
     const invalid = validateMemo(values);
     setErrors(invalid);
     setFormError(null);
@@ -123,8 +145,15 @@ const MemoForm: FC<Props> = ({
 
     setSaving(true);
     try {
-      await onSubmit({ ...values, title: values.title.trim(), content: values.content.trim() });
+      await onSubmit(
+        { ...values, title: values.title.trim(), content: values.content.trim() },
+        { expectedVersion },
+      );
     } catch (error) {
+      if (version !== undefined && hasStatus(error, 409)) {
+        setRefused(true);
+        return;
+      }
       const invalidFields = fieldErrors(error);
       setErrors(invalidFields);
       if (!hasErrors(invalidFields)) setFormError(errorMessage(error));
@@ -133,21 +162,69 @@ const MemoForm: FC<Props> = ({
     }
   };
 
-  const changedSince = restored !== null && differs(base, initialValues);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void save(baseVersion);
+  };
+
+  /** Saves the changes over the memo's newest version, which the user has decided to replace. */
+  const saveOverCurrent = () => {
+    setBase(initialValues);
+    setBaseVersion(version);
+    setRefused(false);
+    void save(version);
+  };
+
+  // The memo has a newer version than the changes were made to. After a refused save, the
+  // choice waits for the refetch to bring that version in, so neither button acts on an old one.
+  const outdated = baseVersion !== undefined && version !== undefined && version > baseVersion;
+  const conflict = outdated || refused;
+  const legacyChangedSince =
+    restored !== null && baseVersion === undefined && differs(base, initialValues);
 
   return (
     <Stack component='form' spacing={2} noValidate onSubmit={submit}>
       {showRestored && restored && (
         <Alert
-          severity={changedSince ? 'warning' : 'info'}
+          severity={legacyChangedSince ? 'warning' : 'info'}
           action={
-            <Button color='inherit' size='small' onClick={discardRestored}>
+            <Button color='inherit' size='small' onClick={loadCurrent}>
               Discard them
             </Button>
           }
         >
           Restored changes you hadn’t saved ({formatDateTime(restored.savedAt)}).
-          {changedSince && ' The memo has been changed since; saving replaces those changes.'}
+          {legacyChangedSince && ' The memo has been changed since; saving replaces those changes.'}
+        </Alert>
+      )}
+      {conflict && (
+        <Alert
+          severity='warning'
+          action={
+            <Stack direction='row' spacing={1}>
+              <Button
+                color='inherit'
+                size='small'
+                onClick={loadCurrent}
+                loading={!outdated}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                Load their version
+              </Button>
+              <Button
+                color='inherit'
+                size='small'
+                onClick={saveOverCurrent}
+                loading={!outdated || saving}
+                sx={{ whiteSpace: 'nowrap' }}
+              >
+                Save mine anyway
+              </Button>
+            </Stack>
+          }
+        >
+          This memo was changed elsewhere since you started editing it. Your changes are still here:
+          save them to replace the other changes, or load the other version to drop yours.
         </Alert>
       )}
       {formError && <Alert severity='error'>{formError}</Alert>}

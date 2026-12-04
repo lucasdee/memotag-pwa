@@ -11,6 +11,8 @@ const memo: Memo = {
   authorUsername: 'carol',
   authorDisplayName: null,
   createdAt: '2026-02-01T00:00:00.000Z',
+  updatedAt: '2026-02-01T00:00:00.000Z',
+  version: 1,
   tags: [],
 };
 

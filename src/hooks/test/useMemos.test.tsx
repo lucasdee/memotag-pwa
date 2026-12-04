@@ -50,6 +50,8 @@ const entry = (uuid: string, createdAt: string, withMemo = true): MemoOnUser => 
         authorUsername: 'u',
         authorDisplayName: null,
         createdAt,
+        updatedAt: createdAt,
+        version: 1,
         tags: [],
       }
     : undefined,
