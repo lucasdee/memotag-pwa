@@ -53,7 +53,7 @@ npm run format:check
 - Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B), and memo cards show a preview of the first lines, faded out with a "Read more" link when there is more. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net), which keep a contrast of at least 4.5:1 for text and 3:1 for the dimmed markup and line numbers in every theme; the last mode chosen is remembered on the device. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
 - Progressive Web App support via `vite-plugin-pwa`
 - Service worker registration and runtime caching
-- Custom install prompt UI and offline indicator component
+- Custom install prompt UI, and an offline notice shown over the current page, which keeps the page and any unsaved changes
 
 ## Connecting to the API
 
@@ -76,7 +76,7 @@ API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 
 - Service worker registration: `src/main.tsx` (uses `virtual:pwa-register`).
 - Install prompt: `src/components/InstallPrompt.tsx` implements a custom UI using the `beforeinstallprompt` event.
-- Offline notice: `src/components/Offline.tsx` and `src/hooks/useOnlineStatus.ts` provide online/offline detection.
+- Offline notice: `src/hooks/useOnlineStatus.ts` follows the browser's `online`/`offline` events, and `App.tsx` shows `src/components/Offline.tsx` over the page while offline. The page stays mounted, so unsaved changes (such as an open memo edit) survive the connection dropping; saving while offline shows a "Cannot reach the server" error and keeps the form.
 - Icons & manifest: `public/logo192.png`, `public/logo512.png`, and the PWA manifest are configured in `vite.config.ts` (via `VitePWA`).
 
 Open DevTools → Application to inspect the registered service worker and cached resources.
@@ -121,7 +121,7 @@ The app must be at the root of its domain: under a subfolder it would also need 
 - `src/utils/permissions.ts` — what each role on a memo allows
 - `src/utils/validation.ts` — form and tag checks mirroring the API's rules
 - `src/components/InstallPrompt.tsx` — custom PWA install UI
-- `src/components/Offline.tsx` — offline indicator component
+- `src/components/Offline.tsx` — offline notice, shown over the page
 - `src/hooks/useOnlineStatus.ts` — online/offline hook
 - `e2e/`, `playwright.config.ts` — end-to-end tests with Playwright; `scripts/e2e-local.mjs` runs them against a database in Docker
 - `public/` — static assets and PWA icons; `public/.htaccess` — Apache/LiteSpeed settings for the built app (see [Deploying](#deploying))

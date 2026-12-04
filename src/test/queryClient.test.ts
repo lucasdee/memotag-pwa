@@ -23,4 +23,8 @@ describe('createQueryClient', () => {
     expect(defaults.queries?.retry).toBe(shouldRetry);
     expect(defaults.mutations?.retry).toBe(false);
   });
+
+  it('runs mutations while offline instead of pausing them until the connection is back', () => {
+    expect(createQueryClient().getDefaultOptions().mutations?.networkMode).toBe('always');
+  });
 });

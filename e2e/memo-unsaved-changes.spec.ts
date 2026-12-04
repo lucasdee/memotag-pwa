@@ -104,6 +104,38 @@ test.describe('the memo editor', () => {
     expect(dialog.type()).toBe('beforeunload');
     await dialog.accept();
   });
+
+  test('keeps an edit while the connection drops and comes back, then saves it', async ({
+    request,
+    createUser,
+    pageFor,
+    errors,
+  }) => {
+    // The save tried while offline never reaches the API.
+    errors.allow(/request failed: PATCH \S+\/memos\/\S+ net::ERR_INTERNET_DISCONNECTED$/);
+    const alice = await createUser('alice');
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const page = await pageFor(alice);
+    await gotoMemos(page);
+    await openEditor(page, TITLE);
+    await typeContent(page, 'Milk and eggs');
+    const offline = page.getByRole('alert').filter({ hasText: 'You’re offline.' });
+
+    await page.context().setOffline(true);
+    await expect(offline).toBeVisible();
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText('Cannot reach the server.', { exact: false })).toBeVisible();
+
+    await page.context().setOffline(false);
+    await expect(offline).toHaveCount(0);
+    await expect(contentEditor(page)).toHaveText('Milk and eggs');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(page.getByText(`Saved “${TITLE}”`)).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
+    await expect(memoContent(page)).toHaveText('Milk and eggs');
+  });
 });
 
 test.describe('logging out', () => {
