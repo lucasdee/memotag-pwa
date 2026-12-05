@@ -8,6 +8,8 @@ import {
   validateTag,
   validateTags,
   validateTitle,
+  copyTitle,
+  MAX_TITLE_LENGTH,
   validateDisplayName,
   validateEmail,
   validateLogin,
@@ -222,5 +224,37 @@ describe('validateMemo', () => {
       content: expect.stringMatching(/content/),
       tags: expect.stringMatching(/^Tags may only contain/),
     });
+  });
+});
+
+describe('copyTitle', () => {
+  it('adds “(copy)” to the trimmed title', () => {
+    expect(copyTitle('  Groceries ')).toBe('Groceries (copy)');
+  });
+
+  it('shortens a title that leaves no room, staying within the limit', () => {
+    const copy = copyTitle('a'.repeat(MAX_TITLE_LENGTH));
+
+    expect(copy).toBe(`${'a'.repeat(MAX_TITLE_LENGTH - 7)} (copy)`);
+    expect(validateTitle(copy)).toBeUndefined();
+  });
+
+  it('keeps a title that just fits whole', () => {
+    const title = 'a'.repeat(MAX_TITLE_LENGTH - 7);
+
+    expect(copyTitle(title)).toBe(`${title} (copy)`);
+  });
+
+  it('drops a space left at the end by shortening', () => {
+    const title = `${'a'.repeat(MAX_TITLE_LENGTH - 8)} ${'b'.repeat(10)}`;
+
+    expect(copyTitle(title)).toBe(`${'a'.repeat(MAX_TITLE_LENGTH - 8)} (copy)`);
+  });
+
+  it('does not split an emoji in half', () => {
+    const title = `${'a'.repeat(MAX_TITLE_LENGTH - 8)}😀${'b'.repeat(10)}`;
+
+    // The emoji's first half would have been the last character kept; neither half is.
+    expect(copyTitle(title)).toBe(`${'a'.repeat(MAX_TITLE_LENGTH - 8)} (copy)`);
   });
 });

@@ -837,8 +837,10 @@ describe('MemoEditorPage when the changes can’t be saved to the memo', () => {
 
     await user.click(saveAsNewButton());
 
-    expect(await screen.findByText('Saved your changes as a new memo, “Plan”')).toBeInTheDocument();
-    expect(bodies).toEqual([{ title: 'Plan', content: 'Steps and more', tags: [] }]);
+    expect(
+      await screen.findByText('Saved your changes as a new memo, “Plan (copy)”'),
+    ).toBeInTheDocument();
+    expect(bodies).toEqual([{ title: 'Plan (copy)', content: 'Steps and more', tags: [] }]);
     const created = mockApi.memos.at(-1)!.memo;
     expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${created.uuid}`);
     expect(created).toMatchObject({ content: 'Steps and more', authorUuid: mockApi.user.uuid });
@@ -907,7 +909,7 @@ describe('MemoEditorPage when the changes can’t be saved to the memo', () => {
     await user.click(saveAsNewButton());
 
     expect(
-      await screen.findByText('Saved your changes as a new memo, “Groceries”'),
+      await screen.findByText('Saved your changes as a new memo, “Groceries (copy)”'),
     ).toBeInTheDocument();
     expect(mockApi.memos.map((other) => other.memo.content)).toEqual(['Milk and eggs']);
   });
@@ -923,7 +925,7 @@ describe('MemoEditorPage when the changes can’t be saved to the memo', () => {
     await user.click(saveAsNewButton());
 
     expect(
-      await screen.findByText('Saved your changes as a new memo, “Groceries”'),
+      await screen.findByText('Saved your changes as a new memo, “Groceries (copy)”'),
     ).toBeInTheDocument();
     expect(mockApi.memos.map((other) => other.memo.content)).toEqual(['Bread', 'Milk and eggs']);
     expect(draftOf(entry)).toBeNull();
