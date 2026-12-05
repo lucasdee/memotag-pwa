@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { API_URL } from './e2e/support/api';
 
-// End-to-end tests: the app in a real browser against a running insane-node-rest-api.
+// End-to-end tests: the app in a real browser against a running memotag-api.
 // Playwright starts both servers unless they are already running (see README, "End-to-end tests").
 const CI = !!process.env.CI;
 // Set by scripts/e2e-local.mjs (npm run test:e2e:local): the API uses a database in Docker.
@@ -34,7 +34,7 @@ export default defineConfig({
       // The tests register many users in a short time: the API's per-IP limits would stop them.
       // A backend that is already running must have been started with RATE_LIMIT_ENABLED=false.
       command: process.env.E2E_API_CMD ?? 'npm run dev',
-      cwd: process.env.API_DIR ?? '../insane-node-rest-api',
+      cwd: process.env.API_DIR ?? '../memotag-api',
       env: { RATE_LIMIT_ENABLED: 'false' },
       url: `${API_URL}/health/ready`,
       // With the Docker database, an API that is already running could be connected to

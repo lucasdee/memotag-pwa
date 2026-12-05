@@ -70,7 +70,7 @@ try {
   if (error instanceof Error && / 429 /.test(error.message)) {
     console.error('The API limits logins: start it with RATE_LIMIT_ENABLED=false.');
   } else if (error instanceof Error && /ECONNREFUSED/.test(error.message)) {
-    console.error(`No API at ${API_URL}: start insane-node-rest-api first.`);
+    console.error(`No API at ${API_URL}: start memotag-api first.`);
   }
 } finally {
   await api.dispose();

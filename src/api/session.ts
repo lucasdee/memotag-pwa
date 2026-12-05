@@ -6,7 +6,11 @@ import type { AuthResponse } from './types';
 /** Access tokens this close to expiry are refreshed before use. */
 export const REFRESH_MARGIN_MS = 30_000;
 
-/** Web Lock that serializes refreshes across tabs. */
+/**
+ * Web Lock that serializes refreshes across tabs. It keeps the name from before the app was
+ * renamed to Memotag: a tab still running an older build must take the same lock as a tab running
+ * this one, or both refresh at once, the API sees a refresh token used twice, and it ends the login.
+ */
 export const REFRESH_LOCK = 'insane-react-pwa:auth-refresh';
 
 type Listener = () => void;

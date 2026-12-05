@@ -1,6 +1,6 @@
 {
-  "name": "insane-react-pwa",
-  "description": "React + TypeScript + Vite PWA with Material UI: the frontend of insane-node-rest-api (registration, login, profile).",
+  "name": "memotag-pwa",
+  "description": "Memotag, a PWA for memos: write them in markdown, tag them, and share them with other users. React, TypeScript, Vite and Material UI; the frontend of memotag-api.",
   "private": true,
   "version": "1.0.0",
   "license": "MIT",

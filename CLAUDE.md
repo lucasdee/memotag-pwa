@@ -4,7 +4,7 @@ Guidance for Claude Code (and anyone else) working in this repository. The [READ
 
 ## What this is
 
-The frontend of [insane-node-rest-api](https://github.com/lucasdee/insane-node-rest-api), a PWA for **memos**: users register, log in, write memos in markdown, tag them, and share them with other users, each with a role on that memo (`USER`, `MOD`, `ADMIN`). The API is usually checked out next to this repo (`../insane-node-rest-api`); the type sync, the E2E tests and CI all expect it there (or `API_DIR` / `API_TYPES_SRC`).
+The frontend of [memotag-api](https://github.com/lucasdee/memotag-api), a PWA for **memos**: users register, log in, write memos in markdown, tag them, and share them with other users, each with a role on that memo (`USER`, `MOD`, `ADMIN`). The API is usually checked out next to this repo (`../memotag-api`); the type sync, the E2E tests and CI all expect it there (or `API_DIR` / `API_TYPES_SRC`).
 
 Stack: Node ≥ 26, TypeScript 6, React 19, Vite 8 with `vite-plugin-pwa`, MUI 9 (Emotion), React Router 8 (data router), TanStack Query 5, Milkdown 7 and CodeMirror 6 for memo content, Vitest 5 + Testing Library + MSW 3 for unit tests, Playwright for E2E, ESLint 10 and Prettier. ES modules (`"type": "module"`).
 
@@ -17,7 +17,7 @@ npx vitest run            # unit tests once (npm run test starts watch mode)
 npx vitest run src/pages/test/MemoPage.test.tsx   # one file
 npm run test:coverage     # unit tests with the 90% thresholds, as CI runs them
 npm run lint && npm run format:check   # ESLint (includes Prettier for TS), Prettier for the rest
-npm run types:sync        # copy ../insane-node-rest-api/generated/api.ts into src/api/generated/
+npm run types:sync        # copy ../memotag-api/generated/api.ts into src/api/generated/
 npm run test:e2e:local    # Playwright against a throwaway MariaDB in Docker (needs the API checked out)
 npm run test:e2e:local -- e2e/memos.spec.ts --repeat-each=3
 ```

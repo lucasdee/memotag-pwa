@@ -42,7 +42,7 @@ const AppLayout: FC = () => {
       <AppBar position='sticky'>
         <Toolbar sx={{ gap: 1 }}>
           <Typography variant='h6' component='span' sx={{ flexGrow: 1 }}>
-            insane-react-pwa
+            Memotag
           </Typography>
           <Box component='nav' sx={{ display: 'flex', gap: 1 }}>
             {navLinks.map(({ to, label }) => (
