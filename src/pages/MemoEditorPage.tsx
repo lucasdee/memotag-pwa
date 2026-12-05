@@ -16,7 +16,7 @@ import { canDeleteMemo, canEditMemo, isAuthor } from '../utils/permissions';
 import { memoPath } from '../utils/paths';
 import { readMemoDraft } from '../utils/memoDrafts';
 import type { MemoListItem } from '../api/types';
-import type { MemoValues } from '../utils/validation';
+import { copyTitle, type MemoValues } from '../utils/validation';
 import type { NoticeState } from '../hooks/useNotice';
 
 /**
@@ -80,9 +80,11 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
     goTo(viewPath, `Saved “${values.title}”`);
   };
 
+  // Titled as a copy, so the list doesn't show two memos by the same name.
   const saveAsNew = async (values: MemoValues) => {
-    const created = await createMemo.mutateAsync(values);
-    goTo(memoPath(created.uuid), `Saved your changes as a new memo, “${values.title}”`);
+    const title = copyTitle(values.title);
+    const created = await createMemo.mutateAsync({ ...values, title });
+    goTo(memoPath(created.uuid), `Saved your changes as a new memo, “${title}”`);
   };
 
   if (!editable && !dirty && !hadDraft) return <Navigate to={viewPath} replace />;

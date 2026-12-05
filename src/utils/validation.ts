@@ -102,9 +102,14 @@ export const validateTags = (tags: string[]): string | undefined => {
   return tags.map(validateTag).find(Boolean);
 };
 
+/** The API's limit on memo titles, in UTF-16 code units (JavaScript string length). */
+export const MAX_TITLE_LENGTH = 128;
+
 export const validateTitle = (title: string): string | undefined => {
   if (title.trim().length < 3) return 'Please provide a title that is at least 3 characters long';
-  if (title.length > 128) return 'Please provide a title that is at most 128 characters long';
+  if (title.length > MAX_TITLE_LENGTH) {
+    return `Please provide a title that is at most ${MAX_TITLE_LENGTH} characters long`;
+  }
 };
 
 export const validateContent = (content: string): string | undefined => {
@@ -114,6 +119,24 @@ export const validateContent = (content: string): string | undefined => {
   if (content.length > 10000) {
     return 'Please provide content that is at most 10000 characters long';
   }
+};
+
+const COPY_SUFFIX = ' (copy)';
+
+/**
+ * The title for a memo saved from another one's changes: `title (copy)`, still within the
+ * API's limit. A title too long for the suffix is shortened first, without splitting a
+ * character made of two code units (such as an emoji) in half.
+ */
+export const copyTitle = (title: string): string => {
+  const room = MAX_TITLE_LENGTH - COPY_SUFFIX.length;
+  let kept = title.trim();
+  if (kept.length > room) {
+    const lastCode = kept.charCodeAt(room - 1);
+    const splitsPair = lastCode >= 0xd800 && lastCode <= 0xdbff;
+    kept = kept.slice(0, splitsPair ? room - 1 : room).trimEnd();
+  }
+  return kept + COPY_SUFFIX;
 };
 
 export type MemoValues = { title: string; content: string; tags: string[] };
