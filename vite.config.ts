@@ -38,9 +38,9 @@ export default defineConfig({
         ],
       },
       manifest: {
-        name: 'insane-react-pwa',
-        short_name: 'insane-pwa',
-        description: 'Store & share notes, lists, links and others!',
+        name: 'Memotag',
+        short_name: 'Memotag',
+        description: 'Write memos in markdown, tag them, and share them with others.',
         theme_color: '#000000',
         background_color: '#000000',
         display: 'fullscreen',
@@ -66,7 +66,7 @@ export default defineConfig({
         'src/vite-env.d.ts', // Vite-specific environment types
         'src/setupTests.ts', // Test setup file
         'src/test/**', // Test helpers (MSW server, render helpers)
-        'src/api/generated/**', // API types copied from insane-node-rest-api
+        'src/api/generated/**', // API types copied from memotag-api
         'src/**/*.stories.{ts,tsx}', // Storybook files, if any
         'src/**/*.mock.{ts,tsx}', // Mock files for tests
         '**/*.d.ts', // TypeScript declaration files

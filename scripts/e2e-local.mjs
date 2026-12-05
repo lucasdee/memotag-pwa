@@ -6,14 +6,14 @@
 //   npm run test:e2e:local -- e2e/auth.spec.ts   any Playwright arguments, such as a file or --ui
 //   npm run test:e2e:local -- --keep-db          leaves the database running for the next run
 //
-// Needs Docker. The API is found in ../insane-node-rest-api, or set API_DIR.
+// Needs Docker. The API is found in ../memotag-api, or set API_DIR.
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const apiDir = resolve(root, process.env.API_DIR ?? '../insane-node-rest-api');
+const apiDir = resolve(root, process.env.API_DIR ?? '../memotag-api');
 const prismaCli = resolve(apiDir, 'node_modules/prisma/build/index.js');
 const playwrightCli = resolve(root, 'node_modules/@playwright/test/cli.js');
 const compose = ['compose', '-f', resolve(root, 'e2e/compose.yml')];
@@ -23,7 +23,7 @@ const keepDb = args.includes('--keep-db');
 const playwrightArgs = args.filter((arg) => arg !== '--keep-db');
 
 if (!existsSync(prismaCli)) {
-  console.error(`No insane-node-rest-api with installed dependencies in ${apiDir}.`);
+  console.error(`No memotag-api with installed dependencies in ${apiDir}.`);
   console.error('Check it out next to this repo and run `npm install` there, or set API_DIR.');
   process.exit(1);
 }

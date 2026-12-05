@@ -8,9 +8,9 @@ const HomePage: FC = () => {
   const { signedOutBy } = useAuth();
 
   return (
-    <CenteredCard title='insane-react-pwa'>
+    <CenteredCard title='Memotag'>
       <Typography color='text.secondary' sx={{ mb: 3 }}>
-        Store &amp; share notes, lists, links and others!
+        Write memos in markdown, tag them, and share them with others.
       </Typography>
       <Stack spacing={2}>
         {signedOutBy === 'deleted' && (

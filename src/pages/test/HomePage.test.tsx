@@ -26,8 +26,8 @@ describe('HomePage', () => {
   it('shows the app name and what it is for', () => {
     renderHome();
 
-    expect(screen.getByRole('heading', { name: 'insane-react-pwa' })).toBeInTheDocument();
-    expect(screen.getByText(/store & share notes/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Memotag' })).toBeInTheDocument();
+    expect(screen.getByText(/write memos in markdown/i)).toBeInTheDocument();
   });
 
   it.each([

@@ -10,7 +10,7 @@ import type {
 } from '../../src/api/types';
 import type { RegisteredUser, TestUser } from './users';
 
-/** Base URL of insane-node-rest-api, without a trailing slash. */
+/** Base URL of memotag-api, without a trailing slash. */
 export const API_URL = (process.env.E2E_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 
 /**

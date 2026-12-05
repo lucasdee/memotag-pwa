@@ -1,6 +1,6 @@
-# insane-react-pwa
+# memotag-pwa
 
-A React + TypeScript + Vite PWA with Material UI, the frontend of [insane-node-rest-api](https://github.com/lucasdee/insane-node-rest-api): users register, log in, see their profile, and create, share and tag memos.
+Memotag, a React + TypeScript + Vite PWA with Material UI, the frontend of [memotag-api](https://github.com/lucasdee/memotag-api): users register, log in, see their profile, and create, share and tag memos.
 
 Author: lucasdee
 
@@ -16,7 +16,7 @@ cp .env.example .env   # optional: the API URL defaults to http://localhost:3000
 npm run dev
 ```
 
-The app talks to a running insane-node-rest-api (see [Connecting to the API](#connecting-to-the-api)).
+The app talks to a running memotag-api (see [Connecting to the API](#connecting-to-the-api)).
 
 Build and preview production output:
 
@@ -71,7 +71,7 @@ npm run format:check
 The request and response types in `src/api/types.ts` come from `src/api/generated/api.ts`, a copy of the backend's committed `generated/api.ts` (generated from its OpenAPI spec). Don't edit it. After the backend API changes, copy it again and commit the result:
 
 ```bash
-npm run types:sync                              # from ../insane-node-rest-api
+npm run types:sync                              # from ../memotag-api
 API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 ```
 
@@ -91,7 +91,7 @@ The app is a static site: `npm run build` writes it to `dist/`. On hosting with 
 | Part | Address (example)       | What runs there                                    |
 | ---- | ----------------------- | -------------------------------------------------- |
 | App  | `https://myapp.com`     | the contents of `dist/`, in the domain's web root  |
-| API  | `https://api.myapp.com` | insane-node-rest-api, as a Node app                |
+| API  | `https://api.myapp.com` | memotag-api, as a Node app                         |
 
 1. API: set `NODE_ENV=production` (the refresh cookie is then `Secure`, so both need HTTPS) and `CORS_ORIGIN=https://myapp.com`.
 2. App: build with the API's address, e.g. `VITE_API_URL=https://api.myapp.com` in `.env.production.local`. It is built into the code, so changing it needs a new build. Upload the contents of `dist/`, including the hidden `.htaccess`.
@@ -140,11 +140,11 @@ npm run test:ui   # interactive UI for Vitest
 
 ### End-to-end tests
 
-The tests in `e2e/` drive the app in Chromium against a real insane-node-rest-api, with [Playwright](https://playwright.dev). They catch what the MSW-backed unit tests can't: the refresh-token cookie, real API responses, and timing in a real browser.
+The tests in `e2e/` drive the app in Chromium against a real memotag-api, with [Playwright](https://playwright.dev). They catch what the MSW-backed unit tests can't: the refresh-token cookie, real API responses, and timing in a real browser.
 
 Prerequisites:
 
-- insane-node-rest-api checked out next to this repo (or set `API_DIR` to its folder), with `npm install` run there and its `.env` set up. Its `CORS_ORIGIN` must be `http://localhost:5173`.
+- memotag-api checked out next to this repo (or set `API_DIR` to its folder), with `npm install` run there and its `.env` set up. Its `CORS_ORIGIN` must be `http://localhost:5173`.
 - The browser, once: `npx playwright install chromium`.
 - For `test:e2e:local`: Docker.
 
@@ -163,8 +163,8 @@ npm run test:e2e:cleanup     # deletes test users a stopped run left behind (see
 - Only a run that is stopped halfway (Ctrl+C, a crash) leaves users behind, and only in the database of `npm run test:e2e`. `npm run test:e2e:cleanup` (`e2e/cleanup.ts`) deletes them, with their memos, through the API at `E2E_API_URL`. Start that API first, with `RATE_LIMIT_ENABLED=false`, since every user costs a login. It lists the `e2e_` users it can't sign in as, such as ones made before passwords followed from usernames.
 - A test also fails on browser problems its assertions don't check: console errors, uncaught exceptions, failed requests, and API responses of 400 and above. Tests allow the ones they expect with `errors.allow(...)` (see `e2e/fixtures.ts`).
 - Fixtures (`e2e/fixtures.ts`): `newUser` (a unique user, for tests that register through the UI), `createUser` (registered through the API), `pageFor(user)` (a page in its own browser context, signed in through the API), and `errors`.
-- CI: the `e2e` job in `.github/workflows/ci.yml` runs the suite on every push to `main` and every pull request, once the `check` job (lint, build, unit tests) has passed. It checks out insane-node-rest-api's `main` next to this repo, builds it, migrates a throwaway MariaDB, and uploads the HTML report and traces when a test fails.
-- Environment variables: `API_DIR` (default `../insane-node-rest-api`), `E2E_API_CMD` (default `npm run dev`), `E2E_API_URL` (default `http://localhost:3000`), `E2E_WORKERS` (default 2 locally).
+- CI: the `e2e` job in `.github/workflows/ci.yml` runs the suite on every push to `main` and every pull request, once the `check` job (lint, build, unit tests) has passed. It checks out memotag-api's `main` next to this repo, builds it, migrates a throwaway MariaDB, and uploads the HTML report and traces when a test fails.
+- Environment variables: `API_DIR` (default `../memotag-api`), `E2E_API_CMD` (default `npm run dev`), `E2E_API_URL` (default `http://localhost:3000`), `E2E_WORKERS` (default 2 locally).
 
 ## Development notes
 
