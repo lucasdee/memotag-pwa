@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router';
-import { Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
@@ -91,7 +91,7 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
 
   return (
     <>
-      <Paper sx={{ p: { xs: 3, sm: 4 } }}>
+      <Box sx={{ p: { xs: 1.5, sm: 4 }, m: { xs: -1, sm: 0 } }}>
         <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
           <Typography variant='h5' component='h1' gutterBottom>
             Edit memo
@@ -125,8 +125,8 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
           onDirtyChange={setDirty}
         />
         <UnsavedChangesDialog {...guard.dialog} />
-      </Paper>
-      <Paper sx={{ p: { xs: 3, sm: 4 }, mt: 3 }}>
+      </Box>
+      <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
         <MemoAssignees item={item} onLeft={(left) => goTo('/memos', `You left “${left.title}”`)} />
       </Paper>
     </>

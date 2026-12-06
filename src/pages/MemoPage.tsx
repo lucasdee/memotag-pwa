@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
-import { Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
@@ -55,7 +55,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
 
   return (
     <>
-      <Paper sx={{ p: { xs: 3, sm: 4 } }}>
+      <Box sx={{ p: { xs: 1.5, sm: 4 }, m: { xs: -1, sm: 0 } }}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}
@@ -98,8 +98,8 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
         <MemoMeta item={item} currentUserUuid={user?.uuid} />
         <MarkdownViewer value={memo.content} />
         <MemoTags tags={memo.tags} />
-      </Paper>
-      <Paper sx={{ p: { xs: 3, sm: 4 }, mt: 3 }}>
+      </Box>
+      <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
         <MemoAssignees item={item} onLeft={(left) => backToList(`You left “${left.title}”`)} />
       </Paper>
 
