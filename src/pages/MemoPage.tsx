@@ -55,7 +55,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
 
   return (
     <>
-      <Box sx={{ p: { xs: 1.5, sm: 4 }, m: { xs: -1, sm: 0 } }}>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, m: { xs: -1, sm: 0 } }}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}

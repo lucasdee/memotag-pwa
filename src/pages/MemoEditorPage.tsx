@@ -91,7 +91,7 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
 
   return (
     <>
-      <Box sx={{ p: { xs: 1.5, sm: 4 }, m: { xs: -1, sm: 0 } }}>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, m: { xs: -1, sm: 0 } }}>
         <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
           <Typography variant='h5' component='h1' gutterBottom>
             Edit memo
