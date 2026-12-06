@@ -1,10 +1,9 @@
 import { useState, type FC } from 'react';
 import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router';
-import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Container, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
-import MemoAssignees from '../components/memos/MemoAssignees';
 import MemoForm from '../components/memos/MemoForm';
 import MemoLoader from '../components/memos/MemoLoader';
 import MemoMeta from '../components/memos/MemoMeta';
@@ -21,10 +20,10 @@ import type { NoticeState } from '../hooks/useNotice';
 
 /**
  * A memo's edit form, for its author, MODs and ADMINs; anyone else is sent to the memo's
- * page. A Delete button for its author and ADMINs, and below it who the memo is shared
- * with. Returns to the memo after saving or cancelling, to the list after deleting it.
- * Asks before leaving with unsaved changes. Saves only while the memo has the version the
- * changes were made to (see MemoForm).
+ * page, with a Delete button for its author and ADMINs. Who the memo is shared with is shown
+ * on the memo's page only. Returns to the memo after saving or cancelling, to the list after
+ * deleting it. Asks before leaving with unsaved changes. Saves only while the memo has the
+ * version the changes were made to (see MemoForm).
  *
  * Changes that can't be saved to the memo any more (a refetch finds it gone, or the user's
  * role no longer lets them edit it) stay in the form, which offers to save them as a new
@@ -68,7 +67,7 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
   const deletable = canDeleteMemo(role, author);
   const viewPath = memoPath(memo.uuid);
 
-  /** Leaves after saving, deleting or leaving the memo, so without asking about changes. */
+  /** Leaves after saving or deleting the memo, so without asking about changes. */
   const goTo = (path: string, notice: string) => {
     const state: NoticeState = { notice };
     guard.allowNavigation();
@@ -90,46 +89,41 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
   if (!editable && !dirty && !hadDraft) return <Navigate to={viewPath} replace />;
 
   return (
-    <>
-      <Box sx={{ p: { xs: 1.5, sm: 2 }, m: { xs: -1, sm: 0 } }}>
-        <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
-          <Typography variant='h5' component='h1' gutterBottom>
-            Edit memo
-          </Typography>
-          {deletable && (
-            <Button
-              color='error'
-              startIcon={<DeleteOutlinedIcon />}
-              onClick={() => setConfirmingDelete(true)}
-              sx={{ flexShrink: 0, alignSelf: 'flex-start' }}
-            >
-              Delete
-            </Button>
-          )}
-        </Stack>
-        <DeleteMemoDialog
-          memo={confirmingDelete ? memo : null}
-          onClose={() => setConfirmingDelete(false)}
-          onDeleted={(deleted) => goTo('/memos', `Deleted “${deleted.title}”`)}
-        />
-        <MemoMeta item={item} currentUserUuid={user?.uuid} />
-        <MemoForm
-          memoUuid={memo.uuid}
-          initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}
-          version={memo.version}
-          locked={locked}
-          onSaveAsNew={saveAsNew}
-          submitLabel='Save changes'
-          onSubmit={save}
-          cancelTo={viewPath}
-          onDirtyChange={setDirty}
-        />
-        <UnsavedChangesDialog {...guard.dialog} />
-      </Box>
-      <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
-        <MemoAssignees item={item} onLeft={(left) => goTo('/memos', `You left “${left.title}”`)} />
-      </Paper>
-    </>
+    <Box sx={{ p: { xs: 1.5, sm: 2 }, m: { xs: -1, sm: 0 } }}>
+      <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
+        <Typography variant='h5' component='h1' gutterBottom>
+          Edit memo
+        </Typography>
+        {deletable && (
+          <Button
+            color='error'
+            startIcon={<DeleteOutlinedIcon />}
+            onClick={() => setConfirmingDelete(true)}
+            sx={{ flexShrink: 0, alignSelf: 'flex-start' }}
+          >
+            Delete
+          </Button>
+        )}
+      </Stack>
+      <DeleteMemoDialog
+        memo={confirmingDelete ? memo : null}
+        onClose={() => setConfirmingDelete(false)}
+        onDeleted={(deleted) => goTo('/memos', `Deleted “${deleted.title}”`)}
+      />
+      <MemoMeta item={item} currentUserUuid={user?.uuid} />
+      <MemoForm
+        memoUuid={memo.uuid}
+        initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}
+        version={memo.version}
+        locked={locked}
+        onSaveAsNew={saveAsNew}
+        submitLabel='Save changes'
+        onSubmit={save}
+        cancelTo={viewPath}
+        onDirtyChange={setDirty}
+      />
+      <UnsavedChangesDialog {...guard.dialog} />
+    </Box>
   );
 };
 
