@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import { useNavigate } from 'react-router';
-import { Container, Paper, Typography } from '@mui/material';
+import { Box, Container, Typography } from '@mui/material';
 import MemoForm from '../components/memos/MemoForm';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useCreateMemo } from '../hooks/useMemos';
@@ -27,7 +27,7 @@ const CreateMemoPage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
-      <Paper sx={{ p: { xs: 3, sm: 4 } }}>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, m: { xs: -1, sm: 0 } }}>
         <Typography variant='h5' component='h1' gutterBottom>
           New memo
         </Typography>
@@ -38,7 +38,7 @@ const CreateMemoPage: FC = () => {
           autoFocus
           onDirtyChange={setDirty}
         />
-      </Paper>
+      </Box>
       <UnsavedChangesDialog {...guard.dialog} />
     </Container>
   );
