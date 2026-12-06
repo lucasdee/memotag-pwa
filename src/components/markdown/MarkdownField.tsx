@@ -65,20 +65,32 @@ const MarkdownField: FC<MarkdownEditorProps> = ({
         {label}
       </FormLabel>
       <Box
-        sx={(theme) => ({
-          border: 1,
-          borderRadius: 1,
-          borderColor: error
-            ? theme.palette.error.main
-            : theme.palette.mode === 'dark'
-              ? 'rgba(255, 255, 255, 0.23)'
-              : 'rgba(0, 0, 0, 0.23)',
-          '&:hover': { borderColor: error ? undefined : theme.palette.text.primary },
-          '&:focus-within': {
-            borderColor: error ? theme.palette.error.main : theme.palette.primary.main,
-            boxShadow: `inset 0 0 0 1px ${error ? theme.palette.error.main : theme.palette.primary.main}`,
-          },
-        })}
+        sx={(theme) => {
+          const focusColor = error ? theme.palette.error.main : theme.palette.primary.main;
+          return {
+            // On phones the field runs from one edge of the screen to the other, with lines
+            // only above and below it. The negative margin undoes the memo pages' inset there:
+            // the container's 16px gutter, less the form's -8px margin, plus its 12px padding.
+            mx: { xs: -2.5, sm: 0 },
+            borderStyle: 'solid',
+            borderWidth: { xs: '1px 0', sm: '1px' },
+            borderRadius: { xs: 0, sm: 1 },
+            borderColor: error
+              ? theme.palette.error.main
+              : theme.palette.mode === 'dark'
+                ? 'rgba(255, 255, 255, 0.23)'
+                : 'rgba(0, 0, 0, 0.23)',
+            '&:hover': { borderColor: error ? undefined : theme.palette.text.primary },
+            '&:focus-within': {
+              borderColor: focusColor,
+              // Thickens the lines that are drawn, as an outlined TextField does when focused.
+              boxShadow: {
+                xs: `inset 0 1px 0 ${focusColor}, inset 0 -1px 0 ${focusColor}`,
+                sm: `inset 0 0 0 1px ${focusColor}`,
+              },
+            },
+          };
+        }}
       >
         {/* The switch stays put while the editors change, so it keeps focus. */}
         <Stack direction='row' sx={{ flexWrap: 'wrap', alignItems: 'center', px: 0.5, py: 0.25 }}>
