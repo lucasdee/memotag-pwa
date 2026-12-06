@@ -283,26 +283,12 @@ describe('MemoEditorPage', () => {
     expect(mockApi.memos).toHaveLength(1);
   });
 
-  it('shows who the memo is shared with below it', async () => {
+  it('leaves who the memo is shared with to the memo page', async () => {
     const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
-    renderEditor(entry.memo.uuid);
+    await openEditor(entry);
 
-    const section = await screen.findByRole('region', { name: 'Shared with' });
-    const list = await within(section).findByRole('list', { name: 'Assignees' });
-    expect(within(list).getByText('Bob Builder (@bob)')).toBeInTheDocument();
-    expect(await within(list).findByText('Alice Liddell (@alice)')).toBeInTheDocument();
-  });
-
-  it('returns to the list after leaving the memo', async () => {
-    const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
-    const { user } = renderEditor(entry.memo.uuid);
-
-    await user.click(await screen.findByRole('button', { name: 'Leave' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }));
-
-    expect(await screen.findByText('You left “Plan”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
-    expect(await screen.findByText('No memos yet')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Shared with' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Leave' })).not.toBeInTheDocument();
   });
 
   it('asks before leaving with changes by the Back to memo link or the top bar', async () => {
