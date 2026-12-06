@@ -27,7 +27,7 @@ const CreateMemoPage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
-      <Box sx={{ p: { xs: 1.5, sm: 2 }, m: { xs: -1, sm: 0 } }}>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, mx: { xs: -1, sm: 0 } }}>
         <Typography variant='h5' component='h1' gutterBottom>
           New memo
         </Typography>
