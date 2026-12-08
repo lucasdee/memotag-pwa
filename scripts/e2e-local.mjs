@@ -37,7 +37,6 @@ const env = {
   DATABASE_USER: 'root',
   DATABASE_PASSWORD: 'e2e',
   DATABASE_NAME: 'memotag_e2e',
-  SHADOW_DATABASE_NAME: 'memotag_e2e_shadow',
   ACCESS_LOG_ENABLED: 'false',
   RATE_LIMIT_ENABLED: 'false',
   // playwright.config.ts then starts its own API instead of using one already running,
