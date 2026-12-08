@@ -122,8 +122,6 @@ jobs:
       DATABASE_NAME: memotag_e2e
       DATABASE_HOST: 127.0.0.1
       DATABASE_PORT: '3306'
-      # Required by the API's config, but only `prisma migrate dev` uses it.
-      SHADOW_DATABASE_NAME: memotag_e2e_shadow
       ACCESS_LOG_ENABLED: 'false'
       # The tests register many users from one IP. playwright.config.ts sets this too.
       RATE_LIMIT_ENABLED: 'false'
