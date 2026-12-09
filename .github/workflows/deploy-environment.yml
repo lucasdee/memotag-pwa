@@ -112,7 +112,8 @@ jobs:
           EOF
 
       # The new release is live when the server returns exactly the index.html and sw.js just
-      # built, and every asset index.html loads. A query string keeps caches out of the way.
+      # built, every asset index.html loads, and the app's index.html for a page URL (see
+      # below). A query string keeps caches out of the way.
       - name: Check that the new release is served
         env:
           APP_URL: ${{ vars.APP_URL }}
@@ -147,3 +148,13 @@ jobs:
             exit 1
           fi
           echo "Every asset index.html loads is served."
+          # Page URLs such as /memos/<uuid> exist only in the app: .htaccess answers them with
+          # index.html. A server that ignores .htaccess answers 404, so shared links and reloads
+          # of any page but / fail, as they did until the hosting was fixed on 2026-12-10.
+          page="$base/memos/deploy-check?deploy=$SHA"
+          if ! curl --silent --fail --max-time 10 -o "$served/page.html" "$page" ||
+            ! cmp -s "$served/page.html" dist/index.html; then
+            echo "::error::$page doesn't answer with the app's index.html: the server isn't applying .htaccess, so links to pages other than / and reloads show a 404."
+            exit 1
+          fi
+          echo "Page URLs answer with the app's index.html."
