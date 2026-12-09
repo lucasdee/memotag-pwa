@@ -1,0 +1,88 @@
+name: Deploy
+
+# Deploys a commit of main to the test environment, then, after approval in the production
+# GitHub Environment, to production. Each environment builds its own bundle, because
+# VITE_API_URL is compiled into it. The steps are in deploy-environment.yml.
+on:
+  # After every successful CI run of a push to main, that is, of a merged pull request.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Redeploys and rollbacks.
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to deploy (full or short SHA). Empty deploys the tip of main.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  commit:
+    # CI also runs for pull requests, and a fork's branch may be called main too: deploy only
+    # pushes to this repository's main whose CI run succeeded.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+
+    steps:
+      # The commit CI tested, not the tip of main, which may have moved on since. The whole
+      # history, so a requested commit can be found and checked against main.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose the commit
+        id: commit
+        env:
+          REQUESTED: ${{ inputs.sha }}
+        run: |
+          if [ -n "$REQUESTED" ]; then
+            git checkout --quiet --detach "$REQUESTED"
+          fi
+          sha=$(git rev-parse HEAD)
+          # Only reviewed code is deployed: a manual run may name any commit, so check that it
+          # has been merged into main.
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$sha is not on main. Only commits merged into main are deployed."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Deploying $(git log -1 --format='%h %s' "$sha")"
+
+  # A called workflow gets no secrets unless they are passed, not even those of the
+  # environment its job names: without inherit, every secret there is empty. The repository
+  # has no secrets of its own, so this passes on nothing else.
+  deploy-test:
+    needs: commit
+    uses: ./.github/workflows/deploy-environment.yml
+    secrets: inherit
+    with:
+      environment: test
+      sha: ${{ needs.commit.outputs.sha }}
+
+  # Waits for approval in the production GitHub Environment. Runs only after the test
+  # deployment, its checks included, has succeeded.
+  deploy-production:
+    needs: [commit, deploy-test]
+    uses: ./.github/workflows/deploy-environment.yml
+    secrets: inherit
+    with:
+      environment: production
+      sha: ${{ needs.commit.outputs.sha }}

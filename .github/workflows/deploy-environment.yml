@@ -1,0 +1,149 @@
+name: Deploy to an environment
+
+# Builds the app for one environment and uploads it to that environment's web root over FTPS,
+# then checks that the server serves the new release. Called by deploy.yml once per
+# environment. The job names the GitHub Environment, so its secrets, variables and protection
+# rules (approval for production) apply here. The app is static files served by
+# Apache/LiteSpeed (public/.htaccess): nothing needs restarting.
+#
+# Ports are variables, never secrets: the log masks a secret's value wherever it appears, so a
+# short one such as 21 garbles unrelated lines.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: The GitHub Environment to deploy to (test or production).
+        required: true
+        type: string
+      sha:
+        description: The commit to build and deploy.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment }}
+
+    # One deployment per environment at a time, never cancelled halfway through an upload.
+    # Per environment, so a newer test deployment doesn't wait for an older run's production
+    # approval. A newer run waiting here replaces an older one that is still waiting.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+
+    env:
+      DEPLOY_ENVIRONMENT: ${{ inputs.environment }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # VITE_API_URL is compiled into the bundle. src/config.ts falls back to localhost when it
+      # is empty, which would build an app that can't reach its API, so a missing value fails.
+      - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          if [ -z "$VITE_API_URL" ]; then
+            echo "::error::VITE_API_URL is not set in the $DEPLOY_ENVIRONMENT environment."
+            exit 1
+          fi
+          echo "Building for $VITE_API_URL"
+          npm run build
+
+      - name: Install lftp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp > /dev/null
+
+      # Explicit FTPS with a verified certificate, in an order that never serves a page whose
+      # files aren't there yet:
+      #   1. assets/, whose names carry a hash. Nothing is deleted: tabs still open on an
+      #      older release load its lazy chunks (the Markdown editors) on demand, and
+      #      .htaccess answers 404 for a missing asset. A file already there with the same
+      #      name and size is the same file, so it is skipped.
+      #   2. The other files in the root, .htaccess and the workbox-*.js sw.js loads included.
+      #   3. index.html, which refers to the new assets.
+      #   4. sw.js last: the service worker precaches index.html, and one installed before the
+      #      new index.html would keep the old page as the new release's.
+      - name: Upload the release
+        working-directory: dist
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_PORT: ${{ vars.FTP_PORT }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          lftp <<EOF
+          set cmd:fail-exit yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
+          set net:timeout 30
+          set net:max-retries 3
+          set net:reconnect-interval-base 5
+          open --env-password -u "$FTP_USER" -p "$FTP_PORT" "$FTP_HOST"
+          cd "$DEPLOY_PATH"
+          mirror --reverse --no-perms --ignore-time --parallel=4 assets assets
+          mirror --reverse --no-perms --parallel=4 --exclude-glob assets/ --exclude-glob index.html --exclude-glob sw.js . .
+          put index.html
+          put sw.js
+          bye
+          EOF
+
+      # The new release is live when the server returns exactly the index.html and sw.js just
+      # built, and every asset index.html loads. A query string keeps caches out of the way.
+      - name: Check that the new release is served
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          base="${APP_URL%/}"
+          served="$RUNNER_TEMP/served"
+          mkdir -p "$served"
+          for attempt in $(seq 1 6); do
+            if curl --silent --fail --max-time 10 -o "$served/index.html" "$base/?deploy=$SHA" &&
+              curl --silent --fail --max-time 10 -o "$served/sw.js" "$base/sw.js?deploy=$SHA" &&
+              cmp -s "$served/index.html" dist/index.html &&
+              cmp -s "$served/sw.js" dist/sw.js; then
+              echo "$base serves the new index.html and sw.js."
+              break
+            fi
+            if [ "$attempt" = 6 ]; then
+              echo "::error::$base doesn't serve the index.html and sw.js just built."
+              exit 1
+            fi
+            echo "Attempt $attempt: $base doesn't serve the new release yet."
+            sleep 5
+          done
+          missing=0
+          for path in $(grep -oE '(src|href)="/assets/[^"]+"' dist/index.html | cut -d'"' -f2); do
+            if ! curl --silent --fail --max-time 10 -o /dev/null "$base$path"; then
+              echo "::error::$base$path isn't served."
+              missing=1
+            fi
+          done
+          if [ "$missing" = 1 ]; then
+            exit 1
+          fi
+          echo "Every asset index.html loads is served."

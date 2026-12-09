@@ -105,6 +105,12 @@ The two are different hosts of one site, so the browser still sends the refresh-
 
 The app must be at the root of its domain: under a subfolder it would also need Vite's `base` and the router's `basename`.
 
+### Automatic deployment
+
+`.github/workflows/deploy.yml` deploys `main` to two GitHub Environments, `test` and `production`. It starts after every successful CI run of a push to `main`, deploys to `test`, and then, after approval in the `production` environment, to production. Each deployment (`deploy-environment.yml`) builds with the environment's `VITE_API_URL` and uploads `dist/` over explicit FTPS in an order that never serves a page whose files are missing: `assets/` first, without deleting older files that open tabs may still load, then the other files, `index.html`, and `sw.js` last. It then checks that the server returns the `index.html` and `sw.js` just built and every asset `index.html` loads.
+
+To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run workflow) with the commit to deploy; it must be on `main`. Deploy API changes first: the app's production deployment should follow the API release it needs.
+
 ## Project structure (key files)
 
 - `package.json` — scripts and dependencies
