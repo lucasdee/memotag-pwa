@@ -1,0 +1,61 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+const PHONE = { width: 360, height: 740 };
+
+const menuButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Menu' });
+const menuItem = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true });
+
+/** How far the page is wider than the window: more than 0 means it scrolls sideways. */
+const horizontalOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.describe('app bar', () => {
+  test('on a phone, puts the links and Log out in a menu', async ({ createUser, pageFor }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.setViewportSize(PHONE);
+    await page.goto('/profile');
+
+    await expect(menuButton(page)).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
+    expect(await horizontalOverflow(page)).toBe(0);
+
+    await menuButton(page).click();
+    await expect(page.getByRole('menuitem')).toHaveText(['Profile', 'Memos', 'Log out']);
+    await expect(menuItem(page, 'Profile')).toHaveAttribute('aria-current', 'page');
+
+    await menuItem(page, 'Memos').click();
+    await expect(page).toHaveURL(/\/memos$/);
+    await expect(page.getByRole('menu')).toBeHidden();
+
+    await menuButton(page).click();
+    await menuItem(page, 'Profile').click();
+    await expect(page).toHaveURL(/\/profile$/);
+  });
+
+  test('on a phone, logs out from the menu', async ({ createUser, pageFor }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.setViewportSize(PHONE);
+    await page.goto('/memos');
+
+    await menuButton(page).click();
+    await menuItem(page, 'Log out').click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
+  });
+
+  test('keeps the links in the bar on wider screens', async ({ createUser, pageFor }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.setViewportSize({ width: 600, height: 740 });
+    await page.goto('/profile');
+
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Memos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+    await expect(menuButton(page)).toHaveCount(0);
+    // 600 px is the narrowest screen that gets the links: they must still fit.
+    await page.evaluate(() => document.fonts.ready);
+    expect(await horizontalOverflow(page)).toBe(0);
+  });
+});

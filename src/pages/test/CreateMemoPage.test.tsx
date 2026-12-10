@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
@@ -7,10 +7,16 @@ import { api, mockApi, seedMemo, TEST_PASSWORD } from '../../test/handlers';
 import { expireSession } from '../../api/session';
 import { readMemoDraft } from '../../utils/memoDrafts';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { stubScreenWidth } from '../../test/matchMedia';
 import type { MemoCreateRequest } from '../../api/types';
 
 // jsdom can't type into Milkdown; the markdown tests cover the real editor.
 vi.mock('../../components/markdown/MarkdownEditor', () => import('../../test/MarkdownEditorStub'));
+
+// Some tests stub matchMedia to render the app bar of a phone.
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 beforeEach(() => {
   mockApi.session = true;
@@ -170,6 +176,21 @@ describe('CreateMemoPage', () => {
         { name: 'Discard and log out' },
       ),
     );
+
+    expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
+    expect(mockApi.session).toBe(false);
+  });
+
+  it('asks before logging out from the phone menu with what was entered', async () => {
+    stubScreenWidth(360);
+    const { user } = await renderCreate();
+
+    await fill(user, 'Draft', '');
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    expect(mockApi.session).toBe(true);
+    await user.click(within(dialog).getByRole('button', { name: 'Discard and log out' }));
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(mockApi.session).toBe(false);
