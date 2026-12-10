@@ -70,20 +70,33 @@ jobs:
           echo "Building for $VITE_API_URL"
           npm run build
 
+      # Explicit FTPS with a verified certificate, for every lftp session below. A failing
+      # command ends the session with an error.
       - name: Install lftp
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq lftp > /dev/null
+          cat > ~/.lftprc <<'EOF'
+          set cmd:fail-exit yes
+          set ftp:ssl-force yes
+          set ftp:ssl-protect-data yes
+          set ssl:verify-certificate yes
+          set net:timeout 30
+          set net:max-retries 3
+          set net:reconnect-interval-base 5
+          EOF
 
-      # Explicit FTPS with a verified certificate, in an order that never serves a page whose
-      # files aren't there yet:
-      #   1. assets/, whose names carry a hash. Nothing is deleted: tabs still open on an
+      # In an order that never serves a page whose files aren't there yet:
+      #   1. assets/, whose names carry a hash. Nothing is deleted here: tabs still open on an
       #      older release load its lazy chunks (the Markdown editors) on demand, and
       #      .htaccess answers 404 for a missing asset. A file already there with the same
       #      name and size is the same file, so it is skipped.
-      #   2. The other files in the root, .htaccess and the workbox-*.js sw.js loads included.
-      #   3. index.html, which refers to the new assets.
-      #   4. sw.js last: the service worker precaches index.html, and one installed before the
+      #   2. The list of this release's hashed files (assets/ and the root's workbox-*.js), into
+      #      .releases/ on the server, named so that the newest sorts last. The cleanup below
+      #      keeps what the most recent lists name.
+      #   3. The other files in the root, .htaccess and the workbox-*.js sw.js loads included.
+      #   4. index.html, which refers to the new assets.
+      #   5. sw.js last: the service worker precaches index.html, and one installed before the
       #      new index.html would keep the old page as the new release's.
       - name: Upload the release
         working-directory: dist
@@ -93,18 +106,17 @@ jobs:
           FTP_USER: ${{ secrets.FTP_USER }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASS }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          SHA: ${{ inputs.sha }}
         run: |
+          release="$RUNNER_TEMP/release"
+          mkdir -p "$release"
+          { find assets -type f; find . -maxdepth 1 -name 'workbox-*.js' | sed 's|^\./||'; } |
+            sort > "$release/$(date -u +%Y%m%dT%H%M%SZ)-$SHA.txt"
           lftp <<EOF
-          set cmd:fail-exit yes
-          set ftp:ssl-force yes
-          set ftp:ssl-protect-data yes
-          set ssl:verify-certificate yes
-          set net:timeout 30
-          set net:max-retries 3
-          set net:reconnect-interval-base 5
           open --env-password -u "$FTP_USER" -p "$FTP_PORT" "$FTP_HOST"
           cd "$DEPLOY_PATH"
           mirror --reverse --no-perms --ignore-time --parallel=4 assets assets
+          mirror --reverse --no-perms "$release" .releases
           mirror --reverse --no-perms --parallel=4 --exclude-glob assets/ --exclude-glob index.html --exclude-glob sw.js . .
           put index.html
           put sw.js
@@ -158,3 +170,64 @@ jobs:
             exit 1
           fi
           echo "Page URLs answer with the app's index.html."
+
+      # Hashed files pile up, as the upload never deletes them (about 2 MB a release). Once the
+      # new release is served, delete those that none of the last KEEP releases loads, and the
+      # lists of older releases. Only a tab still open on an older release without a service
+      # worker needs that release's files: the service worker precaches them, and reloads open
+      # tabs when it installs a new release (registerType autoUpdate). Nothing is deleted while
+      # fewer than KEEP releases are recorded, so the first deployments after this was added
+      # delete nothing, nor when this release's own files aren't all among those kept, which
+      # would mean the lists are wrong.
+      - name: Delete files older releases left
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_PORT: ${{ vars.FTP_PORT }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          KEEP: 3
+        run: |
+          work="$RUNNER_TEMP/cleanup"
+          mkdir -p "$work/recorded"
+          lftp <<EOF
+          open --env-password -u "$FTP_USER" -p "$FTP_PORT" "$FTP_HOST"
+          cd "$DEPLOY_PATH"
+          mirror --no-perms .releases "$work/recorded"
+          cls -1 assets/ > "$work/assets.txt"
+          cls -1 workbox-*.js > "$work/workbox.txt"
+          bye
+          EOF
+          mapfile -t lists < <(ls "$work/recorded" | sort)
+          if [ "${#lists[@]}" -lt "$KEEP" ]; then
+            echo "${#lists[@]} of $KEEP releases are recorded: nothing is deleted yet."
+            exit 0
+          fi
+          kept=("${lists[@]: -$KEEP}")
+          old=("${lists[@]:0:${#lists[@]}-$KEEP}")
+          (cd "$work/recorded" && sort -u "${kept[@]}") > "$work/keep.txt"
+          if [ -n "$(comm -23 <(cat "$RUNNER_TEMP"/release/*.txt) "$work/keep.txt")" ]; then
+            echo "::error::The releases kept don't include all of this release's files, so nothing is deleted."
+            exit 1
+          fi
+          # cls prints the names as given or without their folder, depending on the server.
+          { sed -n 's|^\(.*/\)\{0,1\}\([^/][^/]*\)$|assets/\2|p' "$work/assets.txt"
+            sed -n 's|^\(.*/\)\{0,1\}\([^/][^/]*\)$|\2|p' "$work/workbox.txt"
+          } | sort -u > "$work/served.txt"
+          comm -23 "$work/served.txt" "$work/keep.txt" > "$work/stale.txt"
+          echo "Kept: the files of ${kept[*]}."
+          if [ ! -s "$work/stale.txt" ] && [ "${#old[@]}" = 0 ]; then
+            echo "Nothing to delete."
+            exit 0
+          fi
+          echo "Deleting $(wc -l < "$work/stale.txt") files and ${#old[@]} older release lists:"
+          cat "$work/stale.txt"
+          {
+            printf 'open --env-password -u "%s" -p "%s" "%s"\n' "$FTP_USER" "$FTP_PORT" "$FTP_HOST"
+            printf 'cd "%s"\n' "$DEPLOY_PATH"
+            sed 's|^|rm "|; s|$|"|' "$work/stale.txt"
+            for list in "${old[@]}"; do
+              printf 'rm ".releases/%s"\n' "$list"
+            done
+            echo bye
+          } | lftp
