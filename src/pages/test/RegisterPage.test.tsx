@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api } from '../../test/handlers';
+import { api, mockApi } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { RegisterRequest } from '../../api/types';
 
@@ -168,5 +168,51 @@ describe('RegisterPage', () => {
     await user.click(screen.getByRole('link', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('greys out the form while registration is turned off', async () => {
+    mockApi.settings = { registrationEnabled: false };
+    await renderRegister();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Registration is turned off, so no new accounts can be created.',
+    );
+    for (const label of Object.values(labels)) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+    }
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Log in' })).toBeVisible();
+  });
+
+  it('greys out the form, keeping what was typed, when registration was turned off meanwhile', async () => {
+    const { user } = await renderRegister();
+    // An admin turns registration off after the page loaded its settings.
+    mockApi.settings = { registrationEnabled: false };
+
+    await fillAndSubmit(user, VALID);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Registration is turned off');
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+    expect(screen.getByLabelText('Username')).toHaveValue('newbie');
+    expect(screen.getByLabelText('Username')).toBeDisabled();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByTestId('location')).toHaveTextContent('/register');
+  });
+
+  it('opens the form again when registration reopened since it was refused', async () => {
+    // The API refuses once, but the settings it then returns say registration is open.
+    server.use(
+      http.post(
+        api('/auth/register'),
+        () => HttpResponse.json({ message: 'Registration is turned off' }, { status: 403 }),
+        { once: true },
+      ),
+    );
+    const { user } = await renderRegister();
+
+    await fillAndSubmit(user, VALID);
+
+    expect(await screen.findByRole('button', { name: 'Create account' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

@@ -6,6 +6,8 @@ import type {
   MemoUpdateRequest,
   RegisterRequest,
   Role,
+  SystemSettings,
+  SystemSettingsUpdateRequest,
   User,
 } from '../../src/api/types';
 import type { RegisteredUser, TestUser } from './users';
@@ -38,6 +40,13 @@ export const register = async (request: APIRequestContext, user: TestUser): Prom
   });
   if (!response.ok()) throw await failed(`Registering ${user.username}`, response);
   return (await response.json()) as User;
+};
+
+/** The system settings, which the API returns without a token. */
+export const getSettings = async (request: APIRequestContext): Promise<SystemSettings> => {
+  const response = await request.get(`${API_URL}/settings`, { headers: NEW_CONNECTION });
+  if (!response.ok()) throw await failed('Reading the settings', response);
+  return (await response.json()) as SystemSettings;
 };
 
 /**
@@ -108,6 +117,12 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
       if (!response.ok()) {
         throw await failed(`Removing ${assignee.username} from "${memo.title}"`, response);
       }
+    },
+    /** Changes the system settings; the user must be an admin (see `setGlobalRole`). */
+    updateSettings: async (changes: SystemSettingsUpdateRequest) => {
+      const response = await request.patch(`${API_URL}/settings`, { headers, data: changes });
+      if (!response.ok()) throw await failed('Changing the settings', response);
+      return (await response.json()) as SystemSettings;
     },
     /** Assigns the memo to another user with the role. */
     assign: async (memo: Memo, assignee: RegisteredUser, role: Role) => {

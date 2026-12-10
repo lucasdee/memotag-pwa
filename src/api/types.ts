@@ -13,6 +13,8 @@ export type {
   MemoOnUserCreateRequest,
   MemoUpdateRequest,
   RegisterRequest,
+  SystemSettings,
+  SystemSettingsUpdateRequest,
   TagCount,
   TagName,
   User,

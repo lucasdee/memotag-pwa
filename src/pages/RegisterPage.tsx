@@ -10,6 +10,7 @@ import {
   type FieldErrors,
   type RegisterValues,
 } from '../utils/validation';
+import { useRegistrationEnabled, useRegistrationRefused } from '../hooks/useSystemSettings';
 
 const EMPTY: RegisterValues = {
   username: '',
@@ -32,9 +33,14 @@ const errorsFrom = (error: unknown): FieldErrors => {
   return fieldErrors(error);
 };
 
-/** Creates the account and signs in; PublicOnly then shows the profile. */
+/**
+ * Creates the account and signs in; PublicOnly then shows the profile. While an admin has
+ * turned registration off, the form is greyed out.
+ */
 const RegisterPage: FC = () => {
   const { register } = useAuth();
+  const registrationEnabled = useRegistrationEnabled();
+  const registrationRefused = useRegistrationRefused();
   const [values, setValues] = useState<RegisterValues>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -59,10 +65,16 @@ const RegisterPage: FC = () => {
         displayName: values.displayName.trim() || undefined,
       });
     } catch (error) {
+      setSubmitting(false);
+      // The only 403 here: registration was turned off after the settings were loaded.
+      // Greying out the form says so; what the user typed stays.
+      if (hasStatus(error, 403)) {
+        registrationRefused();
+        return;
+      }
       const invalidFields = errorsFrom(error);
       setErrors(invalidFields);
       if (!hasErrors(invalidFields)) setFormError(errorMessage(error));
-      setSubmitting(false);
     }
   };
 
@@ -71,12 +83,19 @@ const RegisterPage: FC = () => {
     onChange: change(name),
     error: !!errors[name],
     helperText: errors[name],
+    disabled: !registrationEnabled,
   });
 
   return (
     <CenteredCard title='Register'>
       <Stack component='form' spacing={2} noValidate onSubmit={submit}>
-        {formError && <Alert severity='error'>{formError}</Alert>}
+        {!registrationEnabled && (
+          <Alert severity='info'>
+            Registration is turned off, so no new accounts can be created. If you already have one,
+            you can still log in.
+          </Alert>
+        )}
+        {registrationEnabled && formError && <Alert severity='error'>{formError}</Alert>}
         <TextField label='Username' autoComplete='username' autoFocus {...field('username')} />
         <TextField label='Email' type='email' autoComplete='email' {...field('email')} />
         <TextField label='Display name (optional)' autoComplete='name' {...field('displayName')} />
@@ -92,7 +111,13 @@ const RegisterPage: FC = () => {
           autoComplete='new-password'
           {...field('confirmPassword')}
         />
-        <Button type='submit' variant='contained' size='large' loading={submitting}>
+        <Button
+          type='submit'
+          variant='contained'
+          size='large'
+          loading={submitting}
+          disabled={!registrationEnabled}
+        >
           Create account
         </Button>
         <Typography variant='body2'>

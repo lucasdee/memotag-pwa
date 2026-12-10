@@ -104,7 +104,9 @@ describe('SettingsPage', () => {
     expect(location()).toHaveTextContent(/^\/settings\/system$/);
     expect(selectedTabs()).toEqual(['System']);
     const panel = screen.getByRole('tabpanel', { name: 'System' });
-    expect(within(panel).getByText('There are no system settings yet.')).toBeVisible();
+    expect(
+      await within(panel).findByRole('switch', { name: 'Allow new users to register' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Theme' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Local' }));
@@ -117,8 +119,10 @@ describe('SettingsPage', () => {
     await renderSettings('/settings/system');
 
     expect(selectedTabs()).toEqual(['System']);
-    expect(screen.getByRole('tabpanel', { name: 'System' })).toHaveTextContent(
-      'There are no system settings yet.',
-    );
+    expect(
+      await within(screen.getByRole('tabpanel', { name: 'System' })).findByRole('switch', {
+        name: 'Allow new users to register',
+      }),
+    ).toBeInTheDocument();
   });
 });

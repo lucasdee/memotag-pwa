@@ -1,14 +1,16 @@
 import { useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import CenteredCard from '../components/CenteredCard';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage, fieldErrors, hasStatus } from '../api/errors';
 import { hasErrors, validateLogin, type FieldErrors, type LoginValues } from '../utils/validation';
+import { useRegistrationEnabled } from '../hooks/useSystemSettings';
 
 /** On success, PublicOnly takes the user where they were going, or to their profile. */
 const LoginPage: FC = () => {
   const { login, signedOutBy } = useAuth();
+  const registrationEnabled = useRegistrationEnabled();
   const [values, setValues] = useState<LoginValues>({ username: '', password: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -64,9 +66,24 @@ const LoginPage: FC = () => {
         </Button>
         <Typography variant='body2'>
           No account yet?{' '}
-          <Link component={RouterLink} to='/register'>
-            Register
-          </Link>
+          {registrationEnabled ? (
+            <Link component={RouterLink} to='/register'>
+              Register
+            </Link>
+          ) : (
+            // A disabled link: greyed out, with no address to follow.
+            <>
+              <Box
+                component='span'
+                role='link'
+                aria-disabled='true'
+                sx={{ color: 'text.disabled' }}
+              >
+                Register
+              </Box>{' '}
+              (registration is turned off)
+            </>
+          )}
         </Typography>
       </Stack>
     </CenteredCard>

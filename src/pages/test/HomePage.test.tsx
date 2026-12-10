@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import HomePage from '../HomePage';
 import { AuthContext, type AuthContextValue, type SignOutReason } from '../../auth/AuthContext';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { server } from '../../test/server';
+import { api, mockApi } from '../../test/handlers';
 
 const renderHome = (signedOutBy?: SignOutReason) => {
   const value: AuthContextValue = {
@@ -39,6 +42,32 @@ describe('HomePage', () => {
     await user.click(screen.getByRole('link', { name }));
 
     expect(screen.getByTestId('location')).toHaveTextContent(path);
+  });
+
+  it('greys out Register, saying why, while registration is turned off', async () => {
+    mockApi.settings = { registrationEnabled: false };
+    renderHome();
+
+    expect(await screen.findByText('Registration is turned off.')).toBeVisible();
+    const register = screen.getByRole('link', { name: 'Register' });
+    expect(register).toHaveAttribute('aria-disabled', 'true');
+    expect(register).toHaveAccessibleDescription('Registration is turned off.');
+    expect(screen.getByRole('link', { name: 'Log in' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('offers Register when the settings cannot be loaded: the API decides', async () => {
+    let answered = false;
+    server.use(
+      http.get(api('/settings'), () => {
+        answered = true;
+        return HttpResponse.json({ message: 'Down' }, { status: 503 });
+      }),
+    );
+    renderHome();
+
+    await expect.poll(() => answered).toBe(true);
+    expect(screen.getByRole('link', { name: 'Register' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.queryByText('Registration is turned off.')).not.toBeInTheDocument();
   });
 
   it('says so after the account was deleted', () => {
