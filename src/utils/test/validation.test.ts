@@ -208,9 +208,11 @@ describe('validateTitle and validateContent', () => {
 
   it.each([
     ['ab', 'Please provide content that is at least 3 characters long'],
-    ['a'.repeat(10001), 'Please provide content that is at most 10000 characters long'],
+    ['a'.repeat(21846), 'Please provide content that is at most 21845 characters long'],
+    // An emoji is two UTF-16 code units, as the API counts it.
+    ['😀'.repeat(10923), 'Please provide content that is at most 21845 characters long'],
     ['abc', undefined],
-    ['a'.repeat(10000), undefined],
+    ['a'.repeat(21845), undefined],
   ])('content of length %#', (content, message) => {
     expect(validateContent(content)).toBe(message);
   });

@@ -112,12 +112,18 @@ export const validateTitle = (title: string): string | undefined => {
   }
 };
 
+/**
+ * The API's limit on memo content, in UTF-16 code units (JavaScript string length): none takes
+ * more than 3 bytes in utf8mb4, so this is the most its TEXT column (65535 bytes) can hold.
+ */
+export const MAX_CONTENT_LENGTH = 21845;
+
 export const validateContent = (content: string): string | undefined => {
   if (content.trim().length < 3) {
     return 'Please provide content that is at least 3 characters long';
   }
-  if (content.length > 10000) {
-    return 'Please provide content that is at most 10000 characters long';
+  if (content.length > MAX_CONTENT_LENGTH) {
+    return `Please provide content that is at most ${MAX_CONTENT_LENGTH} characters long`;
   }
 };
 
