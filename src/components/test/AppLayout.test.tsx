@@ -8,6 +8,14 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 import { stubScreenWidth } from '../../test/matchMedia';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
+/** The icon each navigation entry shows, by the test id MUI gives its icons. */
+const icons = [
+  ['Profile', 'AccountCircleIcon'],
+  ['Memos', 'StickyNote2Icon'],
+  ['Settings', 'SettingsIcon'],
+  ['Log out', 'LogoutIcon'],
+];
+
 const renderSignedIn = async () => {
   mockApi.session = true;
   const result = renderWithProviders(<AppRoutes />, { route: '/profile' });
@@ -25,6 +33,18 @@ describe('AppLayout', () => {
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { name: 'Alice Liddell' }),
     );
+  });
+
+  it('shows an icon with each link and Log out', async () => {
+    await renderSignedIn();
+    const banner = screen.getByRole('banner');
+
+    for (const [name, icon] of icons) {
+      const role = name === 'Log out' ? 'button' : 'link';
+      expect(within(banner).getByRole(role, { name })).toContainElement(
+        within(banner).getByTestId(icon),
+      );
+    }
   });
 
   it('navigates to the memos', async () => {
@@ -110,6 +130,11 @@ describe('AppLayout', () => {
         'aria-current',
         'page',
       );
+      for (const [name, icon] of icons) {
+        expect(within(menu).getByRole('menuitem', { name })).toContainElement(
+          within(menu).getByTestId(icon),
+        );
+      }
 
       await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 

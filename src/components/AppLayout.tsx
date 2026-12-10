@@ -14,16 +14,21 @@ import {
   useMediaQuery,
   type Theme,
 } from '@mui/material';
+import type { SvgIconComponent } from '@mui/icons-material';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import StickyNote2Icon from '@mui/icons-material/StickyNote2';
+import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
 import UnsavedChangesDialog from './UnsavedChangesDialog';
 import { useAuth } from '../auth/useAuth';
 import { UnsavedChangesContext } from '../hooks/unsavedChangesContext';
 
-const navLinks = [
-  { to: '/profile', label: 'Profile' },
-  { to: '/memos', label: 'Memos' },
-  { to: '/settings', label: 'Settings' },
+// Icons as components, so the bar and the menu can each give them their own size.
+const navLinks: { to: string; label: string; Icon: SvgIconComponent }[] = [
+  { to: '/profile', label: 'Profile', Icon: AccountCircleIcon },
+  { to: '/memos', label: 'Memos', Icon: StickyNote2Icon },
+  { to: '/settings', label: 'Settings', Icon: SettingsIcon },
 ];
 
 /**
@@ -87,7 +92,7 @@ const AppLayout: FC = () => {
                 open={isPhone && menuAnchor !== null}
                 onClose={closeMenu}
               >
-                {navLinks.map(({ to, label }) => (
+                {navLinks.map(({ to, label, Icon }) => (
                   <MenuItem
                     key={to}
                     component={NavLink}
@@ -95,6 +100,9 @@ const AppLayout: FC = () => {
                     onClick={closeMenu}
                     sx={{ '&.active': { bgcolor: 'action.selected' } }}
                   >
+                    <ListItemIcon>
+                      <Icon fontSize='small' />
+                    </ListItemIcon>
                     {label}
                   </MenuItem>
                 ))}
@@ -115,12 +123,13 @@ const AppLayout: FC = () => {
           ) : (
             <>
               <Box component='nav' sx={{ display: 'flex', gap: 1 }}>
-                {navLinks.map(({ to, label }) => (
+                {navLinks.map(({ to, label, Icon }) => (
                   <Button
                     key={to}
                     component={NavLink}
                     to={to}
                     color='inherit'
+                    startIcon={<Icon />}
                     sx={{ '&.active': { textDecoration: 'underline', textUnderlineOffset: 6 } }}
                   >
                     {label}
