@@ -9,7 +9,6 @@ import { testUser } from '../../test/handlers';
 import { createTestQueryClient } from '../../test/renderWithProviders';
 import type { User } from '../../api/types';
 import { ThemePreferenceProvider } from '../../theme/ThemePreferenceProvider';
-import { THEME_PREFERENCE_KEY } from '../../theme/themePreference';
 
 const renderProfile = (user: User | null) => {
   const deleteAccount = vi.fn(async () => {});
@@ -56,29 +55,10 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('link', { name: 'My memos' })).toHaveAttribute('href', '/memos');
   });
 
-  it('picks the theme, starting from the system theme, and remembers it', async () => {
-    const { user } = renderProfile(testUser);
-    const themes = screen.getByRole('group', { name: 'Theme' });
-    const pressed = () =>
-      within(themes)
-        .getAllByRole('button')
-        .filter((button) => button.getAttribute('aria-pressed') === 'true')
-        .map((button) => button.textContent);
+  it('leaves the theme to the Settings page', () => {
+    renderProfile(testUser);
 
-    expect(
-      within(themes)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['System', 'Light', 'Dark', 'Extra dark']);
-    expect(pressed()).toEqual(['System']);
-
-    await user.click(within(themes).getByRole('button', { name: 'Extra dark' }));
-    expect(pressed()).toEqual(['Extra dark']);
-    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('extraDark');
-
-    // Clicking the current theme again keeps it.
-    await user.click(within(themes).getByRole('button', { name: 'Extra dark' }));
-    expect(pressed()).toEqual(['Extra dark']);
+    expect(screen.queryByRole('group', { name: 'Theme' })).not.toBeInTheDocument();
   });
 
   it('opens the delete account dialog, which Cancel closes', async () => {

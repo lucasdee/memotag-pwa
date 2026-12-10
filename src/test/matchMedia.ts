@@ -30,3 +30,25 @@ export const stubSystemColorScheme = (initiallyDark: boolean) => {
     },
   };
 };
+
+/**
+ * A fake `window.matchMedia` for a screen `width` pixels wide: `min-width` and `max-width`
+ * queries, such as MUI's breakpoints, match as they would on it, and nothing else matches.
+ */
+export const stubScreenWidth = (width: number) => {
+  const matches = (query: string) => {
+    const min = /min-width:\s*([\d.]+)px/.exec(query);
+    const max = /max-width:\s*([\d.]+)px/.exec(query);
+    if (!min && !max) return false;
+    return (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]));
+  };
+
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    media: query,
+    matches: matches(query),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+};

@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { stubScreenWidth } from '../../test/matchMedia';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
 const renderSignedIn = async () => {
@@ -33,6 +34,17 @@ describe('AppLayout', () => {
 
     expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Memos' })).toHaveClass('active');
+  });
+
+  it('navigates to the settings, which open on the Local tab', async () => {
+    const { user } = await renderSignedIn();
+
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+
+    expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/settings/local');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveClass('active');
   });
 
   it('logs out and returns to the home screen', async () => {
@@ -70,5 +82,61 @@ describe('AppLayout', () => {
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  describe('on a phone', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('puts the navigation and Log out in a menu', async () => {
+      stubScreenWidth(360);
+      const { user } = await renderSignedIn();
+      const banner = screen.getByRole('banner');
+      expect(within(banner).queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
+
+      const menuButton = within(banner).getByRole('button', { name: 'Menu' });
+      await user.click(menuButton);
+
+      const menu = screen.getByRole('menu');
+      expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(['Profile', 'Memos', 'Settings', 'Log out']);
+      expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+
+      await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
+
+      expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/settings/local');
+      await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    });
+
+    it('logs out from the menu', async () => {
+      stubScreenWidth(360);
+      const { user } = await renderSignedIn();
+
+      await user.click(screen.getByRole('button', { name: 'Menu' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+
+      expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+      expect(mockApi.session).toBe(false);
+    });
+
+    it('keeps the links in the bar on wider screens', async () => {
+      stubScreenWidth(600);
+      await renderSignedIn();
+
+      expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    });
   });
 });
