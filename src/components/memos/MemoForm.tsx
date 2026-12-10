@@ -101,7 +101,7 @@ const MemoForm: FC<Props> = ({
   }, [dirty, onDirtyChange]);
 
   // Written on every change rather than debounced, so a reload right after typing loses
-  // nothing; content is at most 10000 characters, so this stays cheap. Once the changes are
+  // nothing; content is at most 21845 characters, so this stays cheap. Once the changes are
   // undone (or a restored draft is discarded) there is nothing left to keep.
   useEffect(() => {
     if (!userUuid) return;
