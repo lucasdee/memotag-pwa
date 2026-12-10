@@ -1,9 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { shownName } from './support/users';
+import { contentEditor, setEditorMode } from './support/memos';
 
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
 const themes = (page: Page) => page.getByRole('group', { name: 'Theme' });
+const editorModeButton = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Editor mode' }).getByRole('button', { name, exact: true });
 
 test.describe('settings', () => {
   test('opens from the app bar on the Local tab, with the theme', async ({
@@ -46,5 +49,23 @@ test.describe('settings', () => {
     await expect(page).toHaveURL(/\/settings\/local$/);
     await expect(tab(page, 'Local')).toHaveAttribute('aria-selected', 'true');
     await expect(themes(page)).toBeVisible();
+  });
+
+  test('sets the mode memo editors open in, which the editor changes too', async ({
+    createUser,
+    pageFor,
+  }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.goto('/settings/local');
+    await expect(editorModeButton(page, 'Formatted')).toHaveAttribute('aria-pressed', 'true');
+
+    await editorModeButton(page, 'Markdown').click();
+    await page.goto('/memos/new');
+    await expect(contentEditor(page)).toHaveClass(/cm-content/);
+
+    await setEditorMode(page, 'Formatted');
+    await page.goto('/settings/local');
+    await expect(editorModeButton(page, 'Formatted')).toHaveAttribute('aria-pressed', 'true');
+    await expect(editorModeButton(page, 'Markdown')).toHaveAttribute('aria-pressed', 'false');
   });
 });

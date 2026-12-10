@@ -4,6 +4,7 @@ import { AppRoutes } from '../../App';
 import { mockApi } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { THEME_PREFERENCE_KEY } from '../../theme/themePreference';
+import { EDITOR_MODE_KEY } from '../../components/markdown/useEditorMode';
 
 const renderSettings = async (route: string) => {
   mockApi.session = true;
@@ -13,6 +14,13 @@ const renderSettings = async (route: string) => {
 };
 
 const location = () => screen.getByTestId('location');
+
+/** The labels of the pressed buttons of a switch. */
+const pressedIn = (group: HTMLElement) =>
+  within(group)
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent);
 
 /** The names of the tabs that are selected. */
 const selectedTabs = () =>
@@ -56,6 +64,36 @@ describe('SettingsPage', () => {
     // Clicking the current theme again keeps it.
     await user.click(within(themes).getByRole('button', { name: 'Extra dark' }));
     expect(pressed()).toEqual(['Extra dark']);
+  });
+
+  it('picks the editor mode, starting from Formatted, and remembers it', async () => {
+    const { user } = await renderSettings('/settings/local');
+    const modes = screen.getByRole('group', { name: 'Editor mode' });
+
+    expect(modes).toHaveAccessibleDescription(
+      'Memo content opens in this mode for editing. Switching modes in the editor changes it too.',
+    );
+    expect(
+      within(modes)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Formatted', 'Markdown']);
+    expect(pressedIn(modes)).toEqual(['Formatted']);
+
+    await user.click(within(modes).getByRole('button', { name: 'Markdown' }));
+    expect(pressedIn(modes)).toEqual(['Markdown']);
+    expect(localStorage.getItem(EDITOR_MODE_KEY)).toBe('markdown');
+
+    // Clicking the current mode again keeps it.
+    await user.click(within(modes).getByRole('button', { name: 'Markdown' }));
+    expect(pressedIn(modes)).toEqual(['Markdown']);
+  });
+
+  it('shows the editor mode last chosen in an editor', async () => {
+    localStorage.setItem(EDITOR_MODE_KEY, 'markdown');
+    await renderSettings('/settings/local');
+
+    expect(pressedIn(screen.getByRole('group', { name: 'Editor mode' }))).toEqual(['Markdown']);
   });
 
   it('switches between the tabs, each at its own address', async () => {
