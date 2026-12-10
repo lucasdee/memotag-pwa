@@ -53,7 +53,7 @@ npm run format:check
 - Changes that can't be saved to their memo any more (it was deleted or unshared, or the user's role no longer allows editing it) stay in the form with saving disabled, and can be saved as a new memo instead. The same goes for a kept draft of such a memo; only someone without changes is sent to the memo's page
 - React + TypeScript powered by Vite
 - Material UI (MUI) for UI components
-- Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B) and, on phones, runs from one edge of the screen to the other, and memo cards show a preview of the first lines, faded out with a "Read more" link when there is more. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net), which keep a contrast of at least 4.5:1 for text and 3:1 for the dimmed markup and line numbers in every theme; the last mode chosen is remembered on the device. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
+- Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B) and, on phones, runs from one edge of the screen to the other, and memo cards show a preview of the first lines, faded out with a "Read more" link when there is more. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net), which keep a contrast of at least 4.5:1 for text and 3:1 for the dimmed markup and line numbers in every theme; the last mode chosen is remembered on the device, and can also be set on the Settings page's Local tab. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
 - Progressive Web App support via `vite-plugin-pwa`
 - Service worker registration and runtime caching
 - Custom install prompt UI, and an offline notice shown over the current page, which keeps the page and any unsaved changes
@@ -121,7 +121,7 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 - `src/hooks/useUnsavedChangesGuard.ts`, `src/components/UnsavedChangesDialog.tsx` — asking before leaving a form with unsaved changes; `src/hooks/unsavedChangesContext.ts` lets the app bar's Log out ask too; `src/utils/memoDrafts.ts` keeps the memo forms' unsaved changes as drafts
 - `src/api/` — API client, session handling and generated types
 - `src/theme/` — the theme preference (`ThemePreferenceProvider`, `useThemePreference`), stored in `localStorage`, and the MUI themes it picks from (`createAppTheme`)
-- `src/components/ThemeSwitch.tsx` — the theme switch on the Settings page's Local tab
+- `src/components/OptionSwitch.tsx`, `src/components/ThemeSwitch.tsx` — the switches on the Settings page's Local tab (theme and editor mode)
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/pages/` — home, login, register, profile, settings (with its Local and System tabs), memo list, new memo, memo (read-only) and memo editor pages
 - `src/components/memos/` — memo card, tag input, user search, assignee list, and the assign, delete and remove-assignee dialogs
