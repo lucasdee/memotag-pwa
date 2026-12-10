@@ -5,12 +5,28 @@ import type { ResolvedTheme } from './themePreference';
 export const EXTRA_DARK_BACKGROUND = '#000';
 
 /**
+ * The light theme's app bar: dark, like the dark theme's, because the logo's blue "tag" is
+ * barely visible on MUI's blue primary (about 1.2:1). On this it keeps about 4:1.
+ */
+export const LIGHT_APP_BAR_BACKGROUND = '#212121';
+
+/**
  * The app's MUI theme for a resolved theme. Extra dark is the dark palette on pure black:
  * surfaces are black too, without the lighter tint dark mode gives raised surfaces, so thin
- * borders set them apart instead.
+ * borders set them apart instead. Light keeps a dark app bar, so the logo reads in every theme.
  */
 export const createAppTheme = (resolved: ResolvedTheme): Theme => {
-  if (resolved !== 'extraDark') return createTheme({ palette: { mode: resolved } });
+  if (resolved === 'light') {
+    return createTheme({
+      palette: { mode: 'light' },
+      components: {
+        MuiAppBar: {
+          styleOverrides: { root: { backgroundColor: LIGHT_APP_BAR_BACKGROUND, color: '#fff' } },
+        },
+      },
+    });
+  }
+  if (resolved === 'dark') return createTheme({ palette: { mode: 'dark' } });
 
   const base = createTheme({
     palette: {

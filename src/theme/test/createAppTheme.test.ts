@@ -8,6 +8,13 @@ describe('createAppTheme', () => {
     expect(createAppTheme('dark').palette.background.default).toBe('#121212');
   });
 
+  it('gives the light theme a dark app bar, so the logo reads on it', () => {
+    expect(createAppTheme('light').components?.MuiAppBar?.styleOverrides?.root).toMatchObject({
+      backgroundColor: '#212121',
+      color: '#fff',
+    });
+  });
+
   it('makes extra dark a dark theme on pure black, borders instead of tinted surfaces', () => {
     const theme = createAppTheme('extraDark');
 

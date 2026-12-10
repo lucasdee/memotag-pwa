@@ -27,7 +27,9 @@ describe('AppLayout', () => {
   it('shows the app bar with navigation above the page', async () => {
     await renderSignedIn();
 
-    expect(screen.getByRole('banner')).toHaveTextContent('Memotag');
+    expect(
+      within(screen.getByRole('banner')).getByRole('img', { name: 'Memotag' }),
+    ).toHaveAttribute('src', '/logo.svg');
     expect(screen.getByRole('link', { name: 'Profile' })).toHaveClass('active');
     expect(screen.getByRole('link', { name: 'Memos' })).not.toHaveClass('active');
     expect(screen.getByRole('main')).toContainElement(
