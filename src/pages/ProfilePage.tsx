@@ -1,18 +1,14 @@
-import { useId, useState, type FC, type ReactNode } from 'react';
+import { useState, type FC, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Avatar, Button, Chip, Container, Paper, Stack, Typography } from '@mui/material';
 import { useAuth } from '../auth/useAuth';
 import { formatDate } from '../utils/format';
 import DeleteAccountDialog from '../components/DeleteAccountDialog';
-import ThemeSwitch from '../components/ThemeSwitch';
-import { useThemePreference } from '../theme/useThemePreference';
 
 /** The signed-in user's account. Only rendered inside RequireAuth, so `user` is set. */
 const ProfilePage: FC = () => {
   const { user } = useAuth();
-  const { preference, setPreference } = useThemePreference();
   const [deleting, setDeleting] = useState(false);
-  const themeLabelId = useId();
   if (!user) return null;
 
   const name = user.displayName || user.username;
@@ -40,12 +36,6 @@ const ProfilePage: FC = () => {
               {user.uuid}
             </Typography>
           </ProfileField>
-        </Stack>
-        <Stack spacing={1} sx={{ mt: 3 }}>
-          <Typography id={themeLabelId} variant='body2' color='text.secondary'>
-            Theme
-          </Typography>
-          <ThemeSwitch value={preference} onChange={setPreference} labelledBy={themeLabelId} />
         </Stack>
         <Stack
           direction='row'

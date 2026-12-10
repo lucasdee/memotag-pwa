@@ -36,6 +36,17 @@ describe('AppLayout', () => {
     expect(screen.getByRole('link', { name: 'Memos' })).toHaveClass('active');
   });
 
+  it('navigates to the settings, which open on the Local tab', async () => {
+    const { user } = await renderSignedIn();
+
+    await user.click(screen.getByRole('link', { name: 'Settings' }));
+
+    expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/settings/local');
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveClass('active');
+  });
+
   it('logs out and returns to the home screen', async () => {
     const { user } = await renderSignedIn();
 
@@ -94,16 +105,16 @@ describe('AppLayout', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
-      ).toEqual(['Profile', 'Memos', 'Log out']);
+      ).toEqual(['Profile', 'Memos', 'Settings', 'Log out']);
       expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute(
         'aria-current',
         'page',
       );
 
-      await user.click(within(menu).getByRole('menuitem', { name: 'Memos' }));
+      await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 
-      expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
-      expect(screen.getByTestId('location')).toHaveTextContent('/memos');
+      expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/settings/local');
       await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     });
 
@@ -124,7 +135,7 @@ describe('AppLayout', () => {
       await renderSignedIn();
 
       expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Memos' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
     });
   });

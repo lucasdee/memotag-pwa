@@ -42,8 +42,8 @@ npm run format:check
 
 ## Features
 
-- Home screen, registration, login and a profile page, with routes only signed-in users can open. On phones (screens narrower than 600 px) the app bar's links and Log out are in a menu
-- Themes, picked on the profile page: System (the browser's light or dark, and the default; it follows the system when that changes), Light, Dark and Extra dark (pure black for OLED screens, with surfaces set apart by thin borders instead of a lighter tint). The choice is remembered on the device (in `localStorage`), and `index.html` applies it before the app loads, so a dark theme doesn't flash white
+- Home screen, registration, login, a profile page and a Settings page (a Local tab for this device's settings, and a System tab, still empty), with routes only signed-in users can open. On phones (screens narrower than 600 px) the app bar's links and Log out are in a menu
+- Themes, picked on the Settings page's Local tab: System (the browser's light or dark, and the default; it follows the system when that changes), Light, Dark and Extra dark (pure black for OLED screens, with surfaces set apart by thin borders instead of a lighter tint). The choice is remembered on the device (in `localStorage`), and `index.html` applies it before the app loads, so a dark theme doesn't flash white
 - Account deletion from the profile page, after confirming with your password: it deletes the memos you wrote, the assignments you made, and your access to memos shared with you, then signs you out
 - Memos: list the memos assigned to you, each showing whether you wrote it or who did, create memos, open a memo from its title (or "Read more" on a card whose content is cut off) to read it in full on its own page, open its editor (`/memos/<uuid>/edit`) to change its title, content and tags, delete memos (after confirming), and assign memos to other users (searched by name). Each memo's page shows who it is shared with, with their role and who assigned them, and let you remove assignees (after confirming) or leave the memo. What you can do with a memo depends on whether you wrote it and on your role on it: its author can edit and delete it, its ADMINs can edit and delete it, assign any role and remove anyone, its MODs can edit it, assign USERs and remove USERs, its USERs can read it, and are sent from the editor's address to the memo's page. Anyone can leave a memo except its author, who can't be removed, and anyone can remove assignments they made if their role is at least as high as the assignee's
 - Unsaved changes: leaving the new-memo page or a memo's editor with changes that aren't saved (by Cancel, a link, or the browser's Back and Forward) asks first whether to keep editing or discard them; reloading or closing the tab gets the browser's own prompt, and Log out asks too ("Discard and log out"). Saving, deleting the memo or leaving it doesn't ask
@@ -121,9 +121,9 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 - `src/hooks/useUnsavedChangesGuard.ts`, `src/components/UnsavedChangesDialog.tsx` — asking before leaving a form with unsaved changes; `src/hooks/unsavedChangesContext.ts` lets the app bar's Log out ask too; `src/utils/memoDrafts.ts` keeps the memo forms' unsaved changes as drafts
 - `src/api/` — API client, session handling and generated types
 - `src/theme/` — the theme preference (`ThemePreferenceProvider`, `useThemePreference`), stored in `localStorage`, and the MUI themes it picks from (`createAppTheme`)
-- `src/components/ThemeSwitch.tsx` — the theme switch on the profile page
+- `src/components/ThemeSwitch.tsx` — the theme switch on the Settings page's Local tab
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
-- `src/pages/` — home, login, register, profile, memo list, new memo, memo (read-only) and memo editor pages
+- `src/pages/` — home, login, register, profile, settings (with its Local and System tabs), memo list, new memo, memo (read-only) and memo editor pages
 - `src/components/memos/` — memo card, tag input, user search, assignee list, and the assign, delete and remove-assignee dialogs
 - `src/components/markdown/` — the markdown editor and viewer for memo content (Milkdown, and CodeMirror for the markdown source, both loaded lazily)
 - `src/hooks/useMemos.ts`, `src/hooks/useUserSearch.ts` — React Query hooks for memos, tags and users

@@ -22,16 +22,21 @@ test.describe('app bar', () => {
     expect(await horizontalOverflow(page)).toBe(0);
 
     await menuButton(page).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Profile', 'Memos', 'Log out']);
+    await expect(page.getByRole('menuitem')).toHaveText([
+      'Profile',
+      'Memos',
+      'Settings',
+      'Log out',
+    ]);
     await expect(menuItem(page, 'Profile')).toHaveAttribute('aria-current', 'page');
 
-    await menuItem(page, 'Memos').click();
-    await expect(page).toHaveURL(/\/memos$/);
+    await menuItem(page, 'Settings').click();
+    await expect(page).toHaveURL(/\/settings\/local$/);
     await expect(page.getByRole('menu')).toBeHidden();
 
     await menuButton(page).click();
-    await menuItem(page, 'Profile').click();
-    await expect(page).toHaveURL(/\/profile$/);
+    await menuItem(page, 'Memos').click();
+    await expect(page).toHaveURL(/\/memos$/);
   });
 
   test('on a phone, logs out from the menu', async ({ createUser, pageFor }) => {
@@ -51,7 +56,9 @@ test.describe('app bar', () => {
     await page.setViewportSize({ width: 600, height: 740 });
     await page.goto('/profile');
 
-    await expect(page.getByRole('navigation').getByRole('link', { name: 'Memos' })).toBeVisible();
+    await expect(
+      page.getByRole('navigation').getByRole('link', { name: 'Settings' }),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
     await expect(menuButton(page)).toHaveCount(0);
     // 600 px is the narrowest screen that gets the links: they must still fit.

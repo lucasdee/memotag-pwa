@@ -20,7 +20,7 @@ test.describe('theme', () => {
     const page = await pageFor(await createUser('alice'));
     await page.emulateMedia({ colorScheme: 'light' });
 
-    await page.goto('/profile');
+    await page.goto('/settings/local');
     await expect(themeButton(page, 'System')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => bodyBackground(page)).toBe(WHITE);
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -46,7 +46,7 @@ test.describe('theme', () => {
     const page = await pageFor(await createUser('alice'));
 
     for (const theme of ['Light', 'Dark', 'Extra dark']) {
-      await page.goto('/profile');
+      await page.goto('/settings/local');
       await themeButton(page, theme).click();
       await page.goto('/memos/new');
       await setEditorMode(page, 'Markdown');

@@ -14,6 +14,9 @@ import MemosPage from './pages/MemosPage';
 import CreateMemoPage from './pages/CreateMemoPage';
 import MemoPage from './pages/MemoPage';
 import MemoEditorPage from './pages/MemoEditorPage';
+import SettingsPage from './pages/SettingsPage';
+import LocalSettingsPage from './pages/LocalSettingsPage';
+import SystemSettingsPage from './pages/SystemSettingsPage';
 
 export const AppRoutes: FC = () => (
   <Routes>
@@ -29,6 +32,11 @@ export const AppRoutes: FC = () => (
         <Route path='memos/new' element={<CreateMemoPage />} />
         <Route path='memos/:memoUuid' element={<MemoPage />} />
         <Route path='memos/:memoUuid/edit' element={<MemoEditorPage />} />
+        <Route path='settings' element={<SettingsPage />}>
+          <Route index element={<Navigate to='local' replace />} />
+          <Route path='local' element={<LocalSettingsPage />} />
+          <Route path='system' element={<SystemSettingsPage />} />
+        </Route>
       </Route>
     </Route>
     <Route path='*' element={<Navigate to='/' replace />} />
