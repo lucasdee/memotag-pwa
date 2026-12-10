@@ -62,6 +62,24 @@ export interface TagCount {
   memoCount: number;
 }
 
+/** The settings of the whole system. Anyone may read them; only admins change them. */
+export interface SystemSettings {
+  /**
+   * Whether `POST /auth/register` creates accounts. When it doesn't, it answers 403.
+   * @example true
+   */
+  registrationEnabled: boolean;
+}
+
+/** Changes system settings. Settings left out stay as they are. */
+export interface SystemSettingsUpdateRequest {
+  /**
+   * Whether `POST /auth/register` creates accounts.
+   * @example false
+   */
+  registrationEnabled?: boolean;
+}
+
 export interface Memo {
   /** @example "123e4567-e89b-12d3-a456-426614174000" */
   uuid: string;
@@ -644,6 +662,44 @@ export class Api<
         path: `/tags`,
         method: "GET",
         secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  settings = {
+    /**
+     * @description Returns the system settings. Needs no access token, so that clients can tell before anyone logs in whether registration is open.
+     *
+     * @tags Settings
+     * @name GetSettings
+     * @request GET:/settings
+     */
+    getSettings: (params: RequestParams = {}) =>
+      this.request<SystemSettings, any>({
+        path: `/settings`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Changes the system settings and returns them all. Settings left out stay as they are. Only users whose global role is ADMIN can do this.
+     *
+     * @tags Settings
+     * @name UpdateSettings
+     * @request PATCH:/settings
+     * @secure
+     */
+    updateSettings: (
+      data: SystemSettingsUpdateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<SystemSettings, void>({
+        path: `/settings`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

@@ -37,9 +37,12 @@ test.describe('settings', () => {
     await tab(page, 'System').click();
     await expect(page).toHaveURL(/\/settings\/system$/);
     await expect(tab(page, 'System')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('tabpanel', { name: 'System' })).toHaveText(
-      'There are no system settings yet.',
-    );
+    // Every user sees the system settings; only admins can change them.
+    const system = page.getByRole('tabpanel', { name: 'System' });
+    const registration = system.getByRole('switch', { name: 'Allow new users to register' });
+    await expect(registration).toBeChecked();
+    await expect(registration).toBeDisabled();
+    await expect(system.getByText(/Only administrators can change them\./)).toBeVisible();
     await expect(themes(page)).toHaveCount(0);
 
     await page.reload();

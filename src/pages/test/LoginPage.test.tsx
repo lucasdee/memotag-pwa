@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { TEST_PASSWORD, api, testUser } from '../../test/handlers';
+import { TEST_PASSWORD, api, mockApi, testUser } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 /** Renders the app's routes at /login and waits for the form. */
@@ -99,5 +99,15 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('link', { name: 'Register' }));
 
     expect(await screen.findByRole('heading', { name: 'Register' })).toBeInTheDocument();
+  });
+
+  it('greys out the Register link while registration is turned off', async () => {
+    mockApi.settings = { registrationEnabled: false };
+    await renderLogin();
+
+    expect(await screen.findByText(/registration is turned off/)).toBeVisible();
+    const register = screen.getByRole('link', { name: 'Register' });
+    expect(register).toHaveAttribute('aria-disabled', 'true');
+    expect(register).not.toHaveAttribute('href');
   });
 });

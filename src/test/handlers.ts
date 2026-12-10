@@ -12,6 +12,8 @@ import type {
   MemoUpdateRequest,
   RegisterRequest,
   Role,
+  SystemSettings,
+  SystemSettingsUpdateRequest,
   User,
   UserSummary,
 } from '../api/types';
@@ -72,6 +74,8 @@ export const mockApi = {
   memos: [] as MockMemo[],
   /** Set once `DELETE /users/me` succeeded. */
   accountDeleted: false,
+  /** The system settings, which only a user with the global role ADMIN may change. */
+  settings: { registrationEnabled: true } as SystemSettings,
 };
 
 let memoCount = 0;
@@ -137,6 +141,7 @@ export const resetMockApi = () => {
   mockApi.validTokens.clear();
   mockApi.memos = [];
   mockApi.accountDeleted = false;
+  mockApi.settings = { registrationEnabled: true };
   memoCount = 0;
 };
 
@@ -227,6 +232,7 @@ const mayRemove = (myRole: Role, target: MemoAssignment) => {
 export const handlers = [
   http.post(api('/auth/register'), async ({ request }) => {
     const body = (await request.json()) as RegisterRequest;
+    if (!mockApi.settings.registrationEnabled) return forbidden('Registration is turned off');
     mockApi.user = {
       ...testUser,
       username: body.username,
@@ -255,6 +261,19 @@ export const handlers = [
     mockApi.session = false;
     mockApi.validTokens.clear();
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Like the API: anyone may read the settings, without a token.
+  http.get(api('/settings'), () => HttpResponse.json(mockApi.settings)),
+
+  http.patch(api('/settings'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (mockApi.user.role !== 'ADMIN') {
+      return forbidden('Only admins can change the system settings');
+    }
+    const changes = (await request.json()) as SystemSettingsUpdateRequest;
+    mockApi.settings = { ...mockApi.settings, ...changes };
+    return HttpResponse.json(mockApi.settings);
   }),
 
   http.get(api('/users/me'), ({ request }) =>

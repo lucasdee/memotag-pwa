@@ -7,6 +7,8 @@ const CI = !!process.env.CI;
 // Set by scripts/e2e-local.mjs (npm run test:e2e:local): the API uses a database in Docker.
 const DOCKER_DB = process.env.E2E_DB === 'docker';
 const APP_URL = 'http://localhost:5173';
+/** Specs that change the system settings (see the system-settings project). */
+const SYSTEM_SETTINGS_SPECS = /registration-switch\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -28,7 +30,25 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: SYSTEM_SETTINGS_SPECS,
+    },
+    {
+      // Changing system settings changes them for every test at once: turning registration off
+      // would fail the others, which register their users. So these run on their own, after
+      // all the others have finished. Running them alone: `-- e2e/registration-switch.spec.ts
+      // --no-deps`; never with --no-deps together with other specs.
+      name: 'system-settings',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: SYSTEM_SETTINGS_SPECS,
+      dependencies: ['chromium'],
+      // One at a time, repeats (--repeat-each) and retries included.
+      workers: 1,
+    },
+  ],
   webServer: [
     {
       // The tests register many users in a short time: the API's per-IP limits would stop them.
