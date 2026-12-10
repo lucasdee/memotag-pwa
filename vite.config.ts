@@ -9,7 +9,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'robots.txt', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'logo.svg'],
       workbox: {
         // Workbox is Google's Service Worker library
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],

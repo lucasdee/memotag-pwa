@@ -11,6 +11,18 @@ const horizontalOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe('app bar', () => {
+  test('shows the logo, loaded', async ({ createUser, pageFor }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.goto('/profile');
+
+    const logo = page.getByRole('banner').getByRole('img', { name: 'Memotag' });
+    await expect(logo).toBeVisible();
+    // A broken image is still visible, as its alt text: check that the file was drawn.
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  });
+
   test('on a phone, puts the links and Log out in a menu', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
     await page.setViewportSize(PHONE);

@@ -42,7 +42,7 @@ npm run format:check
 
 ## Features
 
-- Home screen, registration, login, a profile page and a Settings page (a Local tab for this device's settings, and a System tab, still empty), with routes only signed-in users can open. On phones (screens narrower than 600 px) the app bar's links and Log out are in a menu
+- Home screen, registration, login, a profile page and a Settings page (a Local tab for this device's settings, and a System tab, still empty), with routes only signed-in users can open. Signed-in pages have an app bar with the Memotag logo (`public/logo.svg`), dark in every theme so the logo reads on it. On phones (screens narrower than 600 px) the app bar's links and Log out are in a menu
 - Themes, picked on the Settings page's Local tab: System (the browser's light or dark, and the default; it follows the system when that changes), Light, Dark and Extra dark (pure black for OLED screens, with surfaces set apart by thin borders instead of a lighter tint). The choice is remembered on the device (in `localStorage`), and `index.html` applies it before the app loads, so a dark theme doesn't flash white
 - Account deletion from the profile page, after confirming with your password: it deletes the memos you wrote, the assignments you made, and your access to memos shared with you, then signs you out
 - Memos: list the memos assigned to you, each showing whether you wrote it or who did, create memos, open a memo from its title (or "Read more" on a card whose content is cut off) to read it in full on its own page, open its editor (`/memos/<uuid>/edit`) to change its title, content and tags, delete memos (after confirming), and assign memos to other users (searched by name). Each memo's page shows who it is shared with, with their role and who assigned them, and let you remove assignees (after confirming) or leave the memo. What you can do with a memo depends on whether you wrote it and on your role on it: its author can edit and delete it, its ADMINs can edit and delete it, assign any role and remove anyone, its MODs can edit it, assign USERs and remove USERs, its USERs can read it, and are sent from the editor's address to the memo's page. Anyone can leave a memo except its author, who can't be removed, and anyone can remove assignments they made if their role is at least as high as the assignee's
@@ -80,7 +80,7 @@ API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 - Service worker registration: `src/main.tsx` (uses `virtual:pwa-register`).
 - Install prompt: `src/components/InstallPrompt.tsx` implements a custom UI using the `beforeinstallprompt` event.
 - Offline notice: `src/hooks/useOnlineStatus.ts` follows the browser's `online`/`offline` events, and `App.tsx` shows `src/components/Offline.tsx` over the page while offline. The page stays mounted, so unsaved changes (such as an open memo edit) survive the connection dropping; saving while offline shows a "Cannot reach the server" error and keeps the form.
-- Icons & manifest: `public/logo192.png`, `public/logo512.png`, and the PWA manifest are configured in `vite.config.ts` (via `VitePWA`).
+- Icons & manifest: `public/logo192.png`, `public/logo512.png`, and the PWA manifest are configured in `vite.config.ts` (via `VitePWA`). `public/favicon.ico` (16, 32 and 48 px) and `public/apple-touch-icon.png` (180 px, on white) are made from `public/logo512.png` and linked from `index.html`.
 
 Open DevTools → Application to inspect the registered service worker and cached resources.
 

@@ -10,7 +10,6 @@ import {
   Menu,
   MenuItem,
   Toolbar,
-  Typography,
   useMediaQuery,
   type Theme,
 } from '@mui/material';
@@ -32,8 +31,8 @@ const navLinks: { to: string; label: string; Icon: SvgIconComponent }[] = [
 ];
 
 /**
- * The signed-in part of the app: a top bar with navigation and logout, then the page. On
- * phones the navigation and Log out are in a menu, as they don't fit next to the title.
+ * The signed-in part of the app: a top bar with the logo, navigation and logout, then the
+ * page. On phones the navigation and Log out are in a menu, as they don't fit next to the logo.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
  * page with unsaved changes asks first.
  */
@@ -67,9 +66,11 @@ const AppLayout: FC = () => {
     <>
       <AppBar position='sticky'>
         <Toolbar sx={{ gap: 1 }}>
-          <Typography variant='h6' component='span' sx={{ flexGrow: 1 }}>
-            Memotag
-          </Typography>
+          <Box sx={{ flexGrow: 1, display: 'flex' }}>
+            {/* The wordmark is 2300 × 512; both sizes are set so the bar doesn't shift as
+                it loads. */}
+            <Box component='img' src='/logo.svg' alt='Memotag' sx={{ height: 28, width: 126 }} />
+          </Box>
           {isPhone ? (
             <Box component='nav'>
               <IconButton
