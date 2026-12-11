@@ -1,4 +1,5 @@
 import type { MemoValues } from './validation';
+import { readStored, removeStored, removeStoredWithPrefix, writeStored } from './storage';
 
 /**
  * Unsaved memo changes kept on this device (in localStorage) while the memo form has them,
@@ -52,43 +53,25 @@ const isMemoDraft = (value: unknown): value is MemoDraft => {
   );
 };
 
-// Storage can be blocked (privacy settings) or full: then drafts just aren't kept.
-
-export const saveMemoDraft = (userUuid: string, memoUuid: string | null, draft: MemoDraft) => {
-  try {
-    localStorage.setItem(draftKey(userUuid, memoUuid), JSON.stringify(draft));
-  } catch {
-    // Not kept, as above.
-  }
-};
+export const saveMemoDraft = (userUuid: string, memoUuid: string | null, draft: MemoDraft) =>
+  writeStored(draftKey(userUuid, memoUuid), JSON.stringify(draft));
 
 /** The kept draft, or null when there is none or it can't be read. */
 export const readMemoDraft = (userUuid: string, memoUuid: string | null): MemoDraft | null => {
+  const stored = readStored(draftKey(userUuid, memoUuid));
+  if (stored === null) return null;
   try {
-    const stored = localStorage.getItem(draftKey(userUuid, memoUuid));
-    if (stored === null) return null;
     const parsed: unknown = JSON.parse(stored);
     return isMemoDraft(parsed) ? parsed : null;
   } catch {
+    // Not JSON: cut short, or written by something else.
     return null;
   }
 };
 
-export const removeMemoDraft = (userUuid: string, memoUuid: string | null) => {
-  try {
-    localStorage.removeItem(draftKey(userUuid, memoUuid));
-  } catch {
-    // Nothing kept to remove.
-  }
-};
+export const removeMemoDraft = (userUuid: string, memoUuid: string | null) =>
+  removeStored(draftKey(userUuid, memoUuid));
 
 /** Removes all of a user's drafts, when they log out or delete their account. */
-export const removeMemoDrafts = (userUuid: string) => {
-  try {
-    const prefix = `${PREFIX}${userUuid}:`;
-    const keys = Object.keys(localStorage).filter((key) => key.startsWith(prefix));
-    keys.forEach((key) => localStorage.removeItem(key));
-  } catch {
-    // Nothing kept to remove.
-  }
-};
+export const removeMemoDrafts = (userUuid: string) =>
+  removeStoredWithPrefix(`${PREFIX}${userUuid}:`);
