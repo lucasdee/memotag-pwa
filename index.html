@@ -7,8 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <script>
-      // Paints the theme picked on the profile page (see src/theme) before the app loads, so a
-      // dark theme doesn't flash white. The app clears this once its own styles apply.
+      // Paints the theme picked on the Settings page's Local tab (see src/theme) before the app
+      // loads, so a dark theme doesn't flash white. The app clears this once its own styles apply.
       try {
         var theme = localStorage.getItem('themePreference');
         var style = document.documentElement.style;
