@@ -4,9 +4,9 @@ import { Box, Container, Paper, Tab, Tabs, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { LabelKey } from '../i18n/i18n';
 
-const tabs: { path: string; key: string; labelKey: LabelKey }[] = [
-  { path: '/settings/local', key: 'local', labelKey: 'settings.tabs.local' },
-  { path: '/settings/system', key: 'system', labelKey: 'settings.tabs.system' },
+const tabs: { path: string; labelKey: LabelKey }[] = [
+  { path: '/settings/local', labelKey: 'settings.tabs.local' },
+  { path: '/settings/system', labelKey: 'settings.tabs.system' },
 ];
 
 /**
@@ -18,7 +18,7 @@ const SettingsPage: FC = () => {
   const { t } = useTranslation();
   const idPrefix = useId();
   const active = tabs.find(({ path }) => pathname === path);
-  const tabId = (key: string) => `${idPrefix}-tab-${key}`;
+  const tabId = (path: string) => `${idPrefix}-tab${path.replaceAll('/', '-')}`;
   const panelId = `${idPrefix}-panel`;
 
   return (
@@ -30,14 +30,14 @@ const SettingsPage: FC = () => {
         {/* MUI logs an error for a value no tab has, which fails the E2E tests, so no match
             (/settings before its index route redirects) selects no tab instead. */}
         <Tabs value={active?.path ?? false} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          {tabs.map(({ path, key, labelKey }) => (
+          {tabs.map(({ path, labelKey }) => (
             <Tab
-              key={key}
+              key={path}
               component={RouterLink}
               to={path}
               value={path}
               label={t(labelKey)}
-              id={tabId(key)}
+              id={tabId(path)}
               aria-controls={panelId}
             />
           ))}
@@ -45,7 +45,7 @@ const SettingsPage: FC = () => {
         <Box
           role='tabpanel'
           id={panelId}
-          aria-labelledby={active && tabId(active.key)}
+          aria-labelledby={active && tabId(active.path)}
           sx={{ pt: 3 }}
         >
           <Outlet />

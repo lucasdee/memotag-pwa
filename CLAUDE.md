@@ -49,7 +49,7 @@ src/
                          locales/<lang>/translation.json (the texts: en, pl), languagePreference.ts and
                          useLanguagePreference.ts (System, English or Polski, in localStorage),
                          generated/ (key types from `npm run i18n:types`: never edit resources.d.ts)
-  utils/                 permissions.ts, validation.ts, memoDrafts.ts, paths.ts, format.ts
+  utils/                 permissions.ts, validation.ts, memoDrafts.ts, storage.ts, paths.ts, format.ts
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
 e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
@@ -103,13 +103,13 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - All UI text, labels and `aria-label`s included, comes from the catalogs, `src/i18n/locales/<en|pl>/translation.json`: components call `useTranslation()`, plain functions (`errorMessage`, the validators, `copyTitle`) `i18n.t`. Never write UI text in a component; `npm run i18n:check` (in CI) fails on it, on a key either language lacks, on mismatched placeholders, and on keys no longer used. A new text goes into both catalogs. After changing the English one, run `npm run i18n:types` and commit `src/i18n/generated/`, which types the keys and the values each text needs.
 - The language is a device setting (Settings > Local): System, the default, takes the first of the browser's `navigator.languages` the app has, else English, and follows them when they change; a picked language stays. It lives in the i18next instance, not in React state: `setLanguagePreference` stores and switches it, `currentLanguage()` reads it. `<html lang>`, MUI's own texts (`createAppTheme(resolved, language)`) and dates (`formattingLocale`: the browser's tag for the app's language, so `en-GB` dates stay British) follow it.
 - Polish texts address the user informally with capitalized Twój / Ci / Ciebie, never use gendered past-tense forms (-łeś / -łaś), call a memo "notatka", and use „…” quotes. Numbers in them use `{{count, number}}` (Polish grouping: 21 845) and plurals the `_one` / `_few` / `_many` / `_other` keys; the catalog test checks each language has exactly its plural forms.
-- A component that renders text from a plain function that uses `i18n.t` calls `useTranslation()` itself, so that it re-renders when the language changes. Static lists of labels (menus, tabs, switches, toolbar buttons) hold keys typed `LabelKey`, translated where they render.
+- A component that renders text from a plain function that uses `i18n.t` calls `useTranslation()` itself, so that it re-renders when the language changes. Static lists of labels (menus, tabs, switches, toolbar buttons) hold keys typed `LabelKey`, translated where they render, in the file that lists them: i18next-cli only links `t(labelKey)` to keys listed in the same file.
 - The English validation texts keep the API's wording word for word.
 - The API's errors are worded from their `code`, by `apiErrors.<CODE>` in the catalog, whose English texts are the API's messages: `tsc` fails if a code the API has is missing. An error without a code, or with one the catalog doesn't know, shows the API's message. A 422's `details` are shown as they come: they aren't translated.
 
 **Browser storage**
 
-- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, and `memoDraft:<userUuid>:<memoUuid|new>`. Every access is in a `try`/`catch`, because storage can be blocked or full; the app must keep working without it.
+- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, and `memoDraft:<userUuid>:<memoUuid|new>`. Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
 
 **Markdown**
 

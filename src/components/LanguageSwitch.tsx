@@ -2,8 +2,7 @@ import type { FC } from 'react';
 import { Box } from '@mui/material';
 import LanguageIcon from '@mui/icons-material/Language';
 import { useTranslation } from 'react-i18next';
-import OptionSwitch, { type SwitchOption } from './OptionSwitch';
-import type { LabelKey } from '../i18n/i18n';
+import OptionSwitch, { type KeyedSwitchOption } from './OptionSwitch';
 import type { Language, LanguagePreference } from '../i18n/languagePreference';
 
 /** A language's code in place of an icon, sized like one. Its name says the same, so hidden. */
@@ -18,7 +17,7 @@ const LanguageCode: FC<{ language: Language }> = ({ language }) => (
 );
 
 // Each language is named in itself, the same in every language (`lang` tells screen readers).
-const options: (Omit<SwitchOption<LanguagePreference>, 'label'> & { labelKey: LabelKey })[] = [
+const options: KeyedSwitchOption<LanguagePreference>[] = [
   {
     value: 'system',
     labelKey: 'localSettings.languages.system',
@@ -39,12 +38,10 @@ const options: (Omit<SwitchOption<LanguagePreference>, 'label'> & { labelKey: La
 ];
 
 type Props = {
+  label: string;
+  help?: string;
   value: LanguagePreference;
   onChange: (preference: LanguagePreference) => void;
-  /** The id of the element that labels the switch. */
-  labelledBy: string;
-  /** The id of an element with more about the choice. */
-  describedBy?: string;
 };
 
 /** Picks the app's language: the browser's (system), English or Polish. */
