@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import MemoAssignees from '../MemoAssignees';
 import { server } from '../../../test/server';
 import {
+  errorResponse,
   api,
   authoredBy,
   mockApi,
@@ -213,10 +214,13 @@ describe('MemoAssignees', () => {
     expect(within(list).getAllByRole('listitem', { hidden: true })).toHaveLength(1);
   });
 
+  const REMOVE_FORBIDDEN =
+    "Only the memo's ADMINs, its MODs (for USERs) and whoever assigned the user, with a role at least as high, can remove this assignment";
+
   it('shows why the API refused to remove someone', async () => {
     server.use(
       http.delete(api('/memos/:memoUuid/assignments/:userUuid'), () =>
-        HttpResponse.json({ message: 'Not allowed' }, { status: 403 }),
+        errorResponse(403, 'ASSIGNMENT_REMOVE_FORBIDDEN', REMOVE_FORBIDDEN),
       ),
     );
     const entry = seedMemo();
@@ -228,7 +232,7 @@ describe('MemoAssignees', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove' }));
 
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
-      'Not allowed',
+      REMOVE_FORBIDDEN,
     );
     expect(entry.assignees).toHaveLength(1);
   });

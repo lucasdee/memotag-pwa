@@ -5,6 +5,9 @@ import type { Api, Memo, MemoOnUser, User } from './generated/api';
 export type {
   AuthResponse,
   DeleteAccountRequest,
+  ErrorCode,
+  ErrorResponse,
+  FieldError,
   LoginRequest,
   Memo,
   MemoAssignment,

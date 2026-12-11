@@ -1,15 +1,25 @@
-/** One invalid field of a 422 response, keyed like `body.username`. */
-export type ValidationDetail = { message: string; value?: unknown };
+import type { ErrorCode, FieldError } from './types';
 
-/** An error response from the API, or a request that never got one (`status` 0). */
+/**
+ * An error response from the API, or a request that never got one (`status` 0). `code` is
+ * the API's stable name for the error; tell errors apart by it, not by the English message.
+ * Responses that don't come from the API itself, such as a proxy's 502, have none.
+ */
 export class ApiError extends Error {
   readonly status: number;
-  readonly details?: Record<string, ValidationDetail>;
+  readonly code?: ErrorCode;
+  /** The invalid fields of a 422 response, keyed like `body.username`. */
+  readonly details?: Record<string, FieldError>;
 
-  constructor(status: number, message: string, details?: Record<string, ValidationDetail>) {
+  constructor(
+    status: number,
+    message: string,
+    { code, details }: { code?: ErrorCode; details?: Record<string, FieldError> } = {},
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
     this.details = details;
   }
 }

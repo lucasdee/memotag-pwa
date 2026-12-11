@@ -26,7 +26,7 @@ const EMPTY: RegisterValues = {
  */
 const errorsFrom = (error: unknown): FieldErrors => {
   if (hasStatus(error, 409)) {
-    return /username/i.test(error.message)
+    return error.code === 'USERNAME_TAKEN'
       ? { username: 'This username is already taken' }
       : { email: 'An account with this email address already exists' };
   }

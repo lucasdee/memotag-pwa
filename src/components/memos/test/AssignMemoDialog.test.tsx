@@ -1,9 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 import AssignMemoDialog from '../AssignMemoDialog';
 import { server } from '../../../test/server';
-import { api, mockApi, otherUsers, seedMemo, type MockMemo } from '../../../test/handlers';
+import {
+  errorResponse,
+  api,
+  mockApi,
+  otherUsers,
+  seedMemo,
+  type MockMemo,
+} from '../../../test/handlers';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import type { MemoListItem, Role } from '../../../api/types';
 
@@ -117,14 +124,15 @@ describe('AssignMemoDialog', () => {
   });
 
   it.each([
-    [404, { message: 'User not found' }, 'This user no longer exists.'],
+    [404, 'USER_NOT_FOUND', 'User not found', 'This user no longer exists.'],
     [
       403,
-      { message: "Only the memo's ADMINs can assign the MOD role" },
+      'ROLE_NOT_ASSIGNABLE',
+      "Only the memo's ADMINs can assign the MOD role",
       "Only the memo's ADMINs can assign the MOD role",
     ],
-  ])('explains a %i', async (status, body, message) => {
-    server.use(http.post(api('/memos/assign'), () => HttpResponse.json(body, { status })));
+  ] as const)('explains a %i %s', async (status, code, apiMessage, message) => {
+    server.use(http.post(api('/memos/assign'), () => errorResponse(status, code, apiMessage)));
     const { user } = renderDialog(asItem(seedMemo()));
 
     await pickBob(user);

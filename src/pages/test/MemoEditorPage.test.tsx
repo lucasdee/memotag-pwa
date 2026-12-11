@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import {
+  errorResponse,
   api,
   authoredBy,
   mockApi,
@@ -160,7 +161,11 @@ describe('MemoEditorPage', () => {
   it('shows why the API refused to save, e.g. a 403', async () => {
     server.use(
       http.patch(api('/memos/:memoUuid'), () =>
-        HttpResponse.json({ message: 'You may not edit this' }, { status: 403 }),
+        errorResponse(
+          403,
+          'MEMO_EDIT_FORBIDDEN',
+          "Only the memo's author, ADMINs and MODs can edit it",
+        ),
       ),
     );
     const entry = seedMemo({ title: 'Groceries' });
@@ -168,7 +173,9 @@ describe('MemoEditorPage', () => {
 
     await save(user);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('You may not edit this');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Only the memo's author, ADMINs and MODs can edit it",
+    );
   });
 
   it('says so when the memo does not exist or is not shared with the user', async () => {
@@ -770,10 +777,7 @@ describe('MemoEditorPage when refreshing the memo fails', () => {
   it('keeps the changes on screen when the memo is gone, saying they can’t be saved', async () => {
     const entry = seedMemo({ title: 'Groceries', content: 'Milk' });
     await editThenRefetchFailing(entry, () =>
-      HttpResponse.json(
-        { message: 'Memo not found or you do not have access to it' },
-        { status: 403 },
-      ),
+      errorResponse(403, 'MEMO_NO_ACCESS', 'Memo not found or you do not have access to it'),
     );
 
     expect(await screen.findByText(/^This memo no longer exists/)).toBeInTheDocument();

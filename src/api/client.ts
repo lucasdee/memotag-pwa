@@ -1,5 +1,6 @@
 import { API_URL } from '../config';
-import { ApiError, type ValidationDetail } from './errors';
+import { ApiError } from './errors';
+import type { ErrorCode, FieldError } from './types';
 
 export type QueryValue = string | number | boolean | undefined | (string | number)[];
 
@@ -23,7 +24,7 @@ export const buildUrl = (path: string, query?: Record<string, QueryValue>): stri
   return `${API_URL}${path}${search ? `?${search}` : ''}`;
 };
 
-type ErrorBody = { message?: unknown; details?: Record<string, ValidationDetail> };
+type ErrorBody = { code?: unknown; message?: unknown; details?: Record<string, FieldError> };
 
 const toApiError = async (response: Response): Promise<ApiError> => {
   let body: ErrorBody = {};
@@ -34,7 +35,9 @@ const toApiError = async (response: Response): Promise<ApiError> => {
   }
   const message =
     typeof body.message === 'string' ? body.message : response.statusText || 'Request failed';
-  return new ApiError(response.status, message, body.details);
+  // Taken as one of the codes these types know: CI checks they match the API's (api-types).
+  const code = typeof body.code === 'string' ? (body.code as ErrorCode) : undefined;
+  return new ApiError(response.status, message, { code, details: body.details });
 };
 
 /**

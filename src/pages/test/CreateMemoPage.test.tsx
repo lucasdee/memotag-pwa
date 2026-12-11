@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api, mockApi, seedMemo, TEST_PASSWORD } from '../../test/handlers';
+import { errorResponse, api, mockApi, seedMemo, TEST_PASSWORD } from '../../test/handlers';
 import { expireSession } from '../../api/session';
 import { readMemoDraft } from '../../utils/memoDrafts';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -101,16 +101,10 @@ describe('CreateMemoPage', () => {
   it('shows field errors from the API, including invalid tags', async () => {
     server.use(
       http.post(api('/memos/create'), () =>
-        HttpResponse.json(
-          {
-            message: 'Validation failed',
-            details: {
-              'body.title': { message: 'Title from API' },
-              'body.tags.$1': { message: 'Tag from API' },
-            },
-          },
-          { status: 422 },
-        ),
+        errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+          'body.title': { message: 'Title from API' },
+          'body.tags.$1': { message: 'Tag from API' },
+        }),
       ),
     );
     const { user } = await renderCreate();

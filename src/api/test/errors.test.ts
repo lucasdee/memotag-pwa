@@ -2,14 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { ApiError, errorMessage, fieldErrors, hasStatus, isApiError } from '../errors';
 
 describe('ApiError', () => {
-  it('is an Error with a status and optional details', () => {
-    const error = new ApiError(422, 'Validation failed', { 'body.x': { message: 'bad' } });
+  it('is an Error with a status, and optionally a code and details', () => {
+    const error = new ApiError(422, 'Validation failed', {
+      code: 'VALIDATION_FAILED',
+      details: { 'body.x': { message: 'bad' } },
+    });
 
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe('ApiError');
     expect(error.status).toBe(422);
+    expect(error.code).toBe('VALIDATION_FAILED');
     expect(error.message).toBe('Validation failed');
     expect(error.details).toEqual({ 'body.x': { message: 'bad' } });
+  });
+
+  it('has neither a code nor details when none are given', () => {
+    expect(new ApiError(502, 'Bad Gateway')).toMatchObject({ code: undefined, details: undefined });
   });
 });
 
@@ -33,8 +41,10 @@ describe('isApiError and hasStatus', () => {
 describe('fieldErrors', () => {
   it('maps 422 details to messages keyed by field name', () => {
     const error = new ApiError(422, 'Validation failed', {
-      'body.username': { message: 'Too short', value: 'a' },
-      search: { message: 'Too long' },
+      details: {
+        'body.username': { message: 'Too short', value: 'a' },
+        search: { message: 'Too long' },
+      },
     });
 
     expect(fieldErrors(error)).toEqual({ username: 'Too short', search: 'Too long' });
@@ -42,8 +52,10 @@ describe('fieldErrors', () => {
 
   it('reports an invalid list item under its list, keeping the first message', () => {
     const error = new ApiError(422, 'Validation failed', {
-      'body.tags.$1': { message: 'Bad tag' },
-      'body.tags': { message: 'Too many tags' },
+      details: {
+        'body.tags.$1': { message: 'Bad tag' },
+        'body.tags': { message: 'Too many tags' },
+      },
     });
 
     expect(fieldErrors(error)).toEqual({ tags: 'Bad tag' });

@@ -3,6 +3,8 @@ import { API_URL } from '../config';
 import type {
   AuthResponse,
   DeleteAccountRequest,
+  ErrorCode,
+  ErrorResponse,
   LoginRequest,
   Memo,
   MemoAssignment,
@@ -20,6 +22,17 @@ import type {
 
 /** The full URL of an API path, for `http.get(api('/users/me'), ...)`. */
 export const api = (path: string) => `${API_URL}${path}`;
+
+/**
+ * An error response like the API's: a code, its English message, and the invalid fields
+ * of a 422. Use it for overrides that stand for an answer of the API itself.
+ */
+export const errorResponse = (
+  status: number,
+  code: ErrorCode,
+  message: string,
+  details?: ErrorResponse['details'],
+) => HttpResponse.json<ErrorResponse>({ code, message, ...(details && { details }) }, { status });
 
 export const TEST_PASSWORD = 'secret123';
 
@@ -157,9 +170,10 @@ const isAuthorized = (request: Request) => {
   return !!token && mockApi.validTokens.has(token);
 };
 
-const unauthorized = (message = 'Invalid token') => HttpResponse.json({ message }, { status: 401 });
+const unauthorized = (code: ErrorCode = 'TOKEN_INVALID', message = 'Invalid token') =>
+  errorResponse(401, code, message);
 
-const forbidden = (message: string) => HttpResponse.json({ message }, { status: 403 });
+const forbidden = (code: ErrorCode, message: string) => errorResponse(403, code, message);
 
 const NO_ACCESS = 'Memo not found or you do not have access to it';
 export const MEMO_CHANGED = 'This memo was changed since you started editing it';
@@ -232,7 +246,8 @@ const mayRemove = (myRole: Role, target: MemoAssignment) => {
 export const handlers = [
   http.post(api('/auth/register'), async ({ request }) => {
     const body = (await request.json()) as RegisterRequest;
-    if (!mockApi.settings.registrationEnabled) return forbidden('Registration is turned off');
+    if (!mockApi.settings.registrationEnabled)
+      return forbidden('REGISTRATION_CLOSED', 'Registration is turned off');
     mockApi.user = {
       ...testUser,
       username: body.username,
@@ -247,17 +262,20 @@ export const handlers = [
   http.post(api('/auth/login'), async ({ request }) => {
     const { username, password } = (await request.json()) as LoginRequest;
     if (username !== mockApi.user.username || password !== mockApi.password) {
-      return unauthorized('Invalid credentials');
+      return unauthorized('INVALID_CREDENTIALS', 'Invalid credentials');
     }
     return issueTokens();
   }),
 
   http.post(api('/auth/refresh'), () =>
-    mockApi.session ? issueTokens() : unauthorized('No refresh token in cookie'),
+    mockApi.session
+      ? issueTokens()
+      : unauthorized('REFRESH_TOKEN_MISSING', 'No refresh token in cookie'),
   ),
 
   http.post(api('/auth/logout'), () => {
-    if (!mockApi.session) return unauthorized('No refresh token in cookie');
+    if (!mockApi.session)
+      return unauthorized('REFRESH_TOKEN_MISSING', 'No refresh token in cookie');
     mockApi.session = false;
     mockApi.validTokens.clear();
     return new HttpResponse(null, { status: 204 });
@@ -269,7 +287,7 @@ export const handlers = [
   http.patch(api('/settings'), async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
     if (mockApi.user.role !== 'ADMIN') {
-      return forbidden('Only admins can change the system settings');
+      return forbidden('SETTINGS_ADMIN_ONLY', 'Only admins can change the system settings');
     }
     const changes = (await request.json()) as SystemSettingsUpdateRequest;
     mockApi.settings = { ...mockApi.settings, ...changes };
@@ -284,7 +302,7 @@ export const handlers = [
   http.delete(api('/users/me'), async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
     const { password } = (await request.json()) as DeleteAccountRequest;
-    if (password !== mockApi.password) return forbidden('Incorrect password');
+    if (password !== mockApi.password) return forbidden('INCORRECT_PASSWORD', 'Incorrect password');
     mockApi.accountDeleted = true;
     mockApi.session = false;
     mockApi.validTokens.clear();
@@ -311,18 +329,22 @@ export const handlers = [
   http.get(api('/memos/:memoUuid'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
-    return entry ? HttpResponse.json(listEntry(entry)) : forbidden(NO_ACCESS);
+    return entry ? HttpResponse.json(listEntry(entry)) : forbidden('MEMO_NO_ACCESS', NO_ACCESS);
   }),
 
   http.patch(api('/memos/:memoUuid'), async ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
-    if (!entry) return forbidden(NO_ACCESS);
-    if (!canEdit(entry)) return forbidden("Only the memo's author, ADMINs and MODs can edit it");
+    if (!entry) return forbidden('MEMO_NO_ACCESS', NO_ACCESS);
+    if (!canEdit(entry))
+      return forbidden(
+        'MEMO_EDIT_FORBIDDEN',
+        "Only the memo's author, ADMINs and MODs can edit it",
+      );
     const { title, content, tags, expectedVersion } = (await request.json()) as MemoUpdateRequest;
     // Like the API: an edit of another version is refused, and an empty one saves nothing.
     if (expectedVersion !== undefined && expectedVersion !== entry.memo.version) {
-      return HttpResponse.json({ message: MEMO_CHANGED }, { status: 409 });
+      return errorResponse(409, 'MEMO_CHANGED', MEMO_CHANGED);
     }
     if (title === undefined && content === undefined && tags === undefined) {
       return HttpResponse.json(entry.memo);
@@ -341,9 +363,9 @@ export const handlers = [
   http.delete(api('/memos/:memoUuid'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
-    if (!entry) return forbidden(NO_ACCESS);
+    if (!entry) return forbidden('MEMO_NO_ACCESS', NO_ACCESS);
     if (entry.memo.authorUuid !== mockApi.user.uuid && entry.role !== 'ADMIN') {
-      return forbidden("Only the memo's author and ADMINs can delete it");
+      return forbidden('MEMO_DELETE_FORBIDDEN', "Only the memo's author and ADMINs can delete it");
     }
     mockApi.memos = mockApi.memos.filter((other) => other !== entry);
     return new HttpResponse(null, { status: 204 });
@@ -353,21 +375,21 @@ export const handlers = [
     if (!isAuthorized(request)) return unauthorized();
     const { memoUuid, userUuid, role = 'USER' } = (await request.json()) as MemoOnUserCreateRequest;
     const entry = findMemo(memoUuid);
-    if (!entry) return forbidden(NO_ACCESS);
+    if (!entry) return forbidden('MEMO_NO_ACCESS', NO_ACCESS);
     if (entry.role === 'USER') {
-      return forbidden('Only users with sufficient permissions can assign memos to other users');
+      return forbidden(
+        'MEMO_ASSIGN_FORBIDDEN',
+        'Only users with sufficient permissions can assign memos to other users',
+      );
     }
     if (entry.role === 'MOD' && role !== 'USER') {
-      return forbidden(`Only the memo's ADMINs can assign the ${role} role`);
+      return forbidden('ROLE_NOT_ASSIGNABLE', `Only the memo's ADMINs can assign the ${role} role`);
     }
     if (!otherUsers.some((u) => u.uuid === userUuid)) {
-      return HttpResponse.json({ message: 'User not found' }, { status: 404 });
+      return errorResponse(404, 'USER_NOT_FOUND', 'User not found');
     }
     if (entry.assignees.some((a) => a.userUuid === userUuid)) {
-      return HttpResponse.json(
-        { message: 'The user is already assigned to the memo' },
-        { status: 409 },
-      );
+      return errorResponse(409, 'ALREADY_ASSIGNED', 'The user is already assigned to the memo');
     }
     entry.assignees.push({ userUuid, role });
     const assigned: MemoOnUser = {
@@ -383,25 +405,23 @@ export const handlers = [
   http.get(api('/memos/:memoUuid/assignments'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
-    return entry ? HttpResponse.json(assignmentsOf(entry)) : forbidden(NO_ACCESS);
+    return entry ? HttpResponse.json(assignmentsOf(entry)) : forbidden('MEMO_NO_ACCESS', NO_ACCESS);
   }),
 
   http.delete(api('/memos/:memoUuid/assignments/:userUuid'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
-    if (!entry) return forbidden(NO_ACCESS);
+    if (!entry) return forbidden('MEMO_NO_ACCESS', NO_ACCESS);
     const target = assignmentsOf(entry).find((a) => a.userUuid === params.userUuid);
     if (!target) {
-      return HttpResponse.json(
-        { message: 'The user is not assigned to the memo' },
-        { status: 404 },
-      );
+      return errorResponse(404, 'NOT_ASSIGNED', 'The user is not assigned to the memo');
     }
     if (target.userUuid === entry.memo.authorUuid) {
-      return forbidden("The memo's author can't be removed from it");
+      return forbidden('AUTHOR_NOT_REMOVABLE', "The memo's author can't be removed from it");
     }
     if (!mayRemove(entry.role, target)) {
       return forbidden(
+        'ASSIGNMENT_REMOVE_FORBIDDEN',
         "Only the memo's ADMINs, its MODs (for USERs) and whoever assigned the user, with a role at least as high, can remove this assignment",
       );
     }

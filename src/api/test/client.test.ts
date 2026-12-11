@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { apiFetch, buildUrl } from '../client';
 import { ApiError } from '../errors';
 import { server } from '../../test/server';
-import { api } from '../../test/handlers';
+import { errorResponse, api } from '../../test/handlers';
 import { API_URL } from '../../config';
 
 describe('buildUrl', () => {
@@ -88,16 +88,41 @@ describe('apiFetch', () => {
     expect(error).toMatchObject({ status: 403, message: 'Nope', details: undefined });
   });
 
+  it('keeps the code of an error response', async () => {
+    server.use(
+      http.delete(api('/thing'), () =>
+        errorResponse(403, 'INCORRECT_PASSWORD', 'Incorrect password'),
+      ),
+    );
+
+    await expect(apiFetch('/thing', { method: 'DELETE' })).rejects.toMatchObject({
+      status: 403,
+      code: 'INCORRECT_PASSWORD',
+      message: 'Incorrect password',
+    });
+  });
+
+  it('ignores a code that is not a string', async () => {
+    server.use(
+      http.get(api('/thing'), () =>
+        HttpResponse.json({ code: 7, message: 'Odd' }, { status: 400 }),
+      ),
+    );
+
+    await expect(apiFetch('/thing')).rejects.toMatchObject({ code: undefined, message: 'Odd' });
+  });
+
   it('keeps the field details of a 422 response', async () => {
     const details = { 'body.title': { message: 'Too short', value: 'a' } };
     server.use(
       http.post(api('/thing'), () =>
-        HttpResponse.json({ message: 'Validation failed', details }, { status: 422 }),
+        errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', details),
       ),
     );
 
     await expect(apiFetch('/thing', { method: 'POST', body: {} })).rejects.toMatchObject({
       status: 422,
+      code: 'VALIDATION_FAILED',
       message: 'Validation failed',
       details,
     });
