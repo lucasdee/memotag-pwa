@@ -8,12 +8,10 @@ export default defineConfig({
   locales: ['en', 'pl'],
   extract: {
     input: ['src/**/*.{ts,tsx}'],
-    // Tests and test helpers aren't UI, and the template leftovers aren't used by the app.
+    // Tests and test helpers aren't UI, and the template leftover DndSortList isn't used by the app.
     ignore: [
       'src/**/test/**',
-      'src/test/**',
       'src/setupTests.ts',
-      'src/components/Hello.tsx',
       'src/components/DndSortList/**',
       'src/i18n/generated/**',
       'src/api/generated/**',

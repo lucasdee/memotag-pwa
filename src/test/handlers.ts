@@ -65,7 +65,7 @@ export const authResponse = (minutes = 5): AuthResponse => ({
  * Another user a memo is assigned to, and who assigned them: the signed-in user unless
  * `assignedByUuid` says otherwise.
  */
-export type MockAssignee = { userUuid: string; role: Role; assignedByUuid?: string };
+type MockAssignee = { userUuid: string; role: Role; assignedByUuid?: string };
 
 /**
  * A memo in the fake API: the signed-in user's role on it, and who else it is assigned
@@ -176,7 +176,7 @@ const unauthorized = (code: ErrorCode = 'TOKEN_INVALID', message = 'Invalid toke
 const forbidden = (code: ErrorCode, message: string) => errorResponse(403, code, message);
 
 const NO_ACCESS = 'Memo not found or you do not have access to it';
-export const MEMO_CHANGED = 'This memo was changed since you started editing it';
+const MEMO_CHANGED = 'This memo was changed since you started editing it';
 
 const findMemo = (uuid: unknown) => mockApi.memos.find((entry) => entry.memo.uuid === uuid);
 

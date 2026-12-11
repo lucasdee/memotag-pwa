@@ -16,16 +16,16 @@ import { GFM, parser } from '@lezer/markdown';
 import { CODE_FONT, LINE_HEIGHT_EM } from './markdownSx';
 
 /**
- * Markdown (CommonMark with GitHub's extensions) for CodeMirror, for highlighting.
- * Built from the parser directly: @codemirror/lang-markdown would also bring in HTML,
- * CSS and JavaScript support for embedded code, which memos don't need.
- */
-/**
  * List markers (`-`, `*`, `1.`), which the parser tags as markup like `#` and `**`. A tag
  * of their own lets them stand out, so a list's shape shows at a glance.
  */
 export const listMark = Tag.define(tags.processingInstruction);
 
+/**
+ * Markdown (CommonMark with GitHub's extensions) for CodeMirror, for highlighting.
+ * Built from the parser directly: @codemirror/lang-markdown would also bring in HTML,
+ * CSS and JavaScript support for embedded code, which memos don't need.
+ */
 export const markdownLanguage = new Language(
   defineLanguageFacet(),
   parser.configure([GFM, { props: [styleTags({ ListMark: listMark })] }]),
@@ -55,9 +55,11 @@ export const flatten = (color: string, background: string) => {
 };
 
 /**
- * What the raw editor can sit on: the memo form's Paper. In dark mode MUI lightens raised
- * Paper with a white overlay (elevation 1 by default), unless the theme removes it, as extra
- * dark does; colours must read on either.
+ * What the raw editor can sit on. It has no background of its own and sits on the page,
+ * whose background is the same colour as `background.paper` in every theme. In dark mode MUI
+ * lightens raised Paper with a white overlay (elevation 1 by default), unless the theme
+ * removes it, as extra dark does; the colours also read on that, so the editor can sit in a
+ * Paper too.
  */
 export const editorBackgrounds = (theme: Theme) => {
   const paper = flatten(theme.palette.background.paper, '#fff');

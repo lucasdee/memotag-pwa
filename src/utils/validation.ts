@@ -9,7 +9,7 @@ import i18n from '../i18n/i18n';
 export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
 
 /** bcrypt, which the API hashes passwords with, only uses the first 72 bytes. */
-export const MAX_PASSWORD_BYTES = 72;
+const MAX_PASSWORD_BYTES = 72;
 
 /** The API's email pattern. */
 const EMAIL_PATTERN = /^(.+)@(.+)\.(.+)$/;

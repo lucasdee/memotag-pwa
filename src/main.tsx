@@ -13,10 +13,7 @@ import { initI18n } from './i18n/i18n';
 import { createQueryClient } from './queryClient';
 import { ThemePreferenceProvider } from './theme/ThemePreferenceProvider';
 
-registerSW({
-  onNeedRefresh() {},
-  onOfflineReady() {},
-});
+registerSW();
 
 const queryClient = createQueryClient();
 

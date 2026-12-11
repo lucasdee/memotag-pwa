@@ -19,7 +19,6 @@ export type {
   SystemSettings,
   SystemSettingsUpdateRequest,
   TagCount,
-  TagName,
   User,
   UserSummary,
 } from './generated/api';

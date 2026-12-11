@@ -1,13 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import useOnlineStatus from '../useOnlineStatus';
 
 const setOnLine = (value: boolean) =>
   vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(value);
-
-beforeEach(() => {
-  vi.spyOn(console, 'log').mockImplementation(() => {});
-});
 
 afterEach(() => {
   vi.restoreAllMocks();

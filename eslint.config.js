@@ -1,5 +1,4 @@
 import js from '@eslint/js';
-import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
@@ -24,15 +23,11 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-    },
   },
 
   {
     // Test helpers export render functions next to components; fast refresh never loads them.
-    files: ['src/test/**', 'src/**/test/**'],
+    files: ['src/**/test/**'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },
@@ -41,9 +36,6 @@ export default defineConfig([
   {
     // End-to-end tests and their config run in Node, driving the browser with Playwright.
     files: ['e2e/**', 'playwright.config.ts'],
-    languageOptions: {
-      globals: globals.node,
-    },
     rules: {
       'react-hooks/rules-of-hooks': 'off',
       'react-refresh/only-export-components': 'off',

@@ -2,7 +2,7 @@ import { API_URL } from '../config';
 import { ApiError } from './errors';
 import type { ErrorCode, FieldError } from './types';
 
-export type QueryValue = string | number | boolean | undefined | (string | number)[];
+type QueryValue = string | number | boolean | undefined | (string | number)[];
 
 export type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
