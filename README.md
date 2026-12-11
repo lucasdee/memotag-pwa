@@ -32,12 +32,13 @@ npm run test
 npm run test:coverage
 ```
 
-Lint and format:
+Lint and check the formatting, or fix what can be fixed:
 
 ```bash
 npm run lint
-npm run format
 npm run format:check
+npm run lint:fix
+npm run format
 ```
 
 Check the translations, and regenerate their key types after changing `src/i18n/locales/en/translation.json` (how texts and languages work, and how to add them: [docs/i18n.md](docs/i18n.md)):
@@ -120,7 +121,7 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 
 - `package.json` — scripts and dependencies
 - `vite.config.ts` — plugin and PWA configuration
-- `tsconfig.json` — TypeScript project references, which `tsc -b` checks: `tsconfig.app.json` (`src/`), `tsconfig.node.json` (`vite.config.ts`, `i18next.config.ts`) and `tsconfig.e2e.json` (`e2e/`, `playwright.config.ts`)
+- `tsconfig.json` — TypeScript project references, which `tsc -b` checks: `tsconfig.app.json` (`src/`), `tsconfig.node.json` (`vite.config.ts`, `i18next.config.ts`) and `tsconfig.e2e.json` (`e2e/`, `playwright.config.ts`), which share `tsconfig.base.json`
 - `index.html` — app entry, with a script that applies the stored theme before the app loads
 - `src/main.tsx` — app bootstrap (texts, theme, React Query, a data router so pages can block navigation, auth) and SW registration
 - `src/i18n/` — the app's texts and languages: the i18next instance (`i18n.ts`), one catalog per language (`locales/<language>/translation.json`), the language preference (`languagePreference.ts`, `useLanguagePreference.ts`), and the key types generated from the English catalog (`generated/`); `i18next.config.ts` configures `i18next-cli`, which `npm run i18n:check` runs

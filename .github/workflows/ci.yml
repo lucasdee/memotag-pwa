@@ -33,7 +33,6 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
-      # ESLint also reports Prettier problems in TypeScript files.
       - name: Lint
         run: npm run lint
 
@@ -113,16 +112,10 @@ jobs:
           --health-timeout=5s
           --health-retries=20
 
-    # Read by the API (src/config/env.ts), by `prisma migrate deploy` and by Playwright.
+    # Read by the API (src/config/env.ts), by `prisma migrate deploy` and by Playwright. The API's
+    # other settings come from its .env.example (copied to .env below): dotenv doesn't override
+    # these, and a setting the API adds needs no change here.
     env:
-      NODE_ENV: development
-      PORT: '3000'
-      CORS_ORIGIN: http://localhost:5173
-      JWT_SECRET: e2e-secret
-      JWT_REFRESH_SECRET: e2e-refresh-secret
-      JWT_REFRESH_HASH_SECRET: e2e-refresh-hash-secret
-      JWT_ACCESS_TOKEN_EXPIRES_IN_MINUTES: '5'
-      JWT_REFRESH_TOKEN_EXPIRES_IN_DAYS: '7'
       DATABASE_USER: root
       DATABASE_PASSWORD: e2e
       DATABASE_NAME: memotag_e2e
@@ -153,6 +146,12 @@ jobs:
           cache-dependency-path: |
             memotag-pwa/package-lock.json
             memotag-api/package-lock.json
+
+      # Its example settings work as they are: development mode, port 3000, CORS for this app's
+      # dev server, and placeholder secrets.
+      - name: Give the API its example settings
+        working-directory: memotag-api
+        run: cp .env.example .env
 
       - name: Install and build the API
         working-directory: memotag-api
