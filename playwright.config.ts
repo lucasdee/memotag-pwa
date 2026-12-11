@@ -27,6 +27,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: APP_URL,
+    // The app follows the browser's language, which is otherwise the machine's: the specs
+    // expect English. A spec about another language sets its own with test.use({ locale }).
+    locale: 'en-US',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

@@ -1,0 +1,291 @@
+{
+  "common": {
+    "appName": "Memotag",
+    "loading": "Wczytywanie",
+    "cancel": "Anuluj",
+    "retry": "Spróbuj ponownie",
+    "edit": "Edytuj",
+    "assign": "Przypisz",
+    "delete": "Usuń",
+    "username": "Nazwa użytkownika",
+    "password": "Hasło",
+    "email": "E-mail",
+    "tags": "Tagi",
+    "logIn": "Zaloguj się",
+    "register": "Zarejestruj się",
+    "logOut": "Wyloguj się"
+  },
+  "nav": {
+    "profile": "Profil",
+    "memos": "Notatki",
+    "settings": "Ustawienia",
+    "menu": "Menu"
+  },
+  "app": {
+    "offline": "Jesteś offline. Możesz dalej pracować; zmiany zapiszesz, gdy wrócisz do sieci.",
+    "install": "Zainstaluj aplikację"
+  },
+  "unsavedChanges": {
+    "title": "Odrzucić niezapisane zmiany?",
+    "text": "Twoje zmiany nie zostały zapisane. Jeśli teraz wyjdziesz, przepadną.",
+    "keepEditing": "Edytuj dalej",
+    "discard": "Odrzuć zmiany",
+    "discardAndLogOut": "Odrzuć zmiany i wyloguj się"
+  },
+  "errors": {
+    "network": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+    "tooManyAttempts": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
+    "server": "Wystąpił błąd serwera. Spróbuj ponownie.",
+    "unknown": "Coś poszło nie tak. Spróbuj ponownie."
+  },
+  "apiErrors": {
+    "TOKEN_MISSING": "Brak tokenu dostępu",
+    "TOKEN_INVALID": "Nieprawidłowy token dostępu",
+    "REFRESH_TOKEN_MISSING": "Brak tokenu odświeżania",
+    "REFRESH_TOKEN_INVALID": "Nieprawidłowy lub wygasły token odświeżania",
+    "REFRESH_TOKEN_REUSED": "Token odświeżania został już użyty",
+    "REFRESH_TOKEN_EXPIRED": "Token odświeżania wygasł",
+    "INVALID_CREDENTIALS": "Nieprawidłowe dane logowania",
+    "REGISTRATION_CLOSED": "Rejestracja jest wyłączona",
+    "INCORRECT_PASSWORD": "Nieprawidłowe hasło",
+    "SETTINGS_ADMIN_ONLY": "Tylko administratorzy mogą zmieniać ustawienia systemowe",
+    "TOKENS_ADMIN_ONLY": "Tylko administratorzy mogą unieważniać wygasłe tokeny",
+    "MEMO_NO_ACCESS": "Notatka nie istnieje albo nie masz do niej dostępu",
+    "MEMO_EDIT_FORBIDDEN": "Notatkę mogą edytować tylko jej autor oraz osoby z rolą ADMIN lub MOD",
+    "MEMO_DELETE_FORBIDDEN": "Notatkę mogą usunąć tylko jej autor oraz osoby z rolą ADMIN",
+    "MEMO_ASSIGN_FORBIDDEN": "Nie masz uprawnień do przypisywania tej notatki innym użytkownikom",
+    "ROLE_NOT_ASSIGNABLE": "Role MOD i ADMIN mogą przypisywać tylko osoby z rolą ADMIN w tej notatce",
+    "AUTHOR_NOT_REMOVABLE": "Nie można odebrać dostępu autorowi notatki",
+    "ASSIGNMENT_REMOVE_FORBIDDEN": "Dostęp mogą odebrać tylko osoby z rolą ADMIN, z rolą MOD (osobom z rolą USER) oraz osoba, która go nadała, jeśli ma co najmniej taką samą rolę",
+    "ROUTE_NOT_FOUND": "Nie znaleziono adresu",
+    "USER_NOT_FOUND": "Nie znaleziono użytkownika",
+    "NOT_ASSIGNED": "Ten użytkownik nie ma dostępu do notatki",
+    "RESOURCE_NOT_FOUND": "Nie znaleziono zasobu",
+    "USERNAME_TAKEN": "Ta nazwa użytkownika jest już zajęta",
+    "MEMO_CHANGED": "Notatka została zmieniona po rozpoczęciu edycji",
+    "ALREADY_ASSIGNED": "Ten użytkownik ma już dostęp do notatki",
+    "DUPLICATE_VALUE": "Taka wartość już istnieje",
+    "VALUE_TOO_LONG": "Podana wartość jest za długa",
+    "REFERENCE_MISSING": "Wskazany zasób nie istnieje",
+    "BAD_REQUEST": "Nie można przetworzyć żądania",
+    "VALIDATION_FAILED": "Nieprawidłowe dane",
+    "TOO_MANY_REQUESTS": "Zbyt wiele żądań, spróbuj ponownie później",
+    "INTERNAL_ERROR": "Wewnętrzny błąd serwera"
+  },
+  "home": {
+    "tagline": "Pisz notatki w Markdownie, oznaczaj je tagami i udostępniaj innym.",
+    "accountDeleted": "Twoje konto i notatki zostały usunięte.",
+    "registrationOff": "Rejestracja jest wyłączona."
+  },
+  "login": {
+    "title": "Logowanie",
+    "invalidCredentials": "Nieprawidłowa nazwa użytkownika lub hasło.",
+    "sessionExpired": "Twoja sesja wygasła. Zaloguj się ponownie.",
+    "noAccount": "Nie masz jeszcze konta?",
+    "registrationOff": "(rejestracja jest wyłączona)"
+  },
+  "register": {
+    "title": "Rejestracja",
+    "closed": "Rejestracja jest wyłączona, więc nie można zakładać nowych kont. Jeśli masz już konto, nadal możesz się zalogować.",
+    "displayName": "Wyświetlana nazwa (opcjonalnie)",
+    "confirmPassword": "Powtórz hasło",
+    "submit": "Utwórz konto",
+    "alreadyRegistered": "Masz już konto?",
+    "usernameTaken": "Ta nazwa użytkownika jest już zajęta",
+    "emailTaken": "Konto z tym adresem e-mail już istnieje"
+  },
+  "validation": {
+    "enterUsername": "Podaj nazwę użytkownika",
+    "enterPassword": "Podaj hasło",
+    "usernameTooShort": "Nazwa użytkownika musi mieć co najmniej 3 znaki",
+    "usernameTooLong": "Nazwa użytkownika może mieć najwyżej 64 znaki",
+    "passwordTooShort": "Hasło musi mieć co najmniej 6 znaków",
+    "passwordTooLong": "Hasło może mieć najwyżej 72 znaki",
+    "passwordTooManyBytes": "Podaj krótsze hasło. Może mieć najwyżej 72 bajty, a znaki takie jak litery z ogonkami czy emoji zajmują więcej niż jeden bajt",
+    "emailInvalid": "Podaj prawidłowy adres e-mail",
+    "emailTooLong": "Adres e-mail może mieć najwyżej 128 znaków",
+    "displayNameTooLong": "Wyświetlana nazwa może mieć najwyżej 64 znaki",
+    "passwordsDiffer": "Hasła nie są takie same",
+    "tagInvalid": "Tagi mogą zawierać tylko litery a–z (bez polskich znaków), cyfry, „-” i „_”, muszą zaczynać się literą lub cyfrą i mieć najwyżej 32 znaki",
+    "tooManyTags_one": "Możesz dodać najwyżej {{count, number}} tag",
+    "tooManyTags_few": "Możesz dodać najwyżej {{count, number}} tagi",
+    "tooManyTags_many": "Możesz dodać najwyżej {{count, number}} tagów",
+    "tooManyTags_other": "Możesz dodać najwyżej {{count, number}} tagu",
+    "titleTooShort": "Tytuł musi mieć co najmniej 3 znaki",
+    "titleTooLong_one": "Tytuł może mieć najwyżej {{count, number}} znak",
+    "titleTooLong_few": "Tytuł może mieć najwyżej {{count, number}} znaki",
+    "titleTooLong_many": "Tytuł może mieć najwyżej {{count, number}} znaków",
+    "titleTooLong_other": "Tytuł może mieć najwyżej {{count, number}} znaku",
+    "contentTooShort": "Treść musi mieć co najmniej 3 znaki",
+    "contentTooLong_one": "Treść może mieć najwyżej {{count, number}} znak",
+    "contentTooLong_few": "Treść może mieć najwyżej {{count, number}} znaki",
+    "contentTooLong_many": "Treść może mieć najwyżej {{count, number}} znaków",
+    "contentTooLong_other": "Treść może mieć najwyżej {{count, number}} znaku",
+    "copySuffix": " (kopia)"
+  },
+  "profile": {
+    "role": "Rola",
+    "memberSince": "Data rejestracji",
+    "userId": "Identyfikator użytkownika",
+    "myMemos": "Moje notatki",
+    "deleteAccount": "Usuń konto"
+  },
+  "deleteAccount": {
+    "title": "Usunąć konto?",
+    "intro": "Spowoduje to trwałe usunięcie:",
+    "ownMemos": "Twoich notatek – u wszystkich, którym je udostępniono,",
+    "shares": "Twoich udostępnień notatek innych użytkowników,",
+    "access": "Twojego dostępu do notatek, które udostępnili Ci inni.",
+    "irreversible": "Tej operacji nie można cofnąć.",
+    "passwordHelp": "Podaj hasło, aby potwierdzić."
+  },
+  "settings": {
+    "title": "Ustawienia",
+    "tabs": {
+      "local": "Lokalne",
+      "system": "Systemowe"
+    }
+  },
+  "localSettings": {
+    "intro": "Te ustawienia dotyczą tylko tego urządzenia.",
+    "language": "Język",
+    "languages": {
+      "system": "Systemowy",
+      "en": "English",
+      "pl": "Polski"
+    },
+    "languageHelp": "Systemowy używa języka przeglądarki, jeśli Memotag go obsługuje, a w przeciwnym razie angielskiego.",
+    "theme": "Motyw",
+    "themes": {
+      "system": "Systemowy",
+      "light": "Jasny",
+      "dark": "Ciemny",
+      "extraDark": "Bardzo ciemny"
+    },
+    "editorModeHelp": "W tym trybie otwiera się treść notatki do edycji. Zmiana trybu w edytorze też zmienia to ustawienie."
+  },
+  "systemSettings": {
+    "loading": "Wczytywanie ustawień systemowych",
+    "loadFailed": "Nie udało się wczytać ustawień systemowych. {{error}}",
+    "intro": "Te ustawienia dotyczą wszystkich użytkowników Memotag.",
+    "adminsOnly": "Zmieniać je mogą tylko administratorzy.",
+    "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
+    "allowRegistration": "Zezwalaj na rejestrację nowych użytkowników",
+    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy."
+  },
+  "memos": {
+    "title": "Moje notatki",
+    "new": "Nowa notatka",
+    "loading": "Wczytywanie notatek",
+    "loadFailed": "Nie udało się wczytać notatek. {{error}}",
+    "emptyTitle": "Nie masz jeszcze notatek",
+    "emptyText": "Tutaj pojawią się notatki, które utworzysz, i te, które przypiszą Ci inni.",
+    "createFirst": "Utwórz pierwszą notatkę"
+  },
+  "memo": {
+    "yourRole": "Twoja rola: {{role}}",
+    "youAreAuthor": "Twoja notatka",
+    "by": "Autor: {{author}}",
+    "readMore": "Czytaj dalej",
+    "readMoreLabel": "Czytaj dalej: {{title}}",
+    "backToMemos": "Wróć do notatek",
+    "backToMemo": "Wróć do notatki",
+    "loading": "Wczytywanie notatki",
+    "notFound": "Ta notatka nie istnieje albo nie masz do niej dostępu.",
+    "loadFailed": "Nie udało się wczytać notatki. {{error}}",
+    "gone": "Ta notatka już nie istnieje albo nie masz już do niej dostępu. Widzisz jej ostatnią wczytaną wersję.",
+    "refreshFailed": "Nie udało się odświeżyć notatki, więc to może nie być jej najnowsza wersja. {{error}}"
+  },
+  "memoForm": {
+    "create": "Utwórz notatkę",
+    "editTitle": "Edycja notatki",
+    "saveChanges": "Zapisz zmiany",
+    "title": "Tytuł",
+    "content": "Treść",
+    "tagsHelp_one": "Naciśnij Enter, aby dodać tag. Najwyżej {{count, number}} tag.",
+    "tagsHelp_few": "Naciśnij Enter, aby dodać tag. Najwyżej {{count, number}} tagi.",
+    "tagsHelp_many": "Naciśnij Enter, aby dodać tag. Najwyżej {{count, number}} tagów.",
+    "tagsHelp_other": "Naciśnij Enter, aby dodać tag. Najwyżej {{count, number}} tagu.",
+    "restored": "Przywrócono niezapisane zmiany ({{date}}).",
+    "restoredChangedSince": "Notatka została od tego czasu zmieniona; zapisanie zastąpi te zmiany.",
+    "discardThem": "Odrzuć je",
+    "conflict": "Ta notatka została zmieniona w innym miejscu po rozpoczęciu edycji. Twoje zmiany nadal tu są: zapisz je, aby zastąpić tamte zmiany, wczytaj tamtą wersję, aby porzucić swoje, albo zachowaj obie, zapisując swoje jako nową notatkę.",
+    "loadTheirs": "Wczytaj tamtą wersję",
+    "saveMine": "Mimo to zapisz moje",
+    "saveAsNew": "Zapisz jako nową notatkę",
+    "locked": "Twoich zmian nie można już zapisać w tej notatce: została usunięta albo nie możesz już jej edytować. Zmiany nadal tu są, więc możesz zapisać je jako nową notatkę."
+  },
+  "notices": {
+    "created": "Utworzono „{{title}}”",
+    "saved": "Zapisano „{{title}}”",
+    "savedAsNew": "Zapisano zmiany jako nową notatkę „{{title}}”",
+    "deleted": "Usunięto „{{title}}”",
+    "left": "Opuszczono „{{title}}”",
+    "assigned": "Przypisano notatkę użytkownikowi {{user}} z rolą {{role}}",
+    "removed": "Odebrano dostęp: {{user}}"
+  },
+  "assignees": {
+    "title": "Udostępniono",
+    "loading": "Wczytywanie osób z dostępem",
+    "loadFailed": "Nie udało się wczytać, komu udostępniono notatkę. {{error}}",
+    "list": "Osoby z dostępem",
+    "leave": "Opuść",
+    "remove": "Odbierz dostęp",
+    "removeLabel": "Odbierz dostęp: {{user}}",
+    "author": "Autor",
+    "you": "Ty",
+    "assignedBy": "Przypisane przez {{user}}, {{date}}",
+    "assignedByYou": "Przypisane przez Ciebie, {{date}}"
+  },
+  "assign": {
+    "title": "Przypisz „{{title}}”",
+    "alreadyAssigned": "{{user}} ma już dostęp do tej notatki.",
+    "userGone": "Ten użytkownik już nie istnieje.",
+    "chooseUser": "Wybierz użytkownika",
+    "role": "Rola",
+    "roleDescriptions": {
+      "USER": "Może czytać notatkę",
+      "MOD": "Może też edytować notatkę i przypisywać użytkowników",
+      "ADMIN": "Może też usunąć notatkę i przypisywać role MOD i ADMIN"
+    }
+  },
+  "userSearch": {
+    "label": "Użytkownik",
+    "help": "Szukaj po nazwie użytkownika lub wyświetlanej nazwie",
+    "searching": "Wyszukiwanie…",
+    "noUsers": "Nie znaleziono użytkowników",
+    "typeToSearch": "Wpisz nazwę użytkownika lub wyświetlaną nazwę"
+  },
+  "removeAssignment": {
+    "notAssigned": "Ten użytkownik nie ma już dostępu do notatki.",
+    "leaveTitle": "Opuścić „{{title}}”?",
+    "removeTitle": "Odebrać dostęp: {{user}}?",
+    "leaveText": "Notatka zniknie z Twojej listy i stracisz do niej dostęp, dopóki ktoś znów Ci jej nie przypisze.",
+    "removeText": "{{user}} straci dostęp do „{{title}}”."
+  },
+  "deleteMemo": {
+    "title": "Usunąć „{{title}}”?",
+    "text": "Notatka zostanie usunięta u wszystkich, którym ją udostępniono. Tej operacji nie można cofnąć."
+  },
+  "editor": {
+    "loading": "Wczytywanie: {{label}}",
+    "mode": "Tryb edytora",
+    "modes": {
+      "formatted": "Formatowany",
+      "markdown": "Markdown"
+    },
+    "formattingToolbar": "Formatowanie",
+    "editingToolbar": "Edycja",
+    "bold": "Pogrubienie",
+    "italic": "Kursywa",
+    "strikethrough": "Przekreślenie",
+    "inlineCode": "Kod w tekście",
+    "heading": "Nagłówek",
+    "bulletedList": "Lista punktowana",
+    "numberedList": "Lista numerowana",
+    "quote": "Cytat",
+    "codeBlock": "Blok kodu",
+    "undo": "Cofnij",
+    "redo": "Ponów"
+  }
+}

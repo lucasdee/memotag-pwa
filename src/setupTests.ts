@@ -6,7 +6,7 @@ import { server } from './test/server';
 import { resetMockApi } from './test/handlers';
 import { tokenStore } from './api/tokenStore';
 import { installDomPolyfills } from './test/domPolyfills';
-import { initI18n } from './i18n/i18n';
+import i18n, { initI18n } from './i18n/i18n';
 
 installDomPolyfills();
 
@@ -21,12 +21,14 @@ configure({ asyncUtilTimeout: 5000 });
 // Every request must hit a handler: an unexpected call fails the test.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // Back to jsdom's browser language, for a test that switched to Polish.
+  await i18n.changeLanguage('en');
   server.resetHandlers();
   resetMockApi();
   tokenStore.clear();
-  // The markdown editor remembers its mode there, and the app its theme.
+  // The markdown editor remembers its mode there, and the app its theme and language.
   localStorage.clear();
 });
 

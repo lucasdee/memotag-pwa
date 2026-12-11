@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import { CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import { currentLanguage } from '../i18n/i18n';
 import { createAppTheme } from './createAppTheme';
 import { ThemePreferenceContext } from './ThemePreferenceContext';
 import {
@@ -20,7 +22,10 @@ export const ThemePreferenceProvider: FC<{ children: ReactNode }> = ({ children 
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)', { noSsr: true });
   const resolved: ResolvedTheme =
     preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
-  const theme = useMemo(() => createAppTheme(resolved), [resolved]);
+  // Re-renders when the language changes, which MUI's own texts (in the theme) follow.
+  useTranslation();
+  const language = currentLanguage();
+  const theme = useMemo(() => createAppTheme(resolved, language), [resolved, language]);
 
   // index.html paints the stored theme before the app loads; from now on CssBaseline does,
   // and must not be overridden when the theme changes.

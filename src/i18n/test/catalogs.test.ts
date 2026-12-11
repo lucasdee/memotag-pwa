@@ -36,3 +36,28 @@ describe.each(Object.entries(resources))('the %s catalog', (language, { translat
     }
   });
 });
+
+/** A text's placeholders by name: `count` for `{{count}}` and `{{count, number}}`. */
+const placeholders = (text: string) =>
+  [...text.matchAll(/{{\s*(\w+)[^}]*}}/g)].map((match) => match[1]).sort();
+
+/** Each key, plural forms merged under their base key, with the placeholders of its texts. */
+const keysWithPlaceholders = (catalog: Catalog) => {
+  const keys = new Map<string, Set<string>>();
+  for (const [key, text] of flatten(catalog)) {
+    const base = key.replace(PLURAL_SUFFIX, '');
+    const names = keys.get(base) ?? new Set<string>();
+    placeholders(text).forEach((name) => names.add(name));
+    keys.set(base, names);
+  }
+  return Object.fromEntries([...keys].map(([key, names]) => [key, [...names].sort()]));
+};
+
+describe('the catalogs', () => {
+  it('have the same keys, with the same placeholders, in every language', () => {
+    const english = keysWithPlaceholders(resources.en.translation);
+    for (const { translation } of Object.values(resources)) {
+      expect(keysWithPlaceholders(translation)).toEqual(english);
+    }
+  });
+});

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import i18n from '../../i18n/i18n';
 import { ApiError, errorMessage, fieldErrors, hasStatus, isApiError } from '../errors';
 import type { ErrorCode } from '../types';
 
@@ -94,5 +95,20 @@ describe('errorMessage', () => {
     [new Error('boom'), 'Something went wrong. Please try again.'],
   ])('describes %o', (error, message) => {
     expect(errorMessage(error)).toBe(message);
+  });
+});
+
+describe('errorMessage in Polish', () => {
+  it('words the API’s errors, and its own, in Polish', async () => {
+    await i18n.changeLanguage('pl');
+
+    expect(
+      errorMessage(new ApiError(403, 'Incorrect password', { code: 'INCORRECT_PASSWORD' })),
+    ).toBe('Nieprawidłowe hasło');
+    expect(errorMessage(new ApiError(0, 'Network error'))).toBe(
+      'Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.',
+    );
+    // Without a code there is nothing to translate: the API's own words.
+    expect(errorMessage(new ApiError(400, 'Unexpected token'))).toBe('Unexpected token');
   });
 });

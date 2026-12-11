@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, renderHook, screen } from '@testing-library/react';
-import { Paper, useTheme } from '@mui/material';
+import { Alert, Paper, useTheme } from '@mui/material';
 import { ThemePreferenceProvider } from '../ThemePreferenceProvider';
 import { useThemePreference } from '../useThemePreference';
 import { THEME_PREFERENCE_KEY } from '../themePreference';
 import { stubSystemColorScheme } from '../../test/matchMedia';
+import i18n from '../../i18n/i18n';
 
 /** Shows the preference and the theme in use. */
 const Probe = () => {
@@ -79,5 +80,15 @@ describe('ThemePreferenceProvider', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(() => renderHook(() => useThemePreference())).toThrow(/ThemePreferenceProvider/);
+  });
+
+  it('puts MUI’s own texts in the app’s language, also when it changes', async () => {
+    render(<Alert onClose={() => {}}>Saved</Alert>, { wrapper: ThemePreferenceProvider });
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+
+    await act(() => i18n.changeLanguage('pl'));
+
+    expect(screen.getByRole('button', { name: 'Zamknij' })).toBeInTheDocument();
   });
 });

@@ -34,3 +34,14 @@ describe('createAppTheme', () => {
     });
   });
 });
+
+describe('MUI’s own texts', () => {
+  it.each(['light', 'dark', 'extraDark'] as const)('are in the app’s language (%s)', (resolved) => {
+    const autocomplete = (language?: 'en' | 'pl') =>
+      createAppTheme(resolved, language).components?.MuiAutocomplete?.defaultProps;
+
+    // English is MUI's own language: its English locale changes nothing.
+    expect(autocomplete()?.clearText).toBeUndefined();
+    expect(autocomplete('pl')).toMatchObject({ clearText: 'Wyczyść', noOptionsText: 'Brak opcji' });
+  });
+});

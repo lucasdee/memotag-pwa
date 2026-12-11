@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import i18n from '../../i18n/i18n';
 import {
   MAX_TAGS,
   hasErrors,
@@ -10,6 +11,7 @@ import {
   validateTitle,
   copyTitle,
   MAX_TITLE_LENGTH,
+  MAX_CONTENT_LENGTH,
   validateDisplayName,
   validateEmail,
   validateLogin,
@@ -258,5 +260,28 @@ describe('copyTitle', () => {
 
     // The emoji's first half would have been the last character kept; neither half is.
     expect(copyTitle(title)).toBe(`${'a'.repeat(MAX_TITLE_LENGTH - 8)} (copy)`);
+  });
+});
+
+describe('in Polish', () => {
+  it('words the messages in Polish, with Polish plurals and numbers', async () => {
+    await i18n.changeLanguage('pl');
+
+    expect(validateTitle('a'.repeat(MAX_TITLE_LENGTH + 1))).toBe(
+      'Tytuł może mieć najwyżej 128 znaków',
+    );
+    expect(validateTitle('ab')).toBe('Tytuł musi mieć co najmniej 3 znaki');
+    expect(validateContent('a'.repeat(MAX_CONTENT_LENGTH + 1))).toBe(
+      'Treść może mieć najwyżej 21\u00a0845 znaków',
+    );
+    expect(validateTags(Array.from({ length: MAX_TAGS + 1 }, (_, i) => `t${i}`))).toBe(
+      'Możesz dodać najwyżej 10 tagów',
+    );
+  });
+
+  it('titles a copy in Polish', async () => {
+    await i18n.changeLanguage('pl');
+
+    expect(copyTitle('Zakupy')).toBe('Zakupy (kopia)');
   });
 });
