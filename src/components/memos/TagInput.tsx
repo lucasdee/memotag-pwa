@@ -10,10 +10,6 @@ type Props = {
   suggestions?: string[];
   /** An error from outside, e.g. the API; shown instead of the hint. */
   error?: string;
-  /** "Tags" by default. */
-  label?: string;
-  disabled?: boolean;
-  autoFocus?: boolean;
 };
 
 /**
@@ -21,15 +17,7 @@ type Props = {
  * Tags are lowercased and de-duplicated like the API does; invalid tags and more
  * than MAX_TAGS are refused with a message.
  */
-const TagInput: FC<Props> = ({
-  value,
-  onChange,
-  suggestions = [],
-  error,
-  label,
-  disabled,
-  autoFocus,
-}) => {
+const TagInput: FC<Props> = ({ value, onChange, suggestions = [], error }) => {
   const { t } = useTranslation();
   const [inputError, setInputError] = useState<string | undefined>();
 
@@ -51,12 +39,10 @@ const TagInput: FC<Props> = ({
       options={suggestions}
       value={value}
       onChange={(_event, next) => handleChange(next)}
-      disabled={disabled}
       renderInput={(params) => (
         <TextField
           {...params}
-          label={label ?? t('common.tags')}
-          autoFocus={autoFocus}
+          label={t('common.tags')}
           error={!!message}
           helperText={message ?? t('memoForm.tagsHelp', { count: MAX_TAGS })}
         />

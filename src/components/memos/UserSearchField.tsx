@@ -9,12 +9,11 @@ type Props = {
   value: UserSummary | null;
   onChange: (user: UserSummary | null) => void;
   error?: string;
-  disabled?: boolean;
   autoFocus?: boolean;
 };
 
 /** Picks another user, searching the API by username or display name as you type. */
-const UserSearchField: FC<Props> = ({ value, onChange, error, disabled, autoFocus }) => {
+const UserSearchField: FC<Props> = ({ value, onChange, error, autoFocus }) => {
   const { t } = useTranslation();
   const [text, setText] = useState('');
   // While a user is picked, the input shows their label: don't search for that.
@@ -39,7 +38,6 @@ const UserSearchField: FC<Props> = ({ value, onChange, error, disabled, autoFocu
       loading={loading}
       loadingText={t('userSearch.searching')}
       noOptionsText={typing ? t('userSearch.noUsers') : t('userSearch.typeToSearch')}
-      disabled={disabled}
       renderInput={(params) => (
         <TextField
           {...params}

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSystemSettings, updateSystemSettings } from '../api/settings';
 import type { SystemSettings } from '../api/types';
 
-export const systemSettingsKey = ['systemSettings'] as const;
+const systemSettingsKey = ['systemSettings'] as const;
 
 /** The system settings, which anyone may read, signed in or not. */
 export const useSystemSettingsQuery = () =>

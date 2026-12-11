@@ -7,7 +7,7 @@ import FullPageSpinner from '../components/FullPageSpinner';
 export type FromState = { from?: string };
 
 /** The page a signed-in user lands on. */
-export const HOME_FOR_USERS = '/profile';
+const HOME_FOR_USERS = '/profile';
 
 /**
  * Renders its children (or the nested routes) only for visitors who are not signed

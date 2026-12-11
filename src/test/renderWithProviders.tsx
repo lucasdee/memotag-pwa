@@ -12,7 +12,7 @@ export const createTestQueryClient = () =>
   });
 
 /** Shows the current location, so tests can check where navigation went. */
-export const LocationProbe = () => {
+const LocationProbe = () => {
   const location = useLocation();
   return <output data-testid='location'>{location.pathname + location.search}</output>;
 };

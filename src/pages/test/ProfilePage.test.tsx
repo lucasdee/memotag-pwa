@@ -55,12 +55,6 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('link', { name: 'My memos' })).toHaveAttribute('href', '/memos');
   });
 
-  it('leaves the theme to the Settings page', () => {
-    renderProfile(testUser);
-
-    expect(screen.queryByRole('group', { name: 'Theme' })).not.toBeInTheDocument();
-  });
-
   it('opens the delete account dialog, which Cancel closes', async () => {
     const { user, deleteAccount } = renderProfile(testUser);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

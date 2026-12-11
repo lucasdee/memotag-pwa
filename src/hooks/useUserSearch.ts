@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { searchUsers } from '../api/users';
 import { useDebouncedValue } from './useDebouncedValue';
 
-export const USER_SEARCH_DEBOUNCE_MS = 300;
+const USER_SEARCH_DEBOUNCE_MS = 300;
 export const USER_SEARCH_LIMIT = 10;
 
 /**

@@ -9,29 +9,21 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'logo.svg'],
+      // globPatterns below already precaches the manifest's icons.
+      includeManifestIcons: false,
       workbox: {
-        // Workbox is Google's Service Worker library
+        // Precaches the app shell, the fonts and the icons in public/.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        // Specifies file patterns to cache
-        // ** means all directories, * means all files
-
+        // API responses are not cached: they are per user and need a fresh access token.
         runtimeCaching: [
-          // API responses are not cached: they are per user and need a fresh access token.
           {
-            // Image caching
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
-            // Cache requests for image file extensions
-
             handler: 'CacheFirst',
-            // Images don't change often, so prioritize cache
-
             options: {
               cacheName: 'images-cache',
               expiration: {
                 maxEntries: 60,
                 maxAgeSeconds: 30 * 24 * 60 * 60,
-                // 30 days
               },
             },
           },
@@ -54,24 +46,21 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
-    globals: true,
     setupFiles: './src/setupTests.ts',
     // e2e/ holds the Playwright tests (npm run test:e2e).
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // DndSortList's CSS modules (src/components/DndSortList/).
     css: true,
     coverage: {
-      include: ['src/**/*.{ts,tsx}'], // Include all TypeScript and TSX files
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
-        'src/main.tsx', // Entry point file
-        'src/vite-env.d.ts', // Vite-specific environment types
-        'src/setupTests.ts', // Test setup file
-        'src/test/**', // Test helpers (MSW server, render helpers)
-        'src/api/generated/**', // API types copied from memotag-api
-        'src/**/*.stories.{ts,tsx}', // Storybook files, if any
-        'src/**/*.mock.{ts,tsx}', // Mock files for tests
-        '**/*.d.ts', // TypeScript declaration files
-        'node_modules/**', // Dependencies
-        'dist/**', // Build output
+        'src/main.tsx',
+        'src/setupTests.ts',
+        // Test helpers: the MSW server, render helpers and stubs.
+        'src/test/**',
+        // API types copied from memotag-api.
+        'src/api/generated/**',
+        '**/*.d.ts',
       ],
       thresholds: {
         lines: 90,

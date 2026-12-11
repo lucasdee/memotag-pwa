@@ -58,7 +58,7 @@ scripts/                 e2e-local.mjs, sync-api-types.mjs
 public/.htaccess         Apache/LiteSpeed rewrite and cache rules, copied into dist/
 ```
 
-`src/components/Hello.tsx` and `src/components/DndSortList/` are leftovers from the project template: nothing in the app uses them, only their own tests.
+`src/components/DndSortList/` is a leftover from the project template, kept on purpose: nothing in the app uses it, only its own test.
 
 Data flows **page/component → hook in `hooks/` (React Query) → function in `api/` → `authFetch`/`apiFetch`**. Pages don't call `fetch` or the `api/` functions for server data directly; they use the hooks, so caching and invalidation stay in one place.
 

@@ -7,13 +7,13 @@ import type { Language } from '../i18n/languagePreference';
 const MUI_LOCALES: Record<Language, Localization> = { en: enUS, pl: plPL };
 
 /** Extra dark's background everywhere: pure black, which OLED screens leave unlit. */
-export const EXTRA_DARK_BACKGROUND = '#000';
+const EXTRA_DARK_BACKGROUND = '#000';
 
 /**
  * The light theme's app bar: dark, like the dark theme's, because the logo's blue "tag" is
  * barely visible on MUI's blue primary (about 1.2:1). On this it keeps about 4:1.
  */
-export const LIGHT_APP_BAR_BACKGROUND = '#212121';
+const LIGHT_APP_BAR_BACKGROUND = '#212121';
 
 /**
  * The app's MUI theme for a resolved theme. Extra dark is the dark palette on pure black:

@@ -13,7 +13,7 @@ import { gfm } from '@milkdown/kit/preset/gfm';
 import { Plugin } from '@milkdown/kit/prose/state';
 import { $prose } from '@milkdown/kit/utils';
 
-export type MemoEditorOptions = {
+type MemoEditorOptions = {
   /** The element the editor renders into. */
   root: HTMLElement;
   /** The markdown to show. */
