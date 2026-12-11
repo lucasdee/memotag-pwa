@@ -142,6 +142,13 @@
   },
   "localSettings": {
     "intro": "These settings apply to this device only.",
+    "language": "Language",
+    "languages": {
+      "system": "System",
+      "en": "English",
+      "pl": "Polski"
+    },
+    "languageHelp": "System uses your browser’s language if Memotag has it, and English otherwise.",
     "theme": "Theme",
     "themes": {
       "system": "System",

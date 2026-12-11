@@ -2,7 +2,13 @@ import type { ReactElement } from 'react';
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 
 /** One choice of an OptionSwitch. */
-export type SwitchOption<T extends string> = { value: T; label: string; icon: ReactElement };
+export type SwitchOption<T extends string> = {
+  value: T;
+  label: string;
+  icon: ReactElement;
+  /** The language of the label, when it isn't the page's (a language named in itself). */
+  lang?: string;
+};
 
 type Props<T extends string> = {
   options: SwitchOption<T>[];
@@ -50,8 +56,8 @@ const OptionSwitch = <T extends string>({
       gap: 1,
     }}
   >
-    {options.map(({ value: option, label, icon }) => (
-      <ToggleButton key={option} value={option}>
+    {options.map(({ value: option, label, icon, lang }) => (
+      <ToggleButton key={option} value={option} lang={lang}>
         {icon}
         {label}
       </ToggleButton>

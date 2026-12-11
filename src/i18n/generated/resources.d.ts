@@ -128,6 +128,13 @@ export default interface Resources {
     "localSettings": {
       "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too.",
       "intro": "These settings apply to this device only.",
+      "language": "Language",
+      "languageHelp": "System uses your browser’s language if Memotag has it, and English otherwise.",
+      "languages": {
+        "en": "English",
+        "pl": "Polski",
+        "system": "System"
+      },
       "theme": "Theme",
       "themes": {
         "dark": "Dark",

@@ -5,7 +5,7 @@ import { defineConfig } from 'i18next-cli';
 // catalogs (`lint`), that every key the code uses has a text in every language (`status`), and
 // that the catalogs hold no keys the code no longer uses (`status --unused`).
 export default defineConfig({
-  locales: ['en'],
+  locales: ['en', 'pl'],
   extract: {
     input: ['src/**/*.{ts,tsx}'],
     // Tests and test helpers aren't UI, and the template leftovers aren't used by the app.

@@ -45,7 +45,9 @@ src/
   components/markdown/   MarkdownEditor / MarkdownViewer (lazy entry points), Milkdown and CodeMirror internals
   hooks/                 useMemos (queries + mutations), useUserSearch, useUnsavedChangesGuard, useNotice, …
   theme/                 theme preference (localStorage) and createAppTheme (light, dark, extraDark)
-  i18n/                  i18n.ts (the i18next instance, initI18n, LabelKey), locales/<lang>/translation.json (the texts),
+  i18n/                  i18n.ts (the i18next instance, initI18n, setLanguagePreference, LabelKey),
+                         locales/<lang>/translation.json (the texts: en, pl), languagePreference.ts and
+                         useLanguagePreference.ts (System, English or Polski, in localStorage),
                          generated/ (key types from `npm run i18n:types`: never edit)
   utils/                 permissions.ts, validation.ts, memoDrafts.ts, paths.ts, format.ts
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
@@ -97,14 +99,16 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Text and languages**
 
-- All UI text, labels and `aria-label`s included, comes from the catalog, `src/i18n/locales/en/translation.json`: components call `useTranslation()`, plain functions (`errorMessage`, the validators, `copyTitle`) `i18n.t`. Never write UI text in a component; `npm run i18n:check` (in CI) fails on it, and on keys that are missing or no longer used. After changing the catalog, run `npm run i18n:types` and commit `src/i18n/generated/`, which types the keys and the values each text needs.
+- All UI text, labels and `aria-label`s included, comes from the catalogs, `src/i18n/locales/<en|pl>/translation.json`: components call `useTranslation()`, plain functions (`errorMessage`, the validators, `copyTitle`) `i18n.t`. Never write UI text in a component; `npm run i18n:check` (in CI) fails on it, on a key either language lacks, on mismatched placeholders, and on keys no longer used. A new text goes into both catalogs. After changing the English one, run `npm run i18n:types` and commit `src/i18n/generated/`, which types the keys and the values each text needs.
+- The language is a device setting (Settings > Local): System, the default, takes the first of the browser's `navigator.languages` the app has, else English, and follows them when they change; a picked language stays. It lives in the i18next instance, not in React state: `setLanguagePreference` stores and switches it, `currentLanguage()` reads it. `<html lang>`, MUI's own texts (`createAppTheme(resolved, language)`) and dates (`formattingLocale`: the browser's tag for the app's language, so `en-GB` dates stay British) follow it.
+- Polish texts address the user informally with capitalized Twój / Ci / Ciebie, never use gendered past-tense forms (-łeś / -łaś), call a memo "notatka", and use „…” quotes. Numbers in them use `{{count, number}}` (Polish grouping: 21 845) and plurals the `_one` / `_few` / `_many` / `_other` keys; the catalog test checks each language has exactly its plural forms.
 - A component that renders text from a plain function that uses `i18n.t` calls `useTranslation()` itself, so that it re-renders when the language changes. Static lists of labels (menus, tabs, switches, toolbar buttons) hold keys typed `LabelKey`, translated where they render.
 - The English validation texts keep the API's wording word for word.
 - The API's errors are worded from their `code`, by `apiErrors.<CODE>` in the catalog, whose English texts are the API's messages: `tsc` fails if a code the API has is missing. An error without a code, or with one the catalog doesn't know, shows the API's message. A 422's `details` are shown as they come: they aren't translated.
 
 **Browser storage**
 
-- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `memoEditorMode`, and `memoDraft:<userUuid>:<memoUuid|new>`. Every access is in a `try`/`catch`, because storage can be blocked or full; the app must keep working without it.
+- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, and `memoDraft:<userUuid>:<memoUuid|new>`. Every access is in a `try`/`catch`, because storage can be blocked or full; the app must keep working without it.
 
 **Markdown**
 
@@ -120,7 +124,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Unit** (`src/**/test/*.test.ts(x)`, jsdom):
 
-- `setupTests.ts` starts i18next as `main.tsx` does, so tests render the English texts and query them by their English names.
+- `setupTests.ts` starts i18next as `main.tsx` does, in jsdom's browser language (`en-US`), and switches back to English after every test, so tests render the English texts and query them by their English names. To test Polish, switch with `i18n.changeLanguage('pl')` or `setLanguagePreference`, or make the browser prefer it with `stubBrowserLanguages` (`src/test/browserLanguages.ts`; undo with `vi.restoreAllMocks()`).
 - Every request hits MSW (`src/test/server.ts`); an unhandled request fails the test. `src/test/handlers.ts` is a stateful fake of the API (`mockApi`, `seedMemo`, `authoredBy`, `testUser`, `otherUsers`); override per test with `server.use(http.get(api('/…'), …))`. Build an override that stands for an API error with `errorResponse(status, code, message)`, using the code and message the real API sends. `setupTests.ts` resets it, the token store and `localStorage` after every test.
 - Render with `renderWithProviders` (theme, React Query without retries, a memory data router, `AuthProvider`, and a `LocationProbe` showing the current path). Start signed in by setting `mockApi.session = true`.
 - jsdom can't type into Milkdown: page tests replace the editor with `vi.mock('…/components/markdown/MarkdownEditor', () => import('…/test/MarkdownEditorStub'))`. Wait for rendered markdown with `findMarkdown`. jsdom has no `matchMedia` (use `stubSystemColorScheme`) and no layout (`domPolyfills.ts`).
@@ -130,7 +134,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - New user-facing features get a spec. Use the fixtures in `e2e/fixtures.ts` (`createUser`, `newUser`, `pageFor(user)`, `errors`) and the helpers in `e2e/support/`. Set up preconditions through the API (`apiAs(request, user).createMemo(…)`, `.assign(…)`) and drive only the behaviour under test through the UI.
 - A test fails on any console error, page error, failed request or API response ≥ 400 it didn't expect; allow expected ones with `errors.allow(/^\[label\] METHOD \/path -> 403$/)`.
-- Memo content is a Milkdown editor, not a textarea: use `contentEditor`, `typeContent`, `memoContent`, and for the source editor `setEditorMode`, `sourceLines`, `sourceLineNumbers` (`e2e/support/memos.ts`). Each test gets a fresh browser context, so it starts in Formatted mode and the default theme.
+- Memo content is a Milkdown editor, not a textarea: use `contentEditor`, `typeContent`, `memoContent`, and for the source editor `setEditorMode`, `sourceLines`, `sourceLineNumbers` (`e2e/support/memos.ts`). Each test gets a fresh browser context, so it starts in Formatted mode, the default theme and the System language. `playwright.config.ts` sets the browser's locale to `en-US`, as Playwright would otherwise use the machine's (a Polish one would turn every spec Polish); a spec about another language sets its own with `test.use({ locale: 'pl-PL' })`, which `pageFor` contexts follow.
 - System settings are global: a spec that changes them would break the tests running beside it (turning registration off fails every `createUser`). Such specs belong to the `system-settings` project in `playwright.config.ts` (one worker, after all other tests), restore what they change in a fixture, and get admins from `setGlobalRole` (`e2e/support/db.ts`). Repeat them with `--no-deps`, on their own.
 - Use `exact: true` for user names, which the "Shared with" list repeats in "Assigned by …". Run new or changed specs with `--repeat-each=3`; repeats have found real races before.
 - Test users are named `e2e_…` and their passwords follow from their usernames (`passwordFor`), so only run the suite against a test database. `npm run test:e2e:local` uses a throwaway Docker database and needs no approval. `npm run test:e2e` (and `test:e2e:cleanup`) use the database in the API's `.env`, which may be a shared hosted database: ask before running them.
