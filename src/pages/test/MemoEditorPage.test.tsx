@@ -13,7 +13,7 @@ import {
   TEST_PASSWORD,
   type MockMemo,
 } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
 import { expireSession } from '../../api/session';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
@@ -82,9 +82,7 @@ describe('MemoEditorPage', () => {
     await save(user);
 
     expect(await screen.findByText('Saved “Shopping”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
     expect(await screen.findByRole('heading', { name: 'Shopping' })).toBeInTheDocument();
     expect(await findMarkdown()).toHaveTextContent('Milk, eggs');
     expect(bodies).toEqual([
@@ -113,9 +111,7 @@ describe('MemoEditorPage', () => {
     renderEditor(entry.memo.uuid);
 
     expect(await screen.findByRole('heading', { name: 'Plan' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
     expect(screen.queryByRole('heading', { name: 'Edit memo' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
@@ -155,7 +151,7 @@ describe('MemoEditorPage', () => {
     await save(user);
 
     expect(await screen.findByText('Too long')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
   });
 
   it('shows why the API refused to save, e.g. a 403', async () => {
@@ -214,9 +210,7 @@ describe('MemoEditorPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
   });
 
   it('asks before discarding changes on Cancel, and keeps them on Keep editing', async () => {
@@ -231,7 +225,7 @@ describe('MemoEditorPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries changed');
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
 
     await user.click(screen.getByRole('link', { name: 'Cancel' }));
     await user.click(
@@ -239,9 +233,7 @@ describe('MemoEditorPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
     expect(bodies).toEqual([]);
     expect(entry.memo.title).toBe('Groceries');
   });
@@ -256,7 +248,7 @@ describe('MemoEditorPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Deleted “Groceries”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
+    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
     expect(await screen.findByText('No memos yet')).toBeInTheDocument();
     expect(mockApi.memos).toEqual([]);
   });
@@ -311,7 +303,7 @@ describe('MemoEditorPage', () => {
     await user.click(screen.getByRole('link', { name: 'Memos' }));
 
     expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeVisible();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
   });
 
   it('does not ask once the changes are undone', async () => {
@@ -335,7 +327,7 @@ describe('MemoEditorPage', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Deleted “Groceries”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
+    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -360,7 +352,7 @@ describe('MemoEditorPage', () => {
     );
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    expect(currentLocation()).toHaveTextContent(/^\/$/);
     expect(mockApi.session).toBe(false);
     expect(entry.memo.title).toBe('Groceries');
   });
@@ -417,9 +409,7 @@ describe('MemoEditorPage', () => {
     await user.click(screen.getByRole('link', { name: 'Back to memo' }));
 
     expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
   });
 });
 
@@ -459,7 +449,7 @@ describe('MemoEditorPage when the session expires', () => {
     await logBackIn(user);
 
     expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
     expect(screen.getByRole('alert')).toHaveTextContent(RESTORED);
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries and more');
     expect(screen.getByLabelText('Content')).toHaveValue('Milk, eggs');
@@ -662,7 +652,7 @@ describe('MemoEditorPage when the memo changed elsewhere', () => {
     expect(await conflictAlert()).toBeInTheDocument();
     expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
     expect(draftOf(entry)?.values.content).toBe('Milk and eggs');
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
     const saveAnyway = screen.getByRole('button', { name: 'Save mine anyway' });
     await waitFor(() => expect(saveAnyway).toBeEnabled());
 
@@ -832,7 +822,7 @@ describe('MemoEditorPage when the changes can’t be saved to the memo', () => {
     ).toBeInTheDocument();
     expect(bodies).toEqual([{ title: 'Plan (copy)', content: 'Steps and more', tags: [] }]);
     const created = mockApi.memos.at(-1)!.memo;
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${created.uuid}`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${created.uuid}`);
     expect(created).toMatchObject({ content: 'Steps and more', authorUuid: mockApi.user.uuid });
     expect(entry.memo.content).toBe('Steps');
     expect(draftOf(entry)).toBeNull();
@@ -861,9 +851,7 @@ describe('MemoEditorPage when the changes can’t be saved to the memo', () => {
     await refetch(queryClient, entry);
 
     expect(await screen.findByRole('heading', { name: 'Plan', level: 1 })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
   });
 
   it('shows a draft kept for a memo the user may no longer edit, which they can discard', async () => {

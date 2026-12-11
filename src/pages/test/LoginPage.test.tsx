@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { errorResponse, TEST_PASSWORD, api, mockApi, testUser } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 
 /** Renders the app's routes at /login and waits for the form. */
 const renderLogin = async () => {
@@ -47,7 +47,7 @@ describe('LoginPage', () => {
     await fillAndSubmit(user, testUser.username, TEST_PASSWORD);
 
     expect(await screen.findByRole('heading', { name: testUser.displayName! })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
   });
 
   it('says so when the credentials are wrong, and lets the user try again', async () => {
@@ -57,7 +57,7 @@ describe('LoginPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid username or password.');
     expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
-    expect(screen.getByTestId('location')).toHaveTextContent('/login');
+    expect(currentLocation()).toHaveTextContent('/login');
   });
 
   it.each([

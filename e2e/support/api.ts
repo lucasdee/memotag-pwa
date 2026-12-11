@@ -12,6 +12,9 @@ import type {
 } from '../../src/api/types';
 import type { RegisteredUser, TestUser } from './users';
 
+/** Where Playwright runs the app's dev server (playwright.config.ts). */
+export const APP_URL = 'http://localhost:5173';
+
 /** Base URL of memotag-api, without a trailing slash. */
 export const API_URL = (process.env.E2E_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 

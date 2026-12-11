@@ -4,7 +4,7 @@ import { Route, Routes } from 'react-router';
 import { RequireAuth } from '../RequireAuth';
 import { PublicOnly } from '../PublicOnly';
 import { mockApi } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 
 const TestRoutes = () => (
   <Routes>
@@ -33,8 +33,6 @@ const TestRoutes = () => (
   </Routes>
 );
 
-const location = () => screen.getByTestId('location');
-
 describe('RequireAuth', () => {
   it('shows a spinner while the session is being restored', () => {
     renderWithProviders(<TestRoutes />, { route: '/secret' });
@@ -46,7 +44,7 @@ describe('RequireAuth', () => {
     renderWithProviders(<TestRoutes />, { route: '/secret?x=1' });
 
     expect(await screen.findByText('login page')).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/login');
+    expect(currentLocation()).toHaveTextContent('/login');
   });
 
   it('renders its children for a signed-in user', async () => {
@@ -82,7 +80,7 @@ describe('PublicOnly', () => {
     renderWithProviders(<TestRoutes />, { route: '/login' });
 
     expect(await screen.findByText('profile page')).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
   });
 
   it('sends a signed-in user back to the page RequireAuth sent them from', async () => {
@@ -92,6 +90,6 @@ describe('PublicOnly', () => {
     });
 
     expect(await screen.findByText('secret page')).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/secret?x=1');
+    expect(currentLocation()).toHaveTextContent('/secret?x=1');
   });
 });

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { errorResponse, api, mockApi } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import type { RegisterRequest } from '../../api/types';
 
 type Values = Partial<
@@ -75,7 +75,7 @@ describe('RegisterPage', () => {
     await fillAndSubmit(user, { ...VALID, displayName: '  New Bie  ' });
 
     expect(await screen.findByRole('heading', { name: 'New Bie' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
     expect(bodies).toEqual([
       {
         username: 'newbie',
@@ -210,7 +210,7 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText('Username')).toHaveValue('newbie');
     expect(screen.getByLabelText('Username')).toBeDisabled();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(screen.getByTestId('location')).toHaveTextContent('/register');
+    expect(currentLocation()).toHaveTextContent('/register');
   });
 
   it('opens the form again when registration reopened since it was refused', async () => {

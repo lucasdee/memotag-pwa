@@ -6,7 +6,7 @@ import { server } from '../../test/server';
 import { errorResponse, api, mockApi, seedMemo, TEST_PASSWORD } from '../../test/handlers';
 import { expireSession } from '../../api/session';
 import { readMemoDraft } from '../../utils/memoDrafts';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { stubScreenWidth } from '../../test/matchMedia';
 import type { MemoCreateRequest } from '../../api/types';
 
@@ -82,7 +82,7 @@ describe('CreateMemoPage', () => {
     await submit(user);
 
     expect(await screen.findByText('Created “Weekend plan”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
+    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
     expect(await screen.findByRole('article', { name: 'Weekend plan' })).toBeInTheDocument();
     expect(bodies).toEqual([
       { title: 'Weekend plan', content: 'Hike\nRead', tags: ['outdoors', 'fun'] },
@@ -125,7 +125,7 @@ describe('CreateMemoPage', () => {
     await submit(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server');
-    expect(screen.getByTestId('location')).toHaveTextContent('/memos/new');
+    expect(currentLocation()).toHaveTextContent('/memos/new');
   });
 
   it('goes back to the list on Cancel', async () => {
@@ -242,6 +242,6 @@ describe('CreateMemoPage', () => {
     await user.click(screen.getByRole('link', { name: 'Cancel' }));
 
     expect(await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })).toBeVisible();
-    expect(screen.getByTestId('location')).toHaveTextContent('/memos/new');
+    expect(currentLocation()).toHaveTextContent('/memos/new');
   });
 });

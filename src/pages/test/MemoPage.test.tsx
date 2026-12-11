@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import {
+  currentLocation,
+  renderWithProviders,
+  waitForNoDialog,
+} from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
 import { memoKey } from '../../hooks/useMemos';
 import type { Role } from '../../api/types';
@@ -23,9 +27,6 @@ const actions = () =>
   ['Edit', 'Assign', 'Delete'].filter(
     (name) => screen.queryByRole('link', { name }) ?? screen.queryByRole('button', { name }),
   );
-
-const waitForNoDialog = () =>
-  waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
 describe('MemoPage', () => {
   it('shows a spinner, then a USER the whole memo, read-only', async () => {
@@ -75,7 +76,7 @@ describe('MemoPage', () => {
     await user.click(await screen.findByRole('link', { name: 'Edit' }));
 
     expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
   });
 
   it('shows a message passed to it, e.g. after saving', async () => {
@@ -111,7 +112,7 @@ describe('MemoPage', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('Deleted “Groceries”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
+    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
     expect(mockApi.memos).toEqual([]);
   });
 
@@ -128,7 +129,7 @@ describe('MemoPage', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Leave' }));
 
     expect(await screen.findByText('You left “Plan”')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/memos$/);
+    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
   });
 
   it('says so when the memo does not exist or is not shared with the user', async () => {

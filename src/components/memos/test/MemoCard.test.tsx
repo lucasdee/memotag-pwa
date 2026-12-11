@@ -6,6 +6,7 @@ import MemoCard from '../MemoCard';
 import type { MemoListItem, Role } from '../../../api/types';
 import { findMarkdown } from '../../../test/markdown';
 import { resizeAll } from '../../../test/domPolyfills';
+import { makeMemo } from '../../../test/memos';
 
 const item = (role: Role, tags = ['home', 'work']): MemoListItem => ({
   memoUuid: 'm-1',
@@ -13,18 +14,7 @@ const item = (role: Role, tags = ['home', 'work']): MemoListItem => ({
   assignedByUuid: 'u-1',
   assignedAt: '2026-02-01T00:00:00.000Z',
   role,
-  memo: {
-    uuid: 'm-1',
-    title: 'Groceries',
-    content: 'Milk\nEggs',
-    authorUuid: 'u-1',
-    authorUsername: 'alice',
-    authorDisplayName: 'Alice',
-    createdAt: '2026-02-01T00:00:00.000Z',
-    updatedAt: '2026-02-01T00:00:00.000Z',
-    version: 1,
-    tags,
-  },
+  memo: makeMemo({ content: 'Milk\nEggs', authorDisplayName: 'Alice', tags }),
 });
 
 const renderCard = (memo: MemoListItem, currentUserUuid = 'u-1') => {

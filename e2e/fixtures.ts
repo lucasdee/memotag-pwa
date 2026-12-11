@@ -1,8 +1,6 @@
 import { test as base, type BrowserContext, type Page } from '@playwright/test';
-import { API_URL, deleteAccount, login, register } from './support/api';
+import { API_URL, APP_URL, deleteAccount, login, register } from './support/api';
 import { makeUser, type RegisteredUser, type TestUser } from './support/users';
-
-const APP_ORIGIN = 'http://localhost:5173';
 
 /** A GET to the origin that the browser cancelled. */
 const abortedGet = (origin: string) =>
@@ -14,18 +12,14 @@ const abortedGet = (origin: string) =>
  * - `page.goto` cancels the GETs still running on the page it leaves, such as the favicon,
  *   or a list the page was still loading. Other cancelled requests still count.
  */
-const ALWAYS_ALLOWED = [
-  /POST \/auth\/refresh -> 401$/,
-  abortedGet(APP_ORIGIN),
-  abortedGet(API_URL),
-];
+const ALWAYS_ALLOWED = [/POST \/auth\/refresh -> 401$/, abortedGet(APP_URL), abortedGet(API_URL)];
 
 /**
  * Collects what went wrong in the watched pages: console errors, uncaught exceptions,
  * failed requests and API responses of 400 and above. A test fails on any of them that it
  * didn't allow, which catches stray requests that the assertions themselves miss.
  */
-export class ErrorWatcher {
+class ErrorWatcher {
   private readonly problems: string[] = [];
   private readonly allowed: RegExp[] = [...ALWAYS_ALLOWED];
   private stopped = false;

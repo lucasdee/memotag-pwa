@@ -6,6 +6,7 @@ import {
   card,
   gotoMemos,
   leaveButton,
+  NO_ACCESS,
   openMemoPage,
   removeButton,
 } from './support/memos';
@@ -13,7 +14,6 @@ import { userLabel, type RegisteredUser } from './support/users';
 import type { Memo } from '../src/api/types';
 
 const TITLE = 'Trip plan';
-const NO_ACCESS = 'This memo doesn’t exist, or you don’t have access to it.';
 
 type Shared = {
   memo: Memo;

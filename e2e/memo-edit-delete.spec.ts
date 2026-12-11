@@ -8,6 +8,7 @@ import {
   cardTags,
   contentEditor,
   gotoMemos,
+  NO_ACCESS,
   openEditor,
   typeContent,
 } from './support/memos';
@@ -94,9 +95,7 @@ test.describe('the author', () => {
     }
 
     await bobPage.goto(`/memos/${memo.uuid}`);
-    await expect(
-      bobPage.getByText('This memo doesn’t exist, or you don’t have access to it.'),
-    ).toBeVisible();
+    await expect(bobPage.getByText(NO_ACCESS)).toBeVisible();
   });
 });
 

@@ -5,7 +5,11 @@ import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import {
+  currentLocation,
+  renderWithProviders,
+  waitForNoDialog,
+} from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
 
 beforeEach(() => {
@@ -16,10 +20,6 @@ const renderMemos = (route: Parameters<typeof renderWithProviders>[1] = {}) =>
   renderWithProviders(<AppRoutes />, { route: '/memos', ...route });
 
 const card = (title: string) => screen.getByRole('article', { name: title });
-
-/** Waits until no dialog is open (MUI animates closing). */
-const waitForNoDialog = () =>
-  waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
 describe('MemosPage', () => {
   it('shows a spinner, then the memos newest first', async () => {
@@ -40,7 +40,7 @@ describe('MemosPage', () => {
     expect(await screen.findByText('No memos yet')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Create your first memo' }));
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/memos/new');
+    expect(currentLocation()).toHaveTextContent('/memos/new');
   });
 
   it('links to the new memo page', async () => {
@@ -109,9 +109,7 @@ describe('MemosPage', () => {
     await user.click(within(card('Shared with me')).getByRole('link', { name: 'Shared with me' }));
 
     expect(await screen.findByRole('heading', { name: 'Shared with me' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      new RegExp(`^/memos/${entry.memo.uuid}$`),
-    );
+    expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
     expect(await findMarkdown()).toHaveTextContent('All of it');
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
   });
@@ -124,7 +122,7 @@ describe('MemosPage', () => {
     await user.click(within(card('Mine')).getByRole('link', { name: 'Edit' }));
 
     expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+    expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
   });
 
   it('assigns a memo in a dialog and confirms it', async () => {
@@ -192,7 +190,7 @@ describe('MemosPage', () => {
     await user.click(screen.getByRole('link', { name: 'New memo' }));
 
     expect(await screen.findByRole('heading', { name: 'New memo' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/memos/new');
+    expect(currentLocation()).toHaveTextContent('/memos/new');
   });
 
   it('keeps a message when the user clicks elsewhere', async () => {
@@ -217,7 +215,7 @@ describe('MemosPage', () => {
     await user.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByText('Created “Plan”')).not.toBeInTheDocument());
-    expect(screen.getByTestId('location')).toHaveTextContent('/memos');
+    expect(currentLocation()).toHaveTextContent('/memos');
   });
 
   describe('message timing', () => {

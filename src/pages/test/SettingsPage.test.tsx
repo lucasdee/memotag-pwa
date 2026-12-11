@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { AppRoutes } from '../../App';
 import { mockApi } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { THEME_PREFERENCE_KEY } from '../../theme/themePreference';
 import { EDITOR_MODE_KEY } from '../../components/markdown/useEditorMode';
 import { LANGUAGE_PREFERENCE_KEY } from '../../i18n/languagePreference';
@@ -14,8 +14,6 @@ const renderSettings = async (route: string) => {
   await screen.findByRole('heading', { name: 'Settings' });
   return result;
 };
-
-const location = () => screen.getByTestId('location');
 
 /** The labels of the pressed buttons of a switch. */
 const pressedIn = (group: HTMLElement) =>
@@ -38,7 +36,7 @@ describe('SettingsPage', () => {
     await renderSettings('/settings');
 
     const panel = await screen.findByRole('tabpanel', { name: 'Local' });
-    expect(location()).toHaveTextContent(/^\/settings\/local$/);
+    expect(currentLocation()).toHaveTextContent(/^\/settings\/local$/);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Local', 'System']);
     expect(selectedTabs()).toEqual(['Local']);
     expect(within(panel).getByRole('group', { name: 'Theme' })).toBeInTheDocument();
@@ -153,7 +151,7 @@ describe('SettingsPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'System' }));
 
-    expect(location()).toHaveTextContent(/^\/settings\/system$/);
+    expect(currentLocation()).toHaveTextContent(/^\/settings\/system$/);
     expect(selectedTabs()).toEqual(['System']);
     const panel = screen.getByRole('tabpanel', { name: 'System' });
     expect(
@@ -163,7 +161,7 @@ describe('SettingsPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Local' }));
 
-    expect(location()).toHaveTextContent(/^\/settings\/local$/);
+    expect(currentLocation()).toHaveTextContent(/^\/settings\/local$/);
     expect(selectedTabs()).toEqual(['Local']);
   });
 
