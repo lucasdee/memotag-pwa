@@ -1,5 +1,6 @@
 import { useState, type FC } from 'react';
 import { Autocomplete, TextField } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useUserSearch } from '../../hooks/useUserSearch';
 import type { UserSummary } from '../../api/types';
 import { userLabel } from '../../utils/format';
@@ -14,6 +15,7 @@ type Props = {
 
 /** Picks another user, searching the API by username or display name as you type. */
 const UserSearchField: FC<Props> = ({ value, onChange, error, disabled, autoFocus }) => {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   // While a user is picked, the input shows their label: don't search for that.
   const { data = [], isFetching, search } = useUserSearch(value ? '' : text);
@@ -35,16 +37,16 @@ const UserSearchField: FC<Props> = ({ value, onChange, error, disabled, autoFocu
       getOptionLabel={userLabel}
       isOptionEqualToValue={(option, selected) => option.uuid === selected.uuid}
       loading={loading}
-      loadingText='Searching…'
-      noOptionsText={typing ? 'No users found' : 'Type a username or display name'}
+      loadingText={t('userSearch.searching')}
+      noOptionsText={typing ? t('userSearch.noUsers') : t('userSearch.typeToSearch')}
       disabled={disabled}
       renderInput={(params) => (
         <TextField
           {...params}
-          label='User'
+          label={t('userSearch.label')}
           autoFocus={autoFocus}
           error={!!error}
-          helperText={error ?? 'Search by username or display name'}
+          helperText={error ?? t('userSearch.help')}
         />
       )}
     />

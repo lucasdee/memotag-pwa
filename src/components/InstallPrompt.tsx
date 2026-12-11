@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -6,6 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const InstallPrompt = () => {
+  const { t } = useTranslation();
   // State to store the install prompt
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   // State to decide whether to show the install button
@@ -88,7 +90,7 @@ const InstallPrompt = () => {
           gap: '10px',
         }}
       >
-        📱 Install App
+        {t('app.install')}
       </button>
     </div>
   );

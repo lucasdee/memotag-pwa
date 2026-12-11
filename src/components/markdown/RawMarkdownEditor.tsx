@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type FC } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, Stack, useTheme, type Theme } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import RedoIcon from '@mui/icons-material/Redo';
 import UndoIcon from '@mui/icons-material/Undo';
 import { defaultKeymap, history, historyKeymap, redo, undo } from '@codemirror/commands';
@@ -30,6 +31,7 @@ const RawMarkdownEditor: FC<EditorSurfaceProps> = ({
   focusRef,
   toolbarSlot,
 }) => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const rootRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView>(undefined);
@@ -100,15 +102,15 @@ const RawMarkdownEditor: FC<EditorSurfaceProps> = ({
     <>
       {toolbarSlot &&
         createPortal(
-          <Stack role='toolbar' aria-label='Editing' direction='row'>
+          <Stack role='toolbar' aria-label={t('editor.editingToolbar')} direction='row'>
             <ToolbarButton
-              label='Undo'
+              label={t('editor.undo')}
               shortcut='Ctrl+Z'
               icon={<UndoIcon />}
               onClick={() => run(undo)}
             />
             <ToolbarButton
-              label='Redo'
+              label={t('editor.redo')}
               shortcut='Ctrl+Y'
               icon={<RedoIcon />}
               onClick={() => run(redo)}

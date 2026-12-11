@@ -9,6 +9,8 @@ import {
   DialogTitle,
   Stack,
 } from '@mui/material';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useRemoveAssignment } from '../../hooks/useMemos';
 import { errorMessage, hasStatus } from '../../api/errors';
 import { userLabel } from '../../utils/format';
@@ -34,8 +36,8 @@ const RemoveAssignmentDialog: FC<Props> = ({ assignment, ...props }) => (
 );
 
 /** A message for a failed removal. */
-const removeErrorMessage = (error: unknown) =>
-  hasStatus(error, 404) ? 'This user is no longer assigned to the memo.' : errorMessage(error);
+const removeErrorMessage = (error: unknown, t: TFunction) =>
+  hasStatus(error, 404) ? t('removeAssignment.notAssigned') : errorMessage(error);
 
 const RemoveAssignmentConfirm: FC<Props & { assignment: MemoAssignment }> = ({
   memo,
@@ -45,6 +47,7 @@ const RemoveAssignmentConfirm: FC<Props & { assignment: MemoAssignment }> = ({
   onRemoved,
 }) => {
   const remove = useRemoveAssignment();
+  const { t } = useTranslation();
   const label = userLabel({
     uuid: assignment.userUuid,
     username: assignment.username,
@@ -53,19 +56,23 @@ const RemoveAssignmentConfirm: FC<Props & { assignment: MemoAssignment }> = ({
 
   return (
     <>
-      <DialogTitle>{leaving ? `Leave “${memo.title}”?` : `Remove ${label}?`}</DialogTitle>
+      <DialogTitle>
+        {leaving
+          ? t('removeAssignment.leaveTitle', { title: memo.title })
+          : t('removeAssignment.removeTitle', { user: label })}
+      </DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
-          {remove.isError && <Alert severity='error'>{removeErrorMessage(remove.error)}</Alert>}
+          {remove.isError && <Alert severity='error'>{removeErrorMessage(remove.error, t)}</Alert>}
           <DialogContentText>
             {leaving
-              ? 'The memo will no longer show up in your list, and you’ll lose access to it until someone assigns you again.'
-              : `${label} will lose access to “${memo.title}”.`}
+              ? t('removeAssignment.leaveText')
+              : t('removeAssignment.removeText', { user: label, title: memo.title })}
           </DialogContentText>
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           color='error'
           variant='contained'
@@ -77,7 +84,7 @@ const RemoveAssignmentConfirm: FC<Props & { assignment: MemoAssignment }> = ({
             )
           }
         >
-          {leaving ? 'Leave' : 'Remove'}
+          {leaving ? t('assignees.leave') : t('assignees.remove')}
         </Button>
       </DialogActions>
     </>

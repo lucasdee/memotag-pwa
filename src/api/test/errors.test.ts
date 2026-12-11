@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, errorMessage, fieldErrors, hasStatus, isApiError } from '../errors';
+import type { ErrorCode } from '../types';
 
 describe('ApiError', () => {
   it('is an Error with a status, and optionally a code and details', () => {
@@ -81,6 +82,15 @@ describe('errorMessage', () => {
     [new ApiError(500, 'Internal'), 'Something went wrong on the server. Please try again.'],
     [new ApiError(503, 'Unavailable'), 'Something went wrong on the server. Please try again.'],
     [new ApiError(403, 'Only ADMINs can do that'), 'Only ADMINs can do that'],
+    // The API's errors are worded from their code, not from its message.
+    [
+      new ApiError(403, 'Only the memo’s ADMINs can assign the MOD role', {
+        code: 'ROLE_NOT_ASSIGNABLE',
+      }),
+      "Only the memo's ADMINs can assign the MOD and ADMIN roles",
+    ],
+    // A code these catalogs don't have yet: the API's own wording.
+    [new ApiError(403, 'Something new', { code: 'SOMETHING_NEW' as ErrorCode }), 'Something new'],
     [new Error('boom'), 'Something went wrong. Please try again.'],
   ])('describes %o', (error, message) => {
     expect(errorMessage(error)).toBe(message);

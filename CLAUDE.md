@@ -6,7 +6,7 @@ Guidance for Claude Code (and anyone else) working in this repository. The [READ
 
 The frontend of [memotag-api](https://github.com/lucasdee/memotag-api), a PWA for **memos**: users register, log in, write memos in markdown, tag them, and share them with other users, each with a role on that memo (`USER`, `MOD`, `ADMIN`). The API is usually checked out next to this repo (`../memotag-api`); the type sync, the E2E tests and CI all expect it there (or `API_DIR` / `API_TYPES_SRC`).
 
-Stack: Node ≥ 26, TypeScript 6, React 19, Vite 8 with `vite-plugin-pwa`, MUI 9 (Emotion), React Router 8 (data router), TanStack Query 5, Milkdown 7 and CodeMirror 6 for memo content, Vitest 5 + Testing Library + MSW 3 for unit tests, Playwright for E2E, ESLint 10 and Prettier. ES modules (`"type": "module"`).
+Stack: Node ≥ 26, TypeScript 6, React 19, Vite 8 with `vite-plugin-pwa`, MUI 9 (Emotion), React Router 8 (data router), TanStack Query 5, i18next 27 with react-i18next 18 (and `i18next-cli`) for the UI's texts, Milkdown 7 and CodeMirror 6 for memo content, Vitest 5 + Testing Library + MSW 3 for unit tests, Playwright for E2E, ESLint 10 and Prettier. ES modules (`"type": "module"`).
 
 ## Commands
 
@@ -17,12 +17,14 @@ npx vitest run            # unit tests once (npm run test starts watch mode)
 npx vitest run src/pages/test/MemoPage.test.tsx   # one file
 npm run test:coverage     # unit tests with the 90% thresholds, as CI runs them
 npm run lint && npm run format:check   # ESLint (includes Prettier for TS), Prettier for the rest
+npm run i18n:check        # translations: key types up to date, no text in components, no missing or unused keys
+npm run i18n:types        # regenerate src/i18n/generated/ after changing src/i18n/locales/en/translation.json
 npm run types:sync        # copy ../memotag-api/generated/api.ts into src/api/generated/
 npm run test:e2e:local    # Playwright against a throwaway MariaDB in Docker (needs the API checked out)
 npm run test:e2e:local -- e2e/memos.spec.ts --repeat-each=3
 ```
 
-Before calling a change done, run what CI runs: lint, `format:check`, build, `test:coverage`, and for anything a user can see or do, the E2E suite (`test:e2e:local`).
+Before calling a change done, run what CI runs: lint, `format:check`, `i18n:check`, build, `test:coverage`, and for anything a user can see or do, the E2E suite (`test:e2e:local`).
 
 **Windows:** run Vitest from PowerShell. From Git Bash the root resolves as `c:/…` instead of `C:/…`, and every file fails with "No test suite found". That is a path-casing problem, not a regression. Commit messages containing double quotes break `git commit -m` in Windows PowerShell 5.1; write the message to a file and use `git commit -F`.
 
@@ -31,7 +33,7 @@ Before calling a change done, run what CI runs: lint, `format:check`, build, `te
 ```
 index.html               inline script that paints the stored theme before the app loads (reads localStorage 'themePreference')
 src/
-  main.tsx               SW registration; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
+  main.tsx               SW registration; awaits initI18n; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
   App.tsx                offline notice, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt
   config.ts              API_URL from VITE_API_URL
   queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry and fail at once offline
@@ -43,6 +45,8 @@ src/
   components/markdown/   MarkdownEditor / MarkdownViewer (lazy entry points), Milkdown and CodeMirror internals
   hooks/                 useMemos (queries + mutations), useUserSearch, useUnsavedChangesGuard, useNotice, …
   theme/                 theme preference (localStorage) and createAppTheme (light, dark, extraDark)
+  i18n/                  i18n.ts (the i18next instance, initI18n, LabelKey), locales/<lang>/translation.json (the texts),
+                         generated/ (key types from `npm run i18n:types`: never edit)
   utils/                 permissions.ts, validation.ts, memoDrafts.ts, paths.ts, format.ts
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
@@ -91,6 +95,13 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - An edit is saved with `expectedVersion`, the memo's version the changes were made to (kept by `MemoForm` as `baseVersion`, and in drafts), so the API answers 409 when the memo changed meanwhile. `useUpdateMemo` refetches the memo on a 409 or 403, and `MemoForm` offers to save over the newest version, load it, or save the changes as a new memo (`onSaveAsNew`); don't send edits without a version except for drafts kept before memos had versions.
 - Messages after a navigation go in the location state as `NoticeState` and are shown by `useNotice`.
 
+**Text and languages**
+
+- All UI text, labels and `aria-label`s included, comes from the catalog, `src/i18n/locales/en/translation.json`: components call `useTranslation()`, plain functions (`errorMessage`, the validators, `copyTitle`) `i18n.t`. Never write UI text in a component; `npm run i18n:check` (in CI) fails on it, and on keys that are missing or no longer used. After changing the catalog, run `npm run i18n:types` and commit `src/i18n/generated/`, which types the keys and the values each text needs.
+- A component that renders text from a plain function that uses `i18n.t` calls `useTranslation()` itself, so that it re-renders when the language changes. Static lists of labels (menus, tabs, switches, toolbar buttons) hold keys typed `LabelKey`, translated where they render.
+- The English validation texts keep the API's wording word for word.
+- The API's errors are worded from their `code`, by `apiErrors.<CODE>` in the catalog, whose English texts are the API's messages: `tsc` fails if a code the API has is missing. An error without a code, or with one the catalog doesn't know, shows the API's message. A 422's `details` are shown as they come: they aren't translated.
+
 **Browser storage**
 
 - `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `memoEditorMode`, and `memoDraft:<userUuid>:<memoUuid|new>`. Every access is in a `try`/`catch`, because storage can be blocked or full; the app must keep working without it.
@@ -109,6 +120,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Unit** (`src/**/test/*.test.ts(x)`, jsdom):
 
+- `setupTests.ts` starts i18next as `main.tsx` does, so tests render the English texts and query them by their English names.
 - Every request hits MSW (`src/test/server.ts`); an unhandled request fails the test. `src/test/handlers.ts` is a stateful fake of the API (`mockApi`, `seedMemo`, `authoredBy`, `testUser`, `otherUsers`); override per test with `server.use(http.get(api('/…'), …))`. Build an override that stands for an API error with `errorResponse(status, code, message)`, using the code and message the real API sends. `setupTests.ts` resets it, the token store and `localStorage` after every test.
 - Render with `renderWithProviders` (theme, React Query without retries, a memory data router, `AuthProvider`, and a `LocationProbe` showing the current path). Start signed in by setting `mockApi.session = true`.
 - jsdom can't type into Milkdown: page tests replace the editor with `vi.mock('…/components/markdown/MarkdownEditor', () => import('…/test/MarkdownEditorStub'))`. Wait for rendered markdown with `findMarkdown`. jsdom has no `matchMedia` (use `stubSystemColorScheme`) and no layout (`domPolyfills.ts`).
@@ -128,7 +140,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - Prettier: single quotes (JSX too), semicolons, trailing commas, width 100, LF line endings, 2 spaces. ESLint runs Prettier as a rule for TS files; `format:check` covers JSON, Markdown, CSS and YAML. The README and `src/api/generated` are Prettier-ignored.
 - Function components typed as `FC<Props>`; components and pages are default exports. `import type` for types (`verbatimModuleSyntax`).
 - Comments explain _why_, in full sentences: the API behaviour a check mirrors, the race it closes, the browser quirk it works around. Exported functions, hooks and props get a JSDoc summary. Match that when adding code; don't comment what the code already says.
-- UI text and error messages are user-facing sentences. Validation messages match the API's wording (`Please provide a title that is at least 3 characters long`).
+- UI text and error messages are user-facing sentences, written in the catalog (see Text and languages). Validation messages match the API's wording (`Please provide a title that is at least 3 characters long`).
 
 ## Git workflow
 

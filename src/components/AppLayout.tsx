@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, useState, type FC } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import {
   AppBar,
   Box,
@@ -22,12 +23,13 @@ import MenuIcon from '@mui/icons-material/Menu';
 import UnsavedChangesDialog from './UnsavedChangesDialog';
 import { useAuth } from '../auth/useAuth';
 import { UnsavedChangesContext } from '../hooks/unsavedChangesContext';
+import type { LabelKey } from '../i18n/i18n';
 
 // Icons as components, so the bar and the menu can each give them their own size.
-const navLinks: { to: string; label: string; Icon: SvgIconComponent }[] = [
-  { to: '/profile', label: 'Profile', Icon: AccountCircleIcon },
-  { to: '/memos', label: 'Memos', Icon: StickyNote2Icon },
-  { to: '/settings', label: 'Settings', Icon: SettingsIcon },
+const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
+  { to: '/profile', labelKey: 'nav.profile', Icon: AccountCircleIcon },
+  { to: '/memos', labelKey: 'nav.memos', Icon: StickyNote2Icon },
+  { to: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon },
 ];
 
 /**
@@ -38,6 +40,7 @@ const navLinks: { to: string; label: string; Icon: SvgIconComponent }[] = [
  */
 const AppLayout: FC = () => {
   const { logout } = useAuth();
+  const { t } = useTranslation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   // noSsr reads the screen width on the first render, so phones never paint the wide bar.
@@ -69,14 +72,19 @@ const AppLayout: FC = () => {
           <Box sx={{ flexGrow: 1, display: 'flex' }}>
             {/* The wordmark is 2300 × 512; both sizes are set so the bar doesn't shift as
                 it loads. */}
-            <Box component='img' src='/logo.svg' alt='Memotag' sx={{ height: 28, width: 126 }} />
+            <Box
+              component='img'
+              src='/logo.svg'
+              alt={t('common.appName')}
+              sx={{ height: 28, width: 126 }}
+            />
           </Box>
           {isPhone ? (
             <Box component='nav'>
               <IconButton
                 color='inherit'
                 edge='end'
-                aria-label='Menu'
+                aria-label={t('nav.menu')}
                 aria-haspopup='true'
                 aria-controls={menuAnchor ? menuId : undefined}
                 aria-expanded={menuAnchor ? 'true' : undefined}
@@ -93,7 +101,7 @@ const AppLayout: FC = () => {
                 open={isPhone && menuAnchor !== null}
                 onClose={closeMenu}
               >
-                {navLinks.map(({ to, label, Icon }) => (
+                {navLinks.map(({ to, labelKey, Icon }) => (
                   <MenuItem
                     key={to}
                     component={NavLink}
@@ -104,7 +112,7 @@ const AppLayout: FC = () => {
                     <ListItemIcon>
                       <Icon fontSize='small' />
                     </ListItemIcon>
-                    {label}
+                    {t(labelKey)}
                   </MenuItem>
                 ))}
                 <Divider />
@@ -117,14 +125,14 @@ const AppLayout: FC = () => {
                   <ListItemIcon>
                     <LogoutIcon fontSize='small' />
                   </ListItemIcon>
-                  Log out
+                  {t('common.logOut')}
                 </MenuItem>
               </Menu>
             </Box>
           ) : (
             <>
               <Box component='nav' sx={{ display: 'flex', gap: 1 }}>
-                {navLinks.map(({ to, label, Icon }) => (
+                {navLinks.map(({ to, labelKey, Icon }) => (
                   <Button
                     key={to}
                     component={NavLink}
@@ -133,7 +141,7 @@ const AppLayout: FC = () => {
                     startIcon={<Icon />}
                     sx={{ '&.active': { textDecoration: 'underline', textUnderlineOffset: 6 } }}
                   >
-                    {label}
+                    {t(labelKey)}
                   </Button>
                 ))}
               </Box>
@@ -143,7 +151,7 @@ const AppLayout: FC = () => {
                 onClick={handleLogout}
                 loading={loggingOut}
               >
-                Log out
+                {t('common.logOut')}
               </Button>
             </>
           )}
@@ -158,7 +166,7 @@ const AppLayout: FC = () => {
         open={confirmingLogout}
         onKeepEditing={() => setConfirmingLogout(false)}
         onDiscard={logOut}
-        discardLabel='Discard and log out'
+        discardLabel={t('unsavedChanges.discardAndLogOut')}
       />
     </>
   );

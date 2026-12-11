@@ -1,5 +1,6 @@
 import type { FC, ReactElement } from 'react';
 import { Stack } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import CodeIcon from '@mui/icons-material/Code';
 import DataObjectIcon from '@mui/icons-material/DataObject';
 import FormatBoldIcon from '@mui/icons-material/FormatBold';
@@ -27,8 +28,14 @@ import {
 import { toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm';
 import { callCommand, type $Command } from '@milkdown/kit/utils';
 import { ToolbarButton } from './ToolbarButton';
+import type { LabelKey } from '../../i18n/i18n';
 
-type Action = { label: string; shortcut?: string; icon: ReactElement; run: (ctx: Ctx) => boolean };
+type Action = {
+  labelKey: LabelKey;
+  shortcut?: string;
+  icon: ReactElement;
+  run: (ctx: Ctx) => boolean;
+};
 
 /** Calls a Milkdown command. Its key is only set once an editor uses it, so read it late. */
 const command =
@@ -38,48 +45,49 @@ const command =
 
 const ACTIONS: Action[] = [
   {
-    label: 'Bold',
+    labelKey: 'editor.bold',
     shortcut: 'Ctrl+B',
     icon: <FormatBoldIcon />,
     run: command(toggleStrongCommand),
   },
   {
-    label: 'Italic',
+    labelKey: 'editor.italic',
     shortcut: 'Ctrl+I',
     icon: <FormatItalicIcon />,
     run: command(toggleEmphasisCommand),
   },
   {
-    label: 'Strikethrough',
+    labelKey: 'editor.strikethrough',
     shortcut: 'Ctrl+Alt+X',
     icon: <StrikethroughSIcon />,
     run: command(toggleStrikethroughCommand),
   },
   {
-    label: 'Inline code',
+    labelKey: 'editor.inlineCode',
     shortcut: 'Ctrl+E',
     icon: <CodeIcon />,
     run: command(toggleInlineCodeCommand),
   },
-  { label: 'Heading', icon: <TitleIcon />, run: command(wrapInHeadingCommand, 2) },
+  { labelKey: 'editor.heading', icon: <TitleIcon />, run: command(wrapInHeadingCommand, 2) },
   {
-    label: 'Bulleted list',
+    labelKey: 'editor.bulletedList',
     icon: <FormatListBulletedIcon />,
     run: command(wrapInBulletListCommand),
   },
   {
-    label: 'Numbered list',
+    labelKey: 'editor.numberedList',
     icon: <FormatListNumberedIcon />,
     run: command(wrapInOrderedListCommand),
   },
-  { label: 'Quote', icon: <FormatQuoteIcon />, run: command(wrapInBlockquoteCommand) },
-  { label: 'Code block', icon: <DataObjectIcon />, run: command(createCodeBlockCommand) },
-  { label: 'Undo', shortcut: 'Ctrl+Z', icon: <UndoIcon />, run: command(undoCommand) },
-  { label: 'Redo', shortcut: 'Ctrl+Y', icon: <RedoIcon />, run: command(redoCommand) },
+  { labelKey: 'editor.quote', icon: <FormatQuoteIcon />, run: command(wrapInBlockquoteCommand) },
+  { labelKey: 'editor.codeBlock', icon: <DataObjectIcon />, run: command(createCodeBlockCommand) },
+  { labelKey: 'editor.undo', shortcut: 'Ctrl+Z', icon: <UndoIcon />, run: command(undoCommand) },
+  { labelKey: 'editor.redo', shortcut: 'Ctrl+Y', icon: <RedoIcon />, run: command(redoCommand) },
 ];
 
 /** Formatting buttons for a Milkdown editor; they do nothing until it is ready. */
 const MarkdownToolbar: FC<{ editor: Editor | undefined }> = ({ editor }) => {
+  const { t } = useTranslation();
   const run = (action: Action) => {
     if (!editor) return;
     editor.action(action.run);
@@ -87,11 +95,16 @@ const MarkdownToolbar: FC<{ editor: Editor | undefined }> = ({ editor }) => {
   };
 
   return (
-    <Stack role='toolbar' aria-label='Formatting' direction='row' sx={{ flexWrap: 'wrap' }}>
+    <Stack
+      role='toolbar'
+      aria-label={t('editor.formattingToolbar')}
+      direction='row'
+      sx={{ flexWrap: 'wrap' }}
+    >
       {ACTIONS.map((action) => (
         <ToolbarButton
-          key={action.label}
-          label={action.label}
+          key={action.labelKey}
+          label={t(action.labelKey)}
           shortcut={action.shortcut}
           icon={action.icon}
           onClick={() => run(action)}

@@ -10,10 +10,12 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import UserSearchField from './UserSearchField';
 import { useAssignMemo } from '../../hooks/useMemos';
 import { errorMessage, hasStatus } from '../../api/errors';
-import { assignableRoles, roleDescriptions } from '../../utils/permissions';
+import { assignableRoles } from '../../utils/permissions';
 import { userLabel } from '../../utils/format';
 import type { MemoListItem, Role, UserSummary } from '../../api/types';
 
@@ -34,13 +36,14 @@ const AssignMemoDialog: FC<Props> = ({ item, onClose, onAssigned }) => (
 );
 
 /** A message for a failed assignment. */
-const assignErrorMessage = (error: unknown, user: UserSummary) => {
-  if (hasStatus(error, 409)) return `${userLabel(user)} is already assigned to this memo.`;
-  if (hasStatus(error, 404)) return 'This user no longer exists.';
+const assignErrorMessage = (error: unknown, user: UserSummary, t: TFunction) => {
+  if (hasStatus(error, 409)) return t('assign.alreadyAssigned', { user: userLabel(user) });
+  if (hasStatus(error, 404)) return t('assign.userGone');
   return errorMessage(error);
 };
 
 const AssignForm: FC<Props & { item: MemoListItem }> = ({ item, onClose, onAssigned }) => {
+  const { t } = useTranslation();
   const roles = assignableRoles(item.role);
   const [user, setUser] = useState<UserSummary | null>(null);
   const [role, setRole] = useState<Role>('USER');
@@ -52,7 +55,7 @@ const AssignForm: FC<Props & { item: MemoListItem }> = ({ item, onClose, onAssig
     event.preventDefault();
     setFormError(undefined);
     if (!user) {
-      setUserError('Please choose a user');
+      setUserError(t('assign.chooseUser'));
       return;
     }
 
@@ -60,14 +63,14 @@ const AssignForm: FC<Props & { item: MemoListItem }> = ({ item, onClose, onAssig
       { memoUuid: item.memo.uuid, userUuid: user.uuid, role },
       {
         onSuccess: () => onAssigned(user, role),
-        onError: (error) => setFormError(assignErrorMessage(error, user)),
+        onError: (error) => setFormError(assignErrorMessage(error, user, t)),
       },
     );
   };
 
   return (
     <form onSubmit={submit} noValidate>
-      <DialogTitle>Assign “{item.memo.title}”</DialogTitle>
+      <DialogTitle>{t('assign.title', { title: item.memo.title })}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {formError && <Alert severity='error'>{formError}</Alert>}
@@ -82,10 +85,10 @@ const AssignForm: FC<Props & { item: MemoListItem }> = ({ item, onClose, onAssig
           />
           <TextField
             select
-            label='Role'
+            label={t('assign.role')}
             value={role}
             onChange={(event) => setRole(event.target.value as Role)}
-            helperText={roleDescriptions[role]}
+            helperText={t(`assign.roleDescriptions.${role}`)}
           >
             {roles.map((option) => (
               <MenuItem key={option} value={option}>
@@ -96,9 +99,9 @@ const AssignForm: FC<Props & { item: MemoListItem }> = ({ item, onClose, onAssig
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button type='submit' variant='contained' loading={assign.isPending}>
-          Assign
+          {t('common.assign')}
         </Button>
       </DialogActions>
     </form>

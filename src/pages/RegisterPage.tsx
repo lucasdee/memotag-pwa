@@ -1,6 +1,8 @@
 import { useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import CenteredCard from '../components/CenteredCard';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage, fieldErrors, hasStatus } from '../api/errors';
@@ -24,11 +26,11 @@ const EMPTY: RegisterValues = {
  * Maps an error from the API to field messages. The API checks the username before
  * saving, so any other 409 means the email address is already registered.
  */
-const errorsFrom = (error: unknown): FieldErrors => {
+const errorsFrom = (error: unknown, t: TFunction): FieldErrors => {
   if (hasStatus(error, 409)) {
     return error.code === 'USERNAME_TAKEN'
-      ? { username: 'This username is already taken' }
-      : { email: 'An account with this email address already exists' };
+      ? { username: t('register.usernameTaken') }
+      : { email: t('register.emailTaken') };
   }
   return fieldErrors(error);
 };
@@ -39,6 +41,7 @@ const errorsFrom = (error: unknown): FieldErrors => {
  */
 const RegisterPage: FC = () => {
   const { register } = useAuth();
+  const { t } = useTranslation();
   const registrationEnabled = useRegistrationEnabled();
   const registrationRefused = useRegistrationRefused();
   const [values, setValues] = useState<RegisterValues>(EMPTY);
@@ -72,7 +75,7 @@ const RegisterPage: FC = () => {
         registrationRefused();
         return;
       }
-      const invalidFields = errorsFrom(error);
+      const invalidFields = errorsFrom(error, t);
       setErrors(invalidFields);
       if (!hasErrors(invalidFields)) setFormError(errorMessage(error));
     }
@@ -87,26 +90,35 @@ const RegisterPage: FC = () => {
   });
 
   return (
-    <CenteredCard title='Register'>
+    <CenteredCard title={t('register.title')}>
       <Stack component='form' spacing={2} noValidate onSubmit={submit}>
-        {!registrationEnabled && (
-          <Alert severity='info'>
-            Registration is turned off, so no new accounts can be created. If you already have one,
-            you can still log in.
-          </Alert>
-        )}
+        {!registrationEnabled && <Alert severity='info'>{t('register.closed')}</Alert>}
         {registrationEnabled && formError && <Alert severity='error'>{formError}</Alert>}
-        <TextField label='Username' autoComplete='username' autoFocus {...field('username')} />
-        <TextField label='Email' type='email' autoComplete='email' {...field('email')} />
-        <TextField label='Display name (optional)' autoComplete='name' {...field('displayName')} />
         <TextField
-          label='Password'
+          label={t('common.username')}
+          autoComplete='username'
+          autoFocus
+          {...field('username')}
+        />
+        <TextField
+          label={t('common.email')}
+          type='email'
+          autoComplete='email'
+          {...field('email')}
+        />
+        <TextField
+          label={t('register.displayName')}
+          autoComplete='name'
+          {...field('displayName')}
+        />
+        <TextField
+          label={t('common.password')}
           type='password'
           autoComplete='new-password'
           {...field('password')}
         />
         <TextField
-          label='Confirm password'
+          label={t('register.confirmPassword')}
           type='password'
           autoComplete='new-password'
           {...field('confirmPassword')}
@@ -118,12 +130,12 @@ const RegisterPage: FC = () => {
           loading={submitting}
           disabled={!registrationEnabled}
         >
-          Create account
+          {t('register.submit')}
         </Button>
         <Typography variant='body2'>
-          Already registered?{' '}
+          {t('register.alreadyRegistered')}{' '}
           <Link component={RouterLink} to='/login'>
-            Log in
+            {t('common.logIn')}
           </Link>
         </Typography>
       </Stack>

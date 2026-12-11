@@ -1,4 +1,5 @@
 import type { ErrorCode, FieldError } from './types';
+import i18n from '../i18n/i18n';
 
 /**
  * An error response from the API, or a request that never got one (`status` 0). `code` is
@@ -45,13 +46,20 @@ export const fieldErrors = (error: unknown): Record<string, string> => {
   return errors;
 };
 
-/** A message to show for any error thrown while talking to the API. */
+/**
+ * A message to show for any error thrown while talking to the API, in the user's language.
+ * The API's own errors are worded from their code; one without a code, or with a code these
+ * catalogs don't have yet, is shown as the API worded it.
+ */
 export const errorMessage = (error: unknown): string => {
   if (isApiError(error)) {
-    if (error.status === 0) return 'Cannot reach the server. Check your connection and try again.';
-    if (error.status === 429) return 'Too many attempts. Please wait a while and try again.';
-    if (error.status >= 500) return 'Something went wrong on the server. Please try again.';
+    if (error.status === 0) return i18n.t('errors.network');
+    if (error.status === 429) return i18n.t('errors.tooManyAttempts');
+    if (error.status >= 500) return i18n.t('errors.server');
+    if (error.code && i18n.exists(`apiErrors.${error.code}`)) {
+      return i18n.t(`apiErrors.${error.code}`);
+    }
     return error.message;
   }
-  return 'Something went wrong. Please try again.';
+  return i18n.t('errors.unknown');
 };

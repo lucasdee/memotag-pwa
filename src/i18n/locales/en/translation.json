@@ -1,0 +1,276 @@
+{
+  "common": {
+    "appName": "Memotag",
+    "loading": "Loading",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "edit": "Edit",
+    "assign": "Assign",
+    "delete": "Delete",
+    "username": "Username",
+    "password": "Password",
+    "email": "Email",
+    "tags": "Tags",
+    "logIn": "Log in",
+    "register": "Register",
+    "logOut": "Log out"
+  },
+  "nav": {
+    "profile": "Profile",
+    "memos": "Memos",
+    "settings": "Settings",
+    "menu": "Menu"
+  },
+  "app": {
+    "offline": "You’re offline. You can keep working; changes can be saved once you’re back online.",
+    "install": "Install App"
+  },
+  "unsavedChanges": {
+    "title": "Discard unsaved changes?",
+    "text": "Your changes haven’t been saved. If you leave now, they’ll be lost.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard changes",
+    "discardAndLogOut": "Discard and log out"
+  },
+  "errors": {
+    "network": "Cannot reach the server. Check your connection and try again.",
+    "tooManyAttempts": "Too many attempts. Please wait a while and try again.",
+    "server": "Something went wrong on the server. Please try again.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "apiErrors": {
+    "TOKEN_MISSING": "No token provided",
+    "TOKEN_INVALID": "Invalid token",
+    "REFRESH_TOKEN_MISSING": "No refresh token in cookie",
+    "REFRESH_TOKEN_INVALID": "Invalid or expired refresh token",
+    "REFRESH_TOKEN_REUSED": "Refresh token has already been used",
+    "REFRESH_TOKEN_EXPIRED": "Refresh token expired",
+    "INVALID_CREDENTIALS": "Invalid credentials",
+    "REGISTRATION_CLOSED": "Registration is turned off",
+    "INCORRECT_PASSWORD": "Incorrect password",
+    "SETTINGS_ADMIN_ONLY": "Only admins can change the system settings",
+    "TOKENS_ADMIN_ONLY": "Only admins can revoke expired tokens",
+    "MEMO_NO_ACCESS": "Memo not found or you do not have access to it",
+    "MEMO_EDIT_FORBIDDEN": "Only the memo's author, ADMINs and MODs can edit it",
+    "MEMO_DELETE_FORBIDDEN": "Only the memo's author and ADMINs can delete it",
+    "MEMO_ASSIGN_FORBIDDEN": "Only users with sufficient permissions can assign memos to other users",
+    "ROLE_NOT_ASSIGNABLE": "Only the memo's ADMINs can assign the MOD and ADMIN roles",
+    "AUTHOR_NOT_REMOVABLE": "The memo's author can't be removed from it",
+    "ASSIGNMENT_REMOVE_FORBIDDEN": "Only the memo's ADMINs, its MODs (for USERs) and whoever assigned the user, with a role at least as high, can remove this assignment",
+    "ROUTE_NOT_FOUND": "Route not found",
+    "USER_NOT_FOUND": "User not found",
+    "NOT_ASSIGNED": "The user is not assigned to the memo",
+    "RESOURCE_NOT_FOUND": "Resource not found",
+    "USERNAME_TAKEN": "Username is already taken",
+    "MEMO_CHANGED": "This memo was changed since you started editing it",
+    "ALREADY_ASSIGNED": "The user is already assigned to the memo",
+    "DUPLICATE_VALUE": "A resource with the same unique value already exists",
+    "VALUE_TOO_LONG": "A provided value is too long",
+    "REFERENCE_MISSING": "A referenced resource does not exist",
+    "BAD_REQUEST": "The request could not be processed",
+    "VALIDATION_FAILED": "Validation failed",
+    "TOO_MANY_REQUESTS": "Too many requests, please try again later",
+    "INTERNAL_ERROR": "Internal server error"
+  },
+  "home": {
+    "tagline": "Write memos in markdown, tag them, and share them with others.",
+    "accountDeleted": "Your account and your memos have been deleted.",
+    "registrationOff": "Registration is turned off."
+  },
+  "login": {
+    "title": "Log in",
+    "invalidCredentials": "Invalid username or password.",
+    "sessionExpired": "Your session has expired. Please log in again.",
+    "noAccount": "No account yet?",
+    "registrationOff": "(registration is turned off)"
+  },
+  "register": {
+    "title": "Register",
+    "closed": "Registration is turned off, so no new accounts can be created. If you already have one, you can still log in.",
+    "displayName": "Display name (optional)",
+    "confirmPassword": "Confirm password",
+    "submit": "Create account",
+    "alreadyRegistered": "Already registered?",
+    "usernameTaken": "This username is already taken",
+    "emailTaken": "An account with this email address already exists"
+  },
+  "validation": {
+    "enterUsername": "Please enter your username",
+    "enterPassword": "Please enter your password",
+    "usernameTooShort": "Please provide a username that is at least 3 characters long",
+    "usernameTooLong": "Please provide a username that is at most 64 characters long",
+    "passwordTooShort": "Please provide a password that is at least 6 characters long",
+    "passwordTooLong": "Please provide a password that is at most 72 characters long",
+    "passwordTooManyBytes": "Please provide a shorter password. It can be at most 72 bytes, and characters such as accented letters or emoji take more than one byte",
+    "emailInvalid": "Please provide a valid email address",
+    "emailTooLong": "Please provide an email address that is at most 128 characters long",
+    "displayNameTooLong": "Please provide a display name that is at most 64 characters long",
+    "passwordsDiffer": "The passwords do not match",
+    "tagInvalid": "Tags may only contain letters, digits, \"-\" and \"_\", start with a letter or digit, and be at most 32 characters long",
+    "tooManyTags_one": "Please provide at most {{count}} tag",
+    "tooManyTags_other": "Please provide at most {{count}} tags",
+    "titleTooShort": "Please provide a title that is at least 3 characters long",
+    "titleTooLong_one": "Please provide a title that is at most {{count}} character long",
+    "titleTooLong_other": "Please provide a title that is at most {{count}} characters long",
+    "contentTooShort": "Please provide content that is at least 3 characters long",
+    "contentTooLong_one": "Please provide content that is at most {{count}} character long",
+    "contentTooLong_other": "Please provide content that is at most {{count}} characters long",
+    "copySuffix": " (copy)"
+  },
+  "profile": {
+    "role": "Role",
+    "memberSince": "Member since",
+    "userId": "User ID",
+    "myMemos": "My memos",
+    "deleteAccount": "Delete account"
+  },
+  "deleteAccount": {
+    "title": "Delete your account?",
+    "intro": "This deletes, for good:",
+    "ownMemos": "the memos you wrote, for everyone they are shared with,",
+    "shares": "the shares you made of other users’ memos,",
+    "access": "your access to the memos others shared with you.",
+    "irreversible": "This can’t be undone.",
+    "passwordHelp": "Enter your password to confirm."
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "local": "Local",
+      "system": "System"
+    }
+  },
+  "localSettings": {
+    "intro": "These settings apply to this device only.",
+    "theme": "Theme",
+    "themes": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "extraDark": "Extra dark"
+    },
+    "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too."
+  },
+  "systemSettings": {
+    "loading": "Loading system settings",
+    "loadFailed": "Could not load the system settings. {{error}}",
+    "intro": "These settings apply to everyone who uses Memotag.",
+    "adminsOnly": "Only administrators can change them.",
+    "saveFailed": "Could not save the change. {{error}}",
+    "allowRegistration": "Allow new users to register",
+    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in."
+  },
+  "memos": {
+    "title": "My memos",
+    "new": "New memo",
+    "loading": "Loading memos",
+    "loadFailed": "Could not load your memos. {{error}}",
+    "emptyTitle": "No memos yet",
+    "emptyText": "Memos you create, and memos others assign to you, show up here.",
+    "createFirst": "Create your first memo"
+  },
+  "memo": {
+    "yourRole": "Your role: {{role}}",
+    "youAreAuthor": "You’re the author",
+    "by": "By {{author}}",
+    "readMore": "Read more",
+    "readMoreLabel": "Read more: {{title}}",
+    "backToMemos": "Back to memos",
+    "backToMemo": "Back to memo",
+    "loading": "Loading memo",
+    "notFound": "This memo doesn’t exist, or you don’t have access to it.",
+    "loadFailed": "Could not load the memo. {{error}}",
+    "gone": "This memo no longer exists, or you no longer have access to it. What you see is how it was.",
+    "refreshFailed": "Could not refresh the memo, so this may not be its latest version. {{error}}"
+  },
+  "memoForm": {
+    "create": "Create memo",
+    "editTitle": "Edit memo",
+    "saveChanges": "Save changes",
+    "title": "Title",
+    "content": "Content",
+    "tagsHelp_one": "Press Enter to add a tag. Up to {{count}} tag.",
+    "tagsHelp_other": "Press Enter to add a tag. Up to {{count}} tags.",
+    "restored": "Restored changes you hadn’t saved ({{date}}).",
+    "restoredChangedSince": "The memo has been changed since; saving replaces those changes.",
+    "discardThem": "Discard them",
+    "conflict": "This memo was changed elsewhere since you started editing it. Your changes are still here: save them to replace the other changes, load the other version to drop yours, or keep both by saving yours as a new memo.",
+    "loadTheirs": "Load their version",
+    "saveMine": "Save mine anyway",
+    "saveAsNew": "Save as a new memo",
+    "locked": "Your changes can’t be saved to this memo any more: it was deleted, or you may no longer edit it. They are still here, so you can save them as a new memo."
+  },
+  "notices": {
+    "created": "Created “{{title}}”",
+    "saved": "Saved “{{title}}”",
+    "savedAsNew": "Saved your changes as a new memo, “{{title}}”",
+    "deleted": "Deleted “{{title}}”",
+    "left": "You left “{{title}}”",
+    "assigned": "Assigned to {{user}} as {{role}}",
+    "removed": "Removed {{user}}"
+  },
+  "assignees": {
+    "title": "Shared with",
+    "loading": "Loading assignees",
+    "loadFailed": "Could not load who the memo is shared with. {{error}}",
+    "list": "Assignees",
+    "leave": "Leave",
+    "remove": "Remove",
+    "removeLabel": "Remove {{user}}",
+    "author": "Author",
+    "you": "You",
+    "assignedBy": "Assigned by {{user}} on {{date}}",
+    "assignedByYou": "Assigned by you on {{date}}"
+  },
+  "assign": {
+    "title": "Assign “{{title}}”",
+    "alreadyAssigned": "{{user}} is already assigned to this memo.",
+    "userGone": "This user no longer exists.",
+    "chooseUser": "Please choose a user",
+    "role": "Role",
+    "roleDescriptions": {
+      "USER": "Can read the memo",
+      "MOD": "Can also edit the memo and assign users",
+      "ADMIN": "Can also delete the memo and assign MODs and ADMINs"
+    }
+  },
+  "userSearch": {
+    "label": "User",
+    "help": "Search by username or display name",
+    "searching": "Searching…",
+    "noUsers": "No users found",
+    "typeToSearch": "Type a username or display name"
+  },
+  "removeAssignment": {
+    "notAssigned": "This user is no longer assigned to the memo.",
+    "leaveTitle": "Leave “{{title}}”?",
+    "removeTitle": "Remove {{user}}?",
+    "leaveText": "The memo will no longer show up in your list, and you’ll lose access to it until someone assigns you again.",
+    "removeText": "{{user}} will lose access to “{{title}}”."
+  },
+  "deleteMemo": {
+    "title": "Delete “{{title}}”?",
+    "text": "The memo is deleted for everyone it is shared with. This can’t be undone."
+  },
+  "editor": {
+    "loading": "Loading {{label}}",
+    "mode": "Editor mode",
+    "modes": {
+      "formatted": "Formatted",
+      "markdown": "Markdown"
+    },
+    "formattingToolbar": "Formatting",
+    "editingToolbar": "Editing",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "inlineCode": "Inline code",
+    "heading": "Heading",
+    "bulletedList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "quote": "Quote",
+    "codeBlock": "Code block",
+    "undo": "Undo",
+    "redo": "Redo"
+  }
+}

@@ -1,5 +1,6 @@
 import { useState, type FC } from 'react';
 import { Autocomplete, TextField } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { MAX_TAGS, normalizeTags, validateTags } from '../../utils/validation';
 
 type Props = {
@@ -9,6 +10,7 @@ type Props = {
   suggestions?: string[];
   /** An error from outside, e.g. the API; shown instead of the hint. */
   error?: string;
+  /** "Tags" by default. */
   label?: string;
   disabled?: boolean;
   autoFocus?: boolean;
@@ -24,10 +26,11 @@ const TagInput: FC<Props> = ({
   onChange,
   suggestions = [],
   error,
-  label = 'Tags',
+  label,
   disabled,
   autoFocus,
 }) => {
+  const { t } = useTranslation();
   const [inputError, setInputError] = useState<string | undefined>();
 
   const handleChange = (next: string[]) => {
@@ -52,10 +55,10 @@ const TagInput: FC<Props> = ({
       renderInput={(params) => (
         <TextField
           {...params}
-          label={label}
+          label={label ?? t('common.tags')}
           autoFocus={autoFocus}
           error={!!message}
-          helperText={message ?? `Press Enter to add a tag. Up to ${MAX_TAGS} tags.`}
+          helperText={message ?? t('memoForm.tagsHelp', { count: MAX_TAGS })}
         />
       )}
     />

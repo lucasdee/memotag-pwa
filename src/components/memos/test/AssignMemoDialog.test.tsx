@@ -129,7 +129,7 @@ describe('AssignMemoDialog', () => {
       403,
       'ROLE_NOT_ASSIGNABLE',
       "Only the memo's ADMINs can assign the MOD role",
-      "Only the memo's ADMINs can assign the MOD role",
+      "Only the memo's ADMINs can assign the MOD and ADMIN roles",
     ],
   ] as const)('explains a %i %s', async (status, code, apiMessage, message) => {
     server.use(http.post(api('/memos/assign'), () => errorResponse(status, code, apiMessage)));

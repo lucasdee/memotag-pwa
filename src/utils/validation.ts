@@ -1,6 +1,9 @@
 // Client-side checks that mirror the API's validation rules, so most mistakes are
 // caught before a request. The API still validates everything; its 422 messages
-// are shown the same way (see fieldErrors in api/errors.ts).
+// are shown the same way (see fieldErrors in api/errors.ts). In English, the messages
+// are the API's word for word (the catalogs' `validation` texts).
+
+import i18n from '../i18n/i18n';
 
 /** Field name to message, for the invalid fields only. */
 export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
@@ -19,16 +22,14 @@ const byteLength = (value: string) => new TextEncoder().encode(value).length;
  */
 export const validateUsername = (username: string): string | undefined => {
   const { length } = username.normalize('NFC');
-  if (length < 3) return 'Please provide a username that is at least 3 characters long';
-  if (length > 64) return 'Please provide a username that is at most 64 characters long';
+  if (length < 3) return i18n.t('validation.usernameTooShort');
+  if (length > 64) return i18n.t('validation.usernameTooLong');
 };
 
 export const validatePassword = (password: string): string | undefined => {
-  if (password.length < 6) return 'Please provide a password that is at least 6 characters long';
-  if (password.length > 72) return 'Please provide a password that is at most 72 characters long';
-  if (byteLength(password) > MAX_PASSWORD_BYTES) {
-    return 'Please provide a shorter password. It can be at most 72 bytes, and characters such as accented letters or emoji take more than one byte';
-  }
+  if (password.length < 6) return i18n.t('validation.passwordTooShort');
+  if (password.length > 72) return i18n.t('validation.passwordTooLong');
+  if (byteLength(password) > MAX_PASSWORD_BYTES) return i18n.t('validation.passwordTooManyBytes');
 };
 
 /**
@@ -36,16 +37,12 @@ export const validatePassword = (password: string): string | undefined => {
  * form, which can be longer than what was typed: 'İ' lowercases to 'i' plus a combining dot.
  */
 export const validateEmail = (email: string): string | undefined => {
-  if (!EMAIL_PATTERN.test(email)) return 'Please provide a valid email address';
-  if (email.normalize('NFC').toLowerCase().length > 128) {
-    return 'Please provide an email address that is at most 128 characters long';
-  }
+  if (!EMAIL_PATTERN.test(email)) return i18n.t('validation.emailInvalid');
+  if (email.normalize('NFC').toLowerCase().length > 128) return i18n.t('validation.emailTooLong');
 };
 
 export const validateDisplayName = (displayName: string): string | undefined => {
-  if (displayName.length > 64) {
-    return 'Please provide a display name that is at most 64 characters long';
-  }
+  if (displayName.length > 64) return i18n.t('validation.displayNameTooLong');
 };
 
 /** Drops the fields without an error. */
@@ -59,8 +56,8 @@ export type LoginValues = { username: string; password: string };
 /** Login only needs both fields filled in; the API decides whether they are right. */
 export const validateLogin = ({ username, password }: LoginValues) =>
   compact<keyof LoginValues>({
-    username: username ? undefined : 'Please enter your username',
-    password: password ? undefined : 'Please enter your password',
+    username: username ? undefined : i18n.t('validation.enterUsername'),
+    password: password ? undefined : i18n.t('validation.enterPassword'),
   });
 
 export type RegisterValues = {
@@ -78,7 +75,7 @@ export const validateRegister = (values: RegisterValues) =>
     displayName: validateDisplayName(values.displayName),
     password: validatePassword(values.password),
     confirmPassword:
-      values.confirmPassword === values.password ? undefined : 'The passwords do not match',
+      values.confirmPassword === values.password ? undefined : i18n.t('validation.passwordsDiffer'),
   });
 
 export const MAX_TAGS = 10;
@@ -92,13 +89,11 @@ export const normalizeTags = (tags: string[]): string[] => [
 ];
 
 export const validateTag = (tag: string): string | undefined => {
-  if (!TAG_PATTERN.test(tag)) {
-    return 'Tags may only contain letters, digits, "-" and "_", start with a letter or digit, and be at most 32 characters long';
-  }
+  if (!TAG_PATTERN.test(tag)) return i18n.t('validation.tagInvalid');
 };
 
 export const validateTags = (tags: string[]): string | undefined => {
-  if (tags.length > MAX_TAGS) return `Please provide at most ${MAX_TAGS} tags`;
+  if (tags.length > MAX_TAGS) return i18n.t('validation.tooManyTags', { count: MAX_TAGS });
   return tags.map(validateTag).find(Boolean);
 };
 
@@ -106,9 +101,9 @@ export const validateTags = (tags: string[]): string | undefined => {
 export const MAX_TITLE_LENGTH = 128;
 
 export const validateTitle = (title: string): string | undefined => {
-  if (title.trim().length < 3) return 'Please provide a title that is at least 3 characters long';
+  if (title.trim().length < 3) return i18n.t('validation.titleTooShort');
   if (title.length > MAX_TITLE_LENGTH) {
-    return `Please provide a title that is at most ${MAX_TITLE_LENGTH} characters long`;
+    return i18n.t('validation.titleTooLong', { count: MAX_TITLE_LENGTH });
   }
 };
 
@@ -119,30 +114,27 @@ export const validateTitle = (title: string): string | undefined => {
 export const MAX_CONTENT_LENGTH = 21845;
 
 export const validateContent = (content: string): string | undefined => {
-  if (content.trim().length < 3) {
-    return 'Please provide content that is at least 3 characters long';
-  }
+  if (content.trim().length < 3) return i18n.t('validation.contentTooShort');
   if (content.length > MAX_CONTENT_LENGTH) {
-    return `Please provide content that is at most ${MAX_CONTENT_LENGTH} characters long`;
+    return i18n.t('validation.contentTooLong', { count: MAX_CONTENT_LENGTH });
   }
 };
 
-const COPY_SUFFIX = ' (copy)';
-
 /**
- * The title for a memo saved from another one's changes: `title (copy)`, still within the
- * API's limit. A title too long for the suffix is shortened first, without splitting a
- * character made of two code units (such as an emoji) in half.
+ * The title for a memo saved from another one's changes: `title (copy)`, in the user's
+ * language and still within the API's limit. A title too long for the suffix is shortened
+ * first, without splitting a character made of two code units (such as an emoji) in half.
  */
 export const copyTitle = (title: string): string => {
-  const room = MAX_TITLE_LENGTH - COPY_SUFFIX.length;
+  const suffix = i18n.t('validation.copySuffix');
+  const room = MAX_TITLE_LENGTH - suffix.length;
   let kept = title.trim();
   if (kept.length > room) {
     const lastCode = kept.charCodeAt(room - 1);
     const splitsPair = lastCode >= 0xd800 && lastCode <= 0xdbff;
     kept = kept.slice(0, splitsPair ? room - 1 : room).trimEnd();
   }
-  return kept + COPY_SUFFIX;
+  return kept + suffix;
 };
 
 export type MemoValues = { title: string; content: string; tags: string[] };

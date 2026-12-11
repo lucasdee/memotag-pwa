@@ -5,6 +5,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
+import { useTranslation } from 'react-i18next';
 import AssignMemoDialog from '../components/memos/AssignMemoDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import MemoAssignees from '../components/memos/MemoAssignees';
@@ -25,11 +26,12 @@ import type { MemoListItem } from '../api/types';
  */
 const MemoPage: FC = () => {
   const { memoUuid = '' } = useParams();
+  const { t } = useTranslation();
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
       <Button component={RouterLink} to='/memos' startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
-        Back to memos
+        {t('memo.backToMemos')}
       </Button>
       <MemoLoader memoUuid={memoUuid}>{(item) => <MemoView item={item} />}</MemoLoader>
     </Container>
@@ -39,6 +41,7 @@ const MemoPage: FC = () => {
 const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
   const { memo, role } = item;
   const { user } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { showNotice, snackbar } = useNotice();
   const [assigning, setAssigning] = useState(false);
@@ -72,7 +75,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
                   to={memoEditPath(memo.uuid)}
                   startIcon={<EditOutlinedIcon />}
                 >
-                  Edit
+                  {t('common.edit')}
                 </Button>
               )}
               {assignable && (
@@ -80,7 +83,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
                   startIcon={<PersonAddAlt1OutlinedIcon />}
                   onClick={() => setAssigning(true)}
                 >
-                  Assign
+                  {t('common.assign')}
                 </Button>
               )}
               {deletable && (
@@ -89,7 +92,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
                   startIcon={<DeleteOutlinedIcon />}
                   onClick={() => setConfirmingDelete(true)}
                 >
-                  Delete
+                  {t('common.delete')}
                 </Button>
               )}
             </Stack>
@@ -100,7 +103,10 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
         <MemoTags tags={memo.tags} />
       </Box>
       <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
-        <MemoAssignees item={item} onLeft={(left) => backToList(`You left “${left.title}”`)} />
+        <MemoAssignees
+          item={item}
+          onLeft={(left) => backToList(t('notices.left', { title: left.title }))}
+        />
       </Paper>
 
       <AssignMemoDialog
@@ -108,13 +114,13 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
         onClose={() => setAssigning(false)}
         onAssigned={(assignee, assignedRole) => {
           setAssigning(false);
-          showNotice(`Assigned to ${userLabel(assignee)} as ${assignedRole}`);
+          showNotice(t('notices.assigned', { user: userLabel(assignee), role: assignedRole }));
         }}
       />
       <DeleteMemoDialog
         memo={confirmingDelete ? memo : null}
         onClose={() => setConfirmingDelete(false)}
-        onDeleted={(deleted) => backToList(`Deleted “${deleted.title}”`)}
+        onDeleted={(deleted) => backToList(t('notices.deleted', { title: deleted.title }))}
       />
       {snackbar}
     </>

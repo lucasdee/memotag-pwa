@@ -11,6 +11,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
@@ -36,6 +37,7 @@ type Props = {
  */
 const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
   const { memo, role } = item;
+  const { t } = useTranslation();
   const titleId = `memo-title-${memo.uuid}`;
   const viewPath = memoPath(memo.uuid);
   const [clamped, setClamped] = useState(false);
@@ -53,7 +55,7 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
               {memo.title}
             </Link>
           </Typography>
-          <Chip label={`Your role: ${role}`} size='small' sx={{ flexShrink: 0 }} />
+          <Chip label={t('memo.yourRole', { role })} size='small' sx={{ flexShrink: 0 }} />
         </Stack>
         <Stack direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Typography variant='body2' color='text.secondary'>
@@ -69,10 +71,10 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
             component={RouterLink}
             to={viewPath}
             variant='body2'
-            aria-label={`Read more: ${memo.title}`}
+            aria-label={t('memo.readMoreLabel', { title: memo.title })}
             sx={{ display: 'inline-block', mt: 1 }}
           >
-            Read more
+            {t('memo.readMore')}
           </Link>
         )}
         <MemoTags tags={memo.tags} />
@@ -86,7 +88,7 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
               to={memoEditPath(memo.uuid)}
               startIcon={<EditOutlinedIcon />}
             >
-              Edit
+              {t('common.edit')}
             </Button>
           )}
           {showAssign && (
@@ -95,7 +97,7 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
               startIcon={<PersonAddAlt1OutlinedIcon />}
               onClick={() => onAssign(item)}
             >
-              Assign
+              {t('common.assign')}
             </Button>
           )}
           {deletable && (
@@ -105,7 +107,7 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
               startIcon={<DeleteOutlinedIcon />}
               onClick={() => onDelete(item)}
             >
-              Delete
+              {t('common.delete')}
             </Button>
           )}
         </CardActions>

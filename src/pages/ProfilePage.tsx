@@ -1,6 +1,7 @@
 import { useState, type FC, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Avatar, Button, Chip, Container, Paper, Stack, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import { formatDate } from '../utils/format';
 import DeleteAccountDialog from '../components/DeleteAccountDialog';
@@ -8,6 +9,7 @@ import DeleteAccountDialog from '../components/DeleteAccountDialog';
 /** The signed-in user's account. Only rendered inside RequireAuth, so `user` is set. */
 const ProfilePage: FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [deleting, setDeleting] = useState(false);
   if (!user) return null;
 
@@ -26,12 +28,12 @@ const ProfilePage: FC = () => {
           </div>
         </Stack>
         <Stack component='dl' spacing={1.5} sx={{ m: 0 }}>
-          <ProfileField label='Email'>{user.email}</ProfileField>
-          <ProfileField label='Role'>
+          <ProfileField label={t('common.email')}>{user.email}</ProfileField>
+          <ProfileField label={t('profile.role')}>
             <Chip label={user.role} size='small' />
           </ProfileField>
-          <ProfileField label='Member since'>{formatDate(user.createdAt)}</ProfileField>
-          <ProfileField label='User ID'>
+          <ProfileField label={t('profile.memberSince')}>{formatDate(user.createdAt)}</ProfileField>
+          <ProfileField label={t('profile.userId')}>
             <Typography component='span' sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
               {user.uuid}
             </Typography>
@@ -42,10 +44,10 @@ const ProfilePage: FC = () => {
           sx={{ mt: 3, justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}
         >
           <Button component={RouterLink} to='/memos' variant='contained'>
-            My memos
+            {t('profile.myMemos')}
           </Button>
           <Button color='error' variant='outlined' onClick={() => setDeleting(true)}>
-            Delete account
+            {t('profile.deleteAccount')}
           </Button>
         </Stack>
       </Paper>

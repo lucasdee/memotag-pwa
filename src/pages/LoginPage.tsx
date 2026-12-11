@@ -1,6 +1,7 @@
 import { useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import CenteredCard from '../components/CenteredCard';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage, fieldErrors, hasStatus } from '../api/errors';
@@ -10,6 +11,7 @@ import { useRegistrationEnabled } from '../hooks/useSystemSettings';
 /** On success, PublicOnly takes the user where they were going, or to their profile. */
 const LoginPage: FC = () => {
   const { login, signedOutBy } = useAuth();
+  const { t } = useTranslation();
   const registrationEnabled = useRegistrationEnabled();
   const [values, setValues] = useState<LoginValues>({ username: '', password: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -31,20 +33,20 @@ const LoginPage: FC = () => {
       await login(values);
     } catch (error) {
       setErrors(fieldErrors(error));
-      setFormError(hasStatus(error, 401) ? 'Invalid username or password.' : errorMessage(error));
+      setFormError(hasStatus(error, 401) ? t('login.invalidCredentials') : errorMessage(error));
       setSubmitting(false);
     }
   };
 
   return (
-    <CenteredCard title='Log in'>
+    <CenteredCard title={t('login.title')}>
       <Stack component='form' spacing={2} noValidate onSubmit={submit}>
         {formError && <Alert severity='error'>{formError}</Alert>}
         {!formError && signedOutBy === 'expired' && (
-          <Alert severity='info'>Your session has expired. Please log in again.</Alert>
+          <Alert severity='info'>{t('login.sessionExpired')}</Alert>
         )}
         <TextField
-          label='Username'
+          label={t('common.username')}
           autoComplete='username'
           autoFocus
           value={values.username}
@@ -53,7 +55,7 @@ const LoginPage: FC = () => {
           helperText={errors.username}
         />
         <TextField
-          label='Password'
+          label={t('common.password')}
           type='password'
           autoComplete='current-password'
           value={values.password}
@@ -62,13 +64,13 @@ const LoginPage: FC = () => {
           helperText={errors.password}
         />
         <Button type='submit' variant='contained' size='large' loading={submitting}>
-          Log in
+          {t('common.logIn')}
         </Button>
         <Typography variant='body2'>
-          No account yet?{' '}
+          {t('login.noAccount')}{' '}
           {registrationEnabled ? (
             <Link component={RouterLink} to='/register'>
-              Register
+              {t('common.register')}
             </Link>
           ) : (
             // A disabled link: greyed out, with no address to follow.
@@ -79,9 +81,9 @@ const LoginPage: FC = () => {
                 aria-disabled='true'
                 sx={{ color: 'text.disabled' }}
               >
-                Register
+                {t('common.register')}
               </Box>{' '}
-              (registration is turned off)
+              {t('login.registrationOff')}
             </>
           )}
         </Typography>

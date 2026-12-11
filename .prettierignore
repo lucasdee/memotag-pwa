@@ -4,5 +4,6 @@ build
 public
 README.md
 src/api/generated
+src/i18n/generated
 playwright-report
 test-results

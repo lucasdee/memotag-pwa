@@ -1,5 +1,6 @@
 import { lazy, Suspense, type FC } from 'react';
 import { Skeleton } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 
 // Milkdown loads in its own chunk, the first time a memo is edited.
 const MarkdownField = lazy(() => import('./MarkdownField'));
@@ -20,12 +21,21 @@ export type MarkdownEditorProps = {
  * formatting toolbar, or as markdown source with line numbers; the user switches between
  * them, and the last choice is remembered on this device.
  */
-const MarkdownEditor: FC<MarkdownEditorProps> = (props) => (
-  <Suspense
-    fallback={<Skeleton variant='rounded' height={210} aria-label={`Loading ${props.label}`} />}
-  >
-    <MarkdownField {...props} />
-  </Suspense>
-);
+const MarkdownEditor: FC<MarkdownEditorProps> = (props) => {
+  const { t } = useTranslation();
+  return (
+    <Suspense
+      fallback={
+        <Skeleton
+          variant='rounded'
+          height={210}
+          aria-label={t('editor.loading', { label: props.label })}
+        />
+      }
+    >
+      <MarkdownField {...props} />
+    </Suspense>
+  );
+};
 
 export default MarkdownEditor;

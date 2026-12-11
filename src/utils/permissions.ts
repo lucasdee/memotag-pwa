@@ -52,10 +52,3 @@ export const canRemoveAssignment = ({ assignment, memo, userUuid, role }: Remove
   if (role === 'ADMIN') return true;
   return role === 'MOD' && assignment.role === 'USER';
 };
-
-/** What each role on a memo allows, for the assign dialog. */
-export const roleDescriptions: Record<Role, string> = {
-  USER: 'Can read the memo',
-  MOD: 'Can also edit the memo and assign users',
-  ADMIN: 'Can also delete the memo and assign MODs and ADMINs',
-};
