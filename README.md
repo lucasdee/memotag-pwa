@@ -60,11 +60,7 @@ npm run i18n:types
 - Edits of a memo someone changed meanwhile: an edit is saved with the memo's version it was made to, and the API refuses it (409) if the memo has another version by now. The form then keeps the changes and offers "Save mine anyway" (saving them over the newest version), "Load their version" (dropping them) or "Save as a new memo" (keeping both; the new memo is titled "… (copy)", shortened if needed to stay within 128 characters). It says the same before saving when a refetch shows a newer version, or when a restored draft was made to an older one
 - A memo that fails to refresh stays on screen with a warning (and Retry), so an open edit isn't lost
 - Changes that can't be saved to their memo any more (it was deleted or unshared, or the user's role no longer allows editing it) stay in the form with saving disabled, and can be saved as a new memo instead. The same goes for a kept draft of such a memo; only someone without changes is sent to the memo's page
-- React + TypeScript powered by Vite
-- Material UI (MUI) for UI components
 - Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B) and, on phones, runs from one edge of the screen to the other, and memo cards show a preview of the first lines, faded out with a "Read more" link when there is more. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net), which keep a contrast of at least 4.5:1 for text and 3:1 for the dimmed markup and line numbers in every theme; the last mode chosen is remembered on the device, and can also be set on the Settings page's Local tab. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
-- Progressive Web App support via `vite-plugin-pwa`
-- Service worker registration and runtime caching
 - An Install App button at the bottom right, in the theme's colours, once the browser offers to install the app (Chromium-based browsers; elsewhere the browser's menu installs it), and an offline notice shown over the current page, which keeps the page and any unsaved changes
 
 ## Connecting to the API
@@ -124,6 +120,7 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 
 - `package.json` — scripts and dependencies
 - `vite.config.ts` — plugin and PWA configuration
+- `tsconfig.json` — TypeScript project references, which `tsc -b` checks: `tsconfig.app.json` (`src/`), `tsconfig.node.json` (`vite.config.ts`, `i18next.config.ts`) and `tsconfig.e2e.json` (`e2e/`, `playwright.config.ts`)
 - `index.html` — app entry, with a script that applies the stored theme before the app loads
 - `src/main.tsx` — app bootstrap (texts, theme, React Query, a data router so pages can block navigation, auth) and SW registration
 - `src/i18n/` — the app's texts and languages: the i18next instance (`i18n.ts`), one catalog per language (`locales/<language>/translation.json`), the language preference (`languagePreference.ts`, `useLanguagePreference.ts`), and the key types generated from the English catalog (`generated/`); `i18next.config.ts` configures `i18next-cli`, which `npm run i18n:check` runs
@@ -183,16 +180,7 @@ npm run test:e2e:cleanup     # deletes test users a stopped run left behind (see
 - Making an admin: no endpoint changes a user's global role, so `e2e/support/db.ts` sets it in the database directly, only ever for `e2e_` users. It connects with the `DATABASE_*` variables that CI and `npm run test:e2e:local` set, and otherwise reads them from the API's `.env`.
 - Fixtures (`e2e/fixtures.ts`): `newUser` (a unique user, for tests that register through the UI), `createUser` (registered through the API), `pageFor(user)` (a page in its own browser context, signed in through the API), and `errors`.
 - CI: the `e2e` job in `.github/workflows/ci.yml` runs the suite on every push to `main` and every pull request, once the `check` job (lint, build, unit tests) has passed. It checks out memotag-api's `main` next to this repo, builds it, migrates a throwaway MariaDB, and uploads the HTML report and traces when a test fails.
-- Environment variables: `API_DIR` (default `../memotag-api`), `E2E_API_CMD` (default `npm run dev`), `E2E_API_URL` (default `http://localhost:3000`), `E2E_WORKERS` (default 2 locally).
-
-## Development notes
-
-- ESLint and Prettier are configured; use `npm run lint` and `npm run format` to keep code consistent.
-- TypeScript project references are configured (`tsconfig.app.json`, `tsconfig.node.json`, `tsconfig.e2e.json`).
-
-## Contributing
-
-Contributions are welcome. Please open an issue to discuss changes, then submit a pull request. Include reasonable tests and update docs where applicable.
+- Environment variables: `API_DIR` (default `../memotag-api`), `E2E_API_CMD` (default `npm run dev`), `E2E_API_URL` (default `http://localhost:3000`), `E2E_WORKERS` (default 2 with `npm run test:e2e`, against the database in the API's `.env`; with `npm run test:e2e:local` and in CI, Playwright's own default, half the CPU cores).
 
 ## License
 

@@ -42,11 +42,12 @@ jobs:
       - name: Check translations
         run: npm run i18n:check
 
-      # Covers the files ESLint does not read: JSON, Markdown, CSS, YAML.
+      # Every file Prettier formats: TypeScript, JSON, Markdown, CSS and YAML.
       - name: Check formatting
         run: npm run format:check
 
-      # tsc -b type checks the app, vite.config.ts and the e2e tests, then Vite builds the app.
+      # tsc -b type checks the app, vite.config.ts, i18next.config.ts and the e2e tests, then Vite
+      # builds the app.
       # VITE_API_URL is not needed: src/config.ts falls back to localhost.
       - name: Build
         run: npm run build
