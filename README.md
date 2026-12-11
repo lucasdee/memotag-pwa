@@ -65,7 +65,7 @@ npm run i18n:types
 - Memo content in markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev): the editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B) and, on phones, runs from one edge of the screen to the other, and memo cards show a preview of the first lines, faded out with a "Read more" link when there is more. The editor can switch to the markdown source, shown with line numbers and syntax colours in [CodeMirror](https://codemirror.net), which keep a contrast of at least 4.5:1 for text and 3:1 for the dimmed markup and line numbers in every theme; the last mode chosen is remembered on the device, and can also be set on the Settings page's Local tab. Milkdown loads in its own chunk the first time a memo is shown, and CodeMirror in another the first time the markdown source is opened
 - Progressive Web App support via `vite-plugin-pwa`
 - Service worker registration and runtime caching
-- Custom install prompt UI, and an offline notice shown over the current page, which keeps the page and any unsaved changes
+- An Install App button at the bottom right, in the theme's colours, once the browser offers to install the app (Chromium-based browsers; elsewhere the browser's menu installs it), and an offline notice shown over the current page, which keeps the page and any unsaved changes
 
 ## Connecting to the API
 
@@ -87,7 +87,7 @@ API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 ## PWA details
 
 - Service worker registration: `src/main.tsx` (uses `virtual:pwa-register`).
-- Install prompt: `src/components/InstallPrompt.tsx` implements a custom UI using the `beforeinstallprompt` event.
+- Install prompt: `src/components/InstallPrompt.tsx` keeps the browser's own banner away on `beforeinstallprompt` and shows an MUI button instead, which opens the browser's install prompt once.
 - Offline notice: `src/hooks/useOnlineStatus.ts` follows the browser's `online`/`offline` events, and `App.tsx` shows `src/components/Offline.tsx` over the page while offline. The page stays mounted, so unsaved changes (such as an open memo edit) survive the connection dropping; saving while offline shows a "Cannot reach the server" error and keeps the form.
 - Icons & manifest: `public/logo192.png`, `public/logo512.png`, and the PWA manifest are configured in `vite.config.ts` (via `VitePWA`). `public/favicon.ico` (16, 32 and 48 px) and `public/apple-touch-icon.png` (180 px, on white) are made from `public/logo512.png` and linked from `index.html`.
 

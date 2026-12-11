@@ -1,26 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import InstallPrompt from '../InstallPrompt';
 
-/** A `beforeinstallprompt` event whose prompt resolves with `outcome`. */
-const installEvent = (outcome: 'accepted' | 'dismissed') => {
+/** Fires the browser's `beforeinstallprompt`, with a `prompt` to check it is shown. */
+const offerInstall = () => {
   const event = new Event('beforeinstallprompt', { cancelable: true });
   const prompt = vi.fn(() => Promise.resolve());
-  Object.assign(event, { prompt, userChoice: Promise.resolve({ outcome }) });
+  Object.assign(event, { prompt });
+  act(() => {
+    window.dispatchEvent(event);
+  });
   return { event, prompt };
 };
-
-const offerInstall = (outcome: 'accepted' | 'dismissed' = 'accepted') => {
-  const install = installEvent(outcome);
-  act(() => {
-    window.dispatchEvent(install.event);
-  });
-  return install;
-};
-
-beforeEach(() => {
-  vi.spyOn(console, 'log').mockImplementation(() => {});
-});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -39,24 +30,18 @@ describe('InstallPrompt', () => {
     const { event } = offerInstall();
 
     expect(event.defaultPrevented).toBe(true);
-    expect(screen.getByRole('button', { name: /install app/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Install App' })).toHaveClass('MuiFab-primary');
   });
 
-  it.each(['accepted', 'dismissed'] as const)(
-    'prompts once and hides the button when the user has %s',
-    async (outcome) => {
-      render(<InstallPrompt />);
-      const { prompt } = offerInstall(outcome);
+  it('prompts once and hides the button', () => {
+    render(<InstallPrompt />);
+    const { prompt } = offerInstall();
 
-      await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: /install app/i }));
-      });
+    fireEvent.click(screen.getByRole('button', { name: 'Install App' }));
 
-      expect(prompt).toHaveBeenCalledOnce();
-      expect(screen.queryByRole('button', { name: /install app/i })).not.toBeInTheDocument();
-      expect(console.log).toHaveBeenCalledWith(`User choice: ${outcome}`);
-    },
-  );
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Install App' })).not.toBeInTheDocument();
+  });
 
   it('stops listening when unmounted', () => {
     const remove = vi.spyOn(window, 'removeEventListener');

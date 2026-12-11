@@ -1,98 +1,49 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState, type FC } from 'react';
+import { Fab } from '@mui/material';
+import InstallDesktopIcon from '@mui/icons-material/InstallDesktop';
 import { useTranslation } from 'react-i18next';
 
+/** The event Chromium-based browsers fire once the app can be installed (not in the DOM types). */
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform?: string }>;
 }
 
-const InstallPrompt = () => {
+/**
+ * A button that installs the app, shown once the browser offers to. Browsers that never fire
+ * `beforeinstallprompt` (Firefox, Safari) never show it; there the browser's menu installs.
+ */
+const InstallPrompt: FC = () => {
   const { t } = useTranslation();
-  // State to store the install prompt
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  // State to decide whether to show the install button
-  const [showInstall, setShowInstall] = useState(false);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    // Listen for the beforeinstallprompt event
-    // This event fires when the browser determines the PWA can be installed
-    const handler = (e: BeforeInstallPromptEvent) => {
-      // Prevent the browser's default install prompt
-      e.preventDefault();
-
-      // Save the event object for later use
-      setDeferredPrompt(e);
-
-      // Show our custom install button
-      setShowInstall(true);
-
-      console.log('PWA installation available!');
+    const offer = (event: Event) => {
+      // Keeps the browser's own install banner away: the button offers the same prompt.
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
     };
-
-    window.addEventListener('beforeinstallprompt', handler as EventListener);
-
-    return () => window.removeEventListener('beforeinstallprompt', handler as EventListener);
+    window.addEventListener('beforeinstallprompt', offer);
+    return () => window.removeEventListener('beforeinstallprompt', offer);
   }, []);
 
-  // Install button click handler
-  const handleInstall = async () => {
-    if (!deferredPrompt) {
-      return;
-    }
+  if (!installEvent) return null;
 
-    // Trigger the saved install prompt
-    deferredPrompt.prompt();
-
-    // Wait for the user's choice
-    const { outcome } = await deferredPrompt.userChoice;
-
-    console.log(`User choice: ${outcome}`);
-    // outcome is either 'accepted' or 'dismissed'
-
-    if (outcome === 'accepted') {
-      console.log('PWA installation completed!');
-    } else {
-      console.log('PWA installation cancelled');
-    }
-
-    // The prompt can only be used once, so reset it
-    setDeferredPrompt(null);
-    setShowInstall(false);
+  const install = () => {
+    // An event's prompt can be shown only once, whatever the user then chooses.
+    setInstallEvent(null);
+    void installEvent.prompt();
   };
 
-  // Don't render anything if we shouldn't show the install button
-  if (!showInstall) {
-    return null;
-  }
-
   return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: '20px',
-        right: '20px',
-        zIndex: 1000,
-      }}
+    <Fab
+      variant='extended'
+      color='primary'
+      onClick={install}
+      sx={{ position: 'fixed', right: 16, bottom: 16, gap: 1 }}
     >
-      <button
-        onClick={handleInstall}
-        style={{
-          backgroundColor: '#4CAF50',
-          color: 'white',
-          padding: '15px 30px',
-          border: 'none',
-          borderRadius: '25px',
-          fontSize: '16px',
-          cursor: 'pointer',
-          boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-        }}
-      >
-        {t('app.install')}
-      </button>
-    </div>
+      <InstallDesktopIcon />
+      {t('app.install')}
+    </Fab>
   );
 };
 
