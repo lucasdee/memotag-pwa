@@ -40,7 +40,7 @@ npm run format
 npm run format:check
 ```
 
-Check the translations, and regenerate their key types after changing `src/i18n/locales/en/translation.json`:
+Check the translations, and regenerate their key types after changing `src/i18n/locales/en/translation.json` (how texts and languages work, and how to add them: [docs/i18n.md](docs/i18n.md)):
 
 ```bash
 npm run i18n:check

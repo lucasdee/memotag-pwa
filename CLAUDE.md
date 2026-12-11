@@ -53,6 +53,7 @@ src/
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
 e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
+docs/                    guides for developers (i18n.md)
 scripts/                 e2e-local.mjs, sync-api-types.mjs
 public/.htaccess         Apache/LiteSpeed rewrite and cache rules, copied into dist/
 ```
@@ -97,7 +98,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - An edit is saved with `expectedVersion`, the memo's version the changes were made to (kept by `MemoForm` as `baseVersion`, and in drafts), so the API answers 409 when the memo changed meanwhile. `useUpdateMemo` refetches the memo on a 409 or 403, and `MemoForm` offers to save over the newest version, load it, or save the changes as a new memo (`onSaveAsNew`); don't send edits without a version except for drafts kept before memos had versions.
 - Messages after a navigation go in the location state as `NoticeState` and are shown by `useNotice`.
 
-**Text and languages**
+**Text and languages** (the full guide, with how-tos and the Polish style guide: `docs/i18n.md`)
 
 - All UI text, labels and `aria-label`s included, comes from the catalogs, `src/i18n/locales/<en|pl>/translation.json`: components call `useTranslation()`, plain functions (`errorMessage`, the validators, `copyTitle`) `i18n.t`. Never write UI text in a component; `npm run i18n:check` (in CI) fails on it, on a key either language lacks, on mismatched placeholders, and on keys no longer used. A new text goes into both catalogs. After changing the English one, run `npm run i18n:types` and commit `src/i18n/generated/`, which types the keys and the values each text needs.
 - The language is a device setting (Settings > Local): System, the default, takes the first of the browser's `navigator.languages` the app has, else English, and follows them when they change; a picked language stays. It lives in the i18next instance, not in React state: `setLanguagePreference` stores and switches it, `currentLanguage()` reads it. `<html lang>`, MUI's own texts (`createAppTheme(resolved, language)`) and dates (`formattingLocale`: the browser's tag for the app's language, so `en-GB` dates stay British) follow it.
