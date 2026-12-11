@@ -96,7 +96,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - A form with unsaved changes uses `useUnsavedChangesGuard` and renders `UnsavedChangesDialog`. Call `allowNavigation()` right before navigating after a save or delete, or the guard blocks it. The guard reports to `UnsavedChangesContext`, so Log out asks too.
 - `MemoForm` writes its unsaved changes to a draft on every change (`utils/memoDrafts.ts`, per user and memo) and offers it when it opens again, so reloads, closed tabs and expired sessions lose nothing. It removes the draft when the changes are saved, discarded or undone, and when it unmounts within the app, except after the session expired; `AuthProvider` removes a user's drafts on logout and account deletion.
 - An edit is saved with `expectedVersion`, the memo's version the changes were made to (kept by `MemoForm` as `baseVersion`, and in drafts), so the API answers 409 when the memo changed meanwhile. `useUpdateMemo` refetches the memo on a 409 or 403, and `MemoForm` offers to save over the newest version, load it, or save the changes as a new memo (`onSaveAsNew`); don't send edits without a version except for drafts kept before memos had versions.
-- Messages after a navigation go in the location state as `NoticeState` and are shown by `useNotice`.
+- Messages after a navigation are passed with `useNavigateWithNotice` (in the location state) and shown by `useNotice` on the page navigated to.
 
 **Text and languages** (the full guide, with how-tos and the Polish style guide: `docs/i18n.md`)
 

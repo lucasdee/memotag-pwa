@@ -1,4 +1,4 @@
-import type { Memo, MemoAssignment, Role } from '../api/types';
+import type { Memo, MemoAssignment, MemoListItem, Role } from '../api/types';
 
 /** Whether the user with this uuid wrote the memo. */
 export const isAuthor = (memo: Memo, userUuid: string | undefined): boolean =>
@@ -23,6 +23,18 @@ export const assignableRoles = (role: Role): Role[] => {
 };
 
 export const canAssign = (role: Role): boolean => assignableRoles(role).length > 0;
+
+/** What the signed-in user may do with a memo, from whether they wrote it and their role on it. */
+export const memoPermissions = ({ memo, role }: MemoListItem, userUuid: string | undefined) => {
+  const author = isAuthor(memo, userUuid);
+  return {
+    canEdit: canEditMemo(role, author),
+    canDelete: canDeleteMemo(role, author),
+    canAssign: canAssign(role),
+  };
+};
+
+export type MemoPermissions = ReturnType<typeof memoPermissions>;
 
 const ROLE_ORDER: Role[] = ['USER', 'MOD', 'ADMIN'];
 

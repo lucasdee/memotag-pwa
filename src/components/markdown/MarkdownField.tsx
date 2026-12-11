@@ -72,7 +72,7 @@ const MarkdownField: FC<MarkdownEditorProps> = ({
           return {
             // On phones the field runs from one edge of the screen to the other, with lines
             // only above and below it. The negative margin undoes the memo pages' inset there:
-            // the container's 16px gutter, less the form's -8px margin, plus its 12px padding.
+            // the container's 16px gutter, less memoSectionSx's -8px margin, plus its 12px padding.
             mx: { xs: -2.5, sm: 0 },
             borderStyle: 'solid',
             borderWidth: { xs: '1px 0', sm: '1px' },

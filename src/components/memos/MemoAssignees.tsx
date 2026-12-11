@@ -31,15 +31,8 @@ type Props = {
   onLeft: (memo: Memo) => void;
 };
 
-const assigneeLabel = (a: MemoAssignment) =>
-  userLabel({ uuid: a.userUuid, username: a.username, displayName: a.displayName });
-
 const assignerLabel = (a: MemoAssignment) =>
-  userLabel({
-    uuid: a.assignedByUuid,
-    username: a.assignedByUsername,
-    displayName: a.assignedByDisplayName,
-  });
+  userLabel({ username: a.assignedByUsername, displayName: a.assignedByDisplayName });
 
 /**
  * Who a memo is shared with: each assignee with their role, who assigned them and when.
@@ -88,7 +81,7 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
       {data && (
         <List aria-label={t('assignees.list')} disablePadding>
           {data.map((a) => {
-            const label = assigneeLabel(a);
+            const label = userLabel(a);
             const self = a.userUuid === user?.uuid;
             const author = a.userUuid === memo.authorUuid;
             const removable = canRemoveAssignment({
@@ -160,7 +153,7 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
             return;
           }
           setRemoving(null);
-          setNotice(t('notices.removed', { user: assigneeLabel(removed) }));
+          setNotice(t('notices.removed', { user: userLabel(removed) }));
         }}
       />
     </Box>

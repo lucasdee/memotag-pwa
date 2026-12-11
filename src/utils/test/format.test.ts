@@ -47,9 +47,9 @@ describe('formatDateTime', () => {
 
 describe('userLabel', () => {
   it('shows the display name and username, or just the username', () => {
-    expect(userLabel({ uuid: 'u', username: 'bob', displayName: 'Bob B' })).toBe('Bob B (@bob)');
-    expect(userLabel({ uuid: 'u', username: 'carol', displayName: null })).toBe('@carol');
-    expect(userLabel({ uuid: 'u', username: 'dan' })).toBe('@dan');
+    expect(userLabel({ username: 'bob', displayName: 'Bob B' })).toBe('Bob B (@bob)');
+    expect(userLabel({ username: 'carol', displayName: null })).toBe('@carol');
+    expect(userLabel({ username: 'dan' })).toBe('@dan');
   });
 });
 
