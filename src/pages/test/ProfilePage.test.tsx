@@ -1,18 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { screen, within } from '@testing-library/react';
 import ProfilePage from '../ProfilePage';
-import { AuthContext, type AuthContextValue } from '../../auth/AuthContext';
+import type { AuthContextValue } from '../../auth/AuthContext';
 import { testUser } from '../../test/handlers';
-import { createTestQueryClient } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import type { User } from '../../api/types';
-import { ThemePreferenceProvider } from '../../theme/ThemePreferenceProvider';
 
 const renderProfile = (user: User | null) => {
   const deleteAccount = vi.fn(async () => {});
-  const value: AuthContextValue = {
+  const auth: AuthContextValue = {
     status: user ? 'authenticated' : 'anonymous',
     user,
     login: async () => {},
@@ -20,18 +16,7 @@ const renderProfile = (user: User | null) => {
     logout: async () => {},
     deleteAccount,
   };
-  const result = render(
-    <ThemePreferenceProvider>
-      <QueryClientProvider client={createTestQueryClient()}>
-        <MemoryRouter>
-          <AuthContext.Provider value={value}>
-            <ProfilePage />
-          </AuthContext.Provider>
-        </MemoryRouter>
-      </QueryClientProvider>
-    </ThemePreferenceProvider>,
-  );
-  return { ...result, user: userEvent.setup(), deleteAccount };
+  return { ...renderWithProviders(<ProfilePage />, { auth }), deleteAccount };
 };
 
 /** The value shown under a label of the details list. */
@@ -80,6 +65,7 @@ describe('ProfilePage', () => {
   it('renders nothing without a user', () => {
     const { container } = renderProfile(null);
 
-    expect(container).toBeEmptyDOMElement();
+    // Nothing but the location probe that renderWithProviders adds.
+    expect([...container.children]).toEqual([currentLocation()]);
   });
 });

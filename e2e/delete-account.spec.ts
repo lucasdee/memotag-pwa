@@ -2,10 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { apiAs } from './support/api';
 import { fillLoginForm } from './support/auth';
-import { assigneeUsernames, card, gotoMemos, openMemoPage } from './support/memos';
+import { assigneeUsernames, card, gotoMemos, NO_ACCESS, openMemoPage } from './support/memos';
 
 const NOTICE = 'Your account and your memos have been deleted.';
-const NO_ACCESS = 'This memo doesn’t exist, or you don’t have access to it.';
 
 /** Opens the profile page's "Delete account" dialog. */
 const openDeleteDialog = async (page: Page) => {

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { stubScreenWidth } from '../../test/matchMedia';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
@@ -64,7 +64,7 @@ describe('AppLayout', () => {
     await user.click(screen.getByRole('link', { name: 'Settings' }));
 
     expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/settings/local');
+    expect(currentLocation()).toHaveTextContent('/settings/local');
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('active');
     expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveClass('active');
   });
@@ -75,7 +75,7 @@ describe('AppLayout', () => {
     await user.click(screen.getByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    expect(currentLocation()).toHaveTextContent(/^\/$/);
     expect(mockApi.session).toBe(false);
   });
 
@@ -103,7 +103,7 @@ describe('AppLayout', () => {
     await user.click(screen.getByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    expect(currentLocation()).toHaveTextContent(/^\/$/);
   });
 
   describe('on a phone', () => {
@@ -141,7 +141,7 @@ describe('AppLayout', () => {
       await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 
       expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
-      expect(screen.getByTestId('location')).toHaveTextContent('/settings/local');
+      expect(currentLocation()).toHaveTextContent('/settings/local');
       await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     });
 
@@ -153,7 +153,7 @@ describe('AppLayout', () => {
       await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
 
       expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
-      expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+      expect(currentLocation()).toHaveTextContent(/^\/$/);
       expect(mockApi.session).toBe(false);
     });
 

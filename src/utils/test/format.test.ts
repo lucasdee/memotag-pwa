@@ -2,20 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/i18n';
 import { stubBrowserLanguages } from '../../test/browserLanguages';
 import { authorLabel, formatDate, formatDateTime, userLabel } from '../format';
-import type { Memo } from '../../api/types';
+import { makeMemo } from '../../test/memos';
 
-const memo = (authorDisplayName: string | null): Memo => ({
-  uuid: 'm',
-  title: 'Title',
-  content: 'Content',
-  authorUuid: 'u',
-  authorUsername: 'bob',
-  authorDisplayName,
-  createdAt: '2026-01-15T10:00:00.000Z',
-  updatedAt: '2026-01-15T10:00:00.000Z',
-  version: 1,
-  tags: [],
-});
+const memo = (authorDisplayName: string | null) =>
+  makeMemo({ authorUsername: 'bob', authorDisplayName });
 
 // In the browser's language: jsdom's is en-US, whatever the machine's locale. The time
 // depends on the machine's time zone, so the expected texts are computed.

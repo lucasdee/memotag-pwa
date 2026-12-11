@@ -2,6 +2,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { Role } from '../../src/api/types';
 import { userLabel, type TestUser } from './users';
 
+/** What a memo's page says for a memo that doesn't exist or isn't shared with the user. */
+export const NO_ACCESS = 'This memo doesn’t exist, or you don’t have access to it.';
+
 /** A memo's card on the memos page. Cards are named by their title (aria-labelledby). */
 export const card = (page: Page, title: string) => page.getByRole('article', { name: title });
 

@@ -1,16 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ReactNode } from 'react';
 import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { USER_SEARCH_LIMIT, useUserSearch } from '../useUserSearch';
 import { server } from '../../test/server';
 import { api, mockApi, otherUsers } from '../../test/handlers';
-import { createTestQueryClient } from '../../test/renderWithProviders';
+import { createTestQueryClient, queryClientWrapper } from '../../test/renderWithProviders';
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={createTestQueryClient()}>{children}</QueryClientProvider>
-);
+let wrapper: ReturnType<typeof queryClientWrapper>;
 
 /** Records the query strings of GET /users requests. */
 const recordSearches = () => {
@@ -26,6 +22,7 @@ const recordSearches = () => {
 
 beforeEach(() => {
   mockApi.session = true;
+  wrapper = queryClientWrapper(createTestQueryClient());
 });
 
 describe('useUserSearch', () => {

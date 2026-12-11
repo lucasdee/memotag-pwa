@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import HomePage from '../HomePage';
 import { AuthContext, type AuthContextValue, type SignOutReason } from '../../auth/AuthContext';
-import { renderWithProviders } from '../../test/renderWithProviders';
+import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
 
@@ -41,7 +41,7 @@ describe('HomePage', () => {
 
     await user.click(screen.getByRole('link', { name }));
 
-    expect(screen.getByTestId('location')).toHaveTextContent(path);
+    expect(currentLocation()).toHaveTextContent(path);
   });
 
   it('greys out Register, saying why, while registration is turned off', async () => {

@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures';
 import { apiAs, getSettings } from './support/api';
+import { fillRegisterForm } from './support/auth';
 import { setGlobalRole } from './support/db';
-import type { RegisteredUser, TestUser } from './support/users';
+import type { RegisteredUser } from './support/users';
 
 // Runs in the system-settings project (playwright.config.ts), after every other spec: turning
 // registration off would fail their registrations.
@@ -26,13 +27,6 @@ test.describe.configure({ mode: 'default' });
 
 const registrationSwitch = (page: Page) =>
   page.getByRole('switch', { name: 'Allow new users to register' });
-
-const fillRegistration = async (page: Page, user: TestUser) => {
-  await page.getByLabel('Username').fill(user.username);
-  await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password', { exact: true }).fill(user.password);
-  await page.getByLabel('Confirm password').fill(user.password);
-};
 
 test.describe('registration switch', () => {
   test('an admin turns registration off, which greys it out for visitors, and on again', async ({
@@ -86,7 +80,7 @@ test.describe('registration switch', () => {
     const visitor = await pageFor(null, 'visitor');
     await visitor.goto('/register');
     const user = newUser('visitor');
-    await fillRegistration(visitor, user);
+    await fillRegisterForm(visitor, user, { submit: false });
 
     await (await apiAs(request, admin)).updateSettings({ registrationEnabled: false });
     errors.allow(/^\[visitor\] POST \/auth\/register -> 403$/);

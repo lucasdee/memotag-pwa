@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import AuthorChip from '../AuthorChip';
-import type { Memo } from '../../../api/types';
+import { makeMemo } from '../../../test/memos';
 
-const memo: Memo = {
-  uuid: 'm-1',
-  title: 'Groceries',
-  content: 'Milk',
-  authorUuid: 'u-1',
-  authorUsername: 'carol',
-  authorDisplayName: null,
-  createdAt: '2026-02-01T00:00:00.000Z',
-  updatedAt: '2026-02-01T00:00:00.000Z',
-  version: 1,
-  tags: [],
-};
+const memo = makeMemo({ authorUsername: 'carol' });
 
 describe('AuthorChip', () => {
   it('tells the author it is their memo', () => {

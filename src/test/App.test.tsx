@@ -4,13 +4,11 @@ import App from '../App';
 import useOnlineStatus from '../hooks/useOnlineStatus';
 import { TEST_PASSWORD, mockApi, seedMemo } from './handlers';
 import { expireSession } from '../api/session';
-import { renderWithProviders } from './renderWithProviders';
+import { currentLocation, renderWithProviders } from './renderWithProviders';
 
 vi.mock('../hooks/useOnlineStatus', () => ({ default: vi.fn(() => true) }));
 // jsdom can't type into Milkdown; the markdown tests cover the real editor.
 vi.mock('../components/markdown/MarkdownEditor', () => import('./MarkdownEditorStub'));
-
-const location = () => screen.getByTestId('location');
 
 afterEach(() => {
   vi.mocked(useOnlineStatus).mockReturnValue(true);
@@ -68,7 +66,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
   });
 
   it('sends a signed-in user from the home screen to their profile', async () => {
@@ -76,20 +74,20 @@ describe('App', () => {
     renderWithProviders(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
   });
 
   it('asks an anonymous visitor of a protected page to log in, then shows that page', async () => {
     const { user } = renderWithProviders(<App />, { route: '/profile' });
 
     await screen.findByRole('heading', { name: 'Log in' });
-    expect(location()).toHaveTextContent('/login');
+    expect(currentLocation()).toHaveTextContent('/login');
     await user.type(screen.getByLabelText('Username'), 'alice');
     await user.type(screen.getByLabelText('Password'), TEST_PASSWORD);
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
   });
 
   it('asks to log in again when the session expires, then returns to the page', async () => {
@@ -106,7 +104,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(location()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/profile');
   });
 
   it('logs in, opens the memos, creates one and sees it in the list', async () => {
@@ -127,7 +125,7 @@ describe('App', () => {
     const card = await screen.findByRole('article', { name: 'First memo' });
     expect(card).toHaveTextContent('Your role: ADMIN');
     expect(card).toHaveTextContent('greeting');
-    expect(location()).toHaveTextContent(/^\/memos$/);
+    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
   });
 
   it('deletes the account from the profile and returns to the home screen', async () => {
@@ -142,7 +140,7 @@ describe('App', () => {
     expect(
       await screen.findByText('Your account and your memos have been deleted.'),
     ).toBeInTheDocument();
-    expect(location()).toHaveTextContent(/^\/$/);
+    expect(currentLocation()).toHaveTextContent(/^\/$/);
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
     expect(mockApi.accountDeleted).toBe(true);
   });
@@ -151,6 +149,6 @@ describe('App', () => {
     renderWithProviders(<App />, { route: '/no/such/page' });
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
-    expect(location()).toHaveTextContent(/^\/$/);
+    expect(currentLocation()).toHaveTextContent(/^\/$/);
   });
 });

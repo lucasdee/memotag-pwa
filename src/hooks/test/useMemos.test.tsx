@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import {
   assignmentsKey,
@@ -21,18 +20,17 @@ import {
 } from '../useMemos';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
 import { server } from '../../test/server';
-import { createTestQueryClient } from '../../test/renderWithProviders';
+import { createTestQueryClient, queryClientWrapper } from '../../test/renderWithProviders';
+import { makeMemo } from '../../test/memos';
 import type { MemoOnUser } from '../../api/types';
 
 let queryClient: QueryClient;
-
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-);
+let wrapper: ReturnType<typeof queryClientWrapper>;
 
 beforeEach(() => {
   mockApi.session = true;
   queryClient = createTestQueryClient();
+  wrapper = queryClientWrapper(queryClient);
 });
 
 const entry = (uuid: string, createdAt: string, withMemo = true): MemoOnUser => ({
@@ -41,20 +39,7 @@ const entry = (uuid: string, createdAt: string, withMemo = true): MemoOnUser => 
   assignedByUuid: 'u',
   assignedAt: createdAt,
   role: 'USER',
-  memo: withMemo
-    ? {
-        uuid,
-        title: uuid,
-        content: 'c',
-        authorUuid: 'u',
-        authorUsername: 'u',
-        authorDisplayName: null,
-        createdAt,
-        updatedAt: createdAt,
-        version: 1,
-        tags: [],
-      }
-    : undefined,
+  memo: withMemo ? makeMemo({ uuid, title: uuid, createdAt }) : undefined,
 });
 
 describe('newestFirst', () => {
