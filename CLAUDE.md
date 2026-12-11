@@ -16,7 +16,7 @@ npm run build             # tsc -b (app, vite.config.ts, i18next.config.ts, e2e)
 npx vitest run            # unit tests once (npm run test starts watch mode)
 npx vitest run src/pages/test/MemoPage.test.tsx   # one file
 npm run test:coverage     # unit tests with the 90% thresholds, as CI runs them
-npm run lint && npm run format:check   # ESLint (includes Prettier for TS), Prettier for the rest
+npm run lint && npm run format:check   # ESLint, then Prettier (lint:fix and format write the fixes)
 npm run i18n:check        # translations: key types up to date, no text in components, no missing or unused keys
 npm run i18n:types        # regenerate src/i18n/generated/ after changing src/i18n/locales/en/translation.json
 npm run types:sync        # copy ../memotag-api/generated/api.ts into src/api/generated/
@@ -142,7 +142,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 ## Style
 
-- Prettier: single quotes (JSX too), semicolons, trailing commas, width 100, LF line endings, 2 spaces. ESLint runs Prettier as a rule for TS files, and `format:check` checks every file Prettier formats, TS included. The README and `src/api/generated` are Prettier-ignored.
+- Prettier: single quotes (JSX too), semicolons, trailing commas, width 100, LF line endings, 2 spaces. `format:check` checks the formatting of every file, TS included; ESLint leaves formatting to Prettier (`eslint-config-prettier`). The README and `src/api/generated` are Prettier-ignored.
 - Function components typed as `FC<Props>`; components and pages are default exports. `import type` for types (`verbatimModuleSyntax`).
 - Comments explain _why_, in full sentences: the API behaviour a check mirrors, the race it closes, the browser quirk it works around. Exported functions, hooks and props get a JSDoc summary. Match that when adding code; don't comment what the code already says.
 - UI text and error messages are user-facing sentences, written in the catalog (see Text and languages). Validation messages match the API's wording (`Please provide a title that is at least 3 characters long`).

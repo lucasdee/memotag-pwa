@@ -4,7 +4,6 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
-import eslintPluginPrettier from 'eslint-plugin-prettier';
 
 export default defineConfig([
   globalIgnores([
@@ -42,13 +41,6 @@ export default defineConfig([
     },
   },
 
+  // Formatting is Prettier's (npm run format:check): turns off the rules that would clash with it.
   prettier,
-  {
-    plugins: {
-      prettier: eslintPluginPrettier,
-    },
-    rules: {
-      'prettier/prettier': 'error',
-    },
-  },
 ]);
