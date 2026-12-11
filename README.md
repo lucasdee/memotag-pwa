@@ -133,6 +133,7 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/pages/` — home, login, register, profile, settings (with its Local and System tabs), memo list, new memo, memo (read-only) and memo editor pages
 - `src/components/memos/` — memo card, tag input, user search, assignee list, and the assign, delete and remove-assignee dialogs
+- `src/components/ConfirmDialog.tsx` — the dialog that asks before something that can't be undone (deleting a memo or the account, removing an assignee, discarding changes)
 - `src/components/markdown/` — the markdown editor and viewer for memo content (Milkdown, and CodeMirror for the markdown source, both loaded lazily)
 - `src/hooks/useMemos.ts`, `src/hooks/useUserSearch.ts` — React Query hooks for memos, tags and users
 - `src/hooks/useSystemSettings.ts` — the system settings (`useRegistrationEnabled` for the pages shown before logging in)

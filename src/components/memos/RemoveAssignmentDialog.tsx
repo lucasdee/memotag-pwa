@@ -1,16 +1,7 @@
 import type { FC } from 'react';
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  Stack,
-} from '@mui/material';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import ConfirmDialog, { Confirmation } from '../ConfirmDialog';
 import { useRemoveAssignment } from '../../hooks/useMemos';
 import { errorMessage, hasStatus } from '../../api/errors';
 import { userLabel } from '../../utils/format';
@@ -28,11 +19,11 @@ type Props = {
 
 /** Asks before removing someone's assignment to a memo, or before leaving it. */
 const RemoveAssignmentDialog: FC<Props> = ({ assignment, ...props }) => (
-  <Dialog open={assignment !== null} onClose={props.onClose} fullWidth maxWidth='xs'>
+  <ConfirmDialog open={assignment !== null} onClose={props.onClose}>
     {assignment && (
       <RemoveAssignmentConfirm key={assignment.userUuid} assignment={assignment} {...props} />
     )}
-  </Dialog>
+  </ConfirmDialog>
 );
 
 /** A message for a failed removal. */
@@ -55,39 +46,28 @@ const RemoveAssignmentConfirm: FC<Props & { assignment: MemoAssignment }> = ({
   });
 
   return (
-    <>
-      <DialogTitle>
-        {leaving
+    <Confirmation
+      title={
+        leaving
           ? t('removeAssignment.leaveTitle', { title: memo.title })
-          : t('removeAssignment.removeTitle', { user: label })}
-      </DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          {remove.isError && <Alert severity='error'>{removeErrorMessage(remove.error, t)}</Alert>}
-          <DialogContentText>
-            {leaving
-              ? t('removeAssignment.leaveText')
-              : t('removeAssignment.removeText', { user: label, title: memo.title })}
-          </DialogContentText>
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
-        <Button
-          color='error'
-          variant='contained'
-          loading={remove.isPending}
-          onClick={() =>
-            remove.mutate(
-              { memoUuid: memo.uuid, userUuid: assignment.userUuid, leaving },
-              { onSuccess: () => onRemoved(assignment) },
-            )
-          }
-        >
-          {leaving ? t('assignees.leave') : t('assignees.remove')}
-        </Button>
-      </DialogActions>
-    </>
+          : t('removeAssignment.removeTitle', { user: label })
+      }
+      text={
+        leaving
+          ? t('removeAssignment.leaveText')
+          : t('removeAssignment.removeText', { user: label, title: memo.title })
+      }
+      error={remove.isError ? removeErrorMessage(remove.error, t) : undefined}
+      confirmLabel={leaving ? t('assignees.leave') : t('assignees.remove')}
+      loading={remove.isPending}
+      onConfirm={() =>
+        remove.mutate(
+          { memoUuid: memo.uuid, userUuid: assignment.userUuid, leaving },
+          { onSuccess: () => onRemoved(assignment) },
+        )
+      }
+      onCancel={onClose}
+    />
   );
 };
 

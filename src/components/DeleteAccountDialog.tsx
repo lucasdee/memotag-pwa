@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query';
 import {
   Alert,
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogContentText,
@@ -14,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage } from '../api/errors';
+import ConfirmDialog from './ConfirmDialog';
 
 type Props = {
   open: boolean;
@@ -25,10 +25,10 @@ type Props = {
  * deleted, the AuthProvider signs out, and RequireAuth leaves for the home screen.
  */
 const DeleteAccountDialog: FC<Props> = ({ open, onClose }) => (
-  <Dialog open={open} onClose={onClose} fullWidth maxWidth='xs'>
+  <ConfirmDialog open={open} onClose={onClose}>
     {/* Mounted only while open, so the password is forgotten when the dialog closes. */}
     {open && <DeleteAccountConfirm onClose={onClose} />}
-  </Dialog>
+  </ConfirmDialog>
 );
 
 const DeleteAccountConfirm: FC<Pick<Props, 'onClose'>> = ({ onClose }) => {

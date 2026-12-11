@@ -2,7 +2,6 @@ import { useId, useState, type FC } from 'react';
 import {
   Alert,
   Box,
-  Button,
   CircularProgress,
   FormControlLabel,
   Stack,
@@ -11,6 +10,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
+import RetryButton from '../components/RetryButton';
 import { errorMessage } from '../api/errors';
 import { useSystemSettingsQuery, useUpdateSystemSettings } from '../hooks/useSystemSettings';
 import type { SystemSettings } from '../api/types';
@@ -42,14 +42,7 @@ const SystemSettingsPage: FC = () => {
 
   if (isError) {
     return (
-      <Alert
-        severity='error'
-        action={
-          <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-            {t('common.retry')}
-          </Button>
-        }
-      >
+      <Alert severity='error' action={<RetryButton onRetry={refetch} retrying={isRefetching} />}>
         {t('systemSettings.loadFailed', { error: errorMessage(error) })}
       </Alert>
     );

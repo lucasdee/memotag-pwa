@@ -16,6 +16,7 @@ import {
 import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
 import { useTranslation } from 'react-i18next';
 import RemoveAssignmentDialog from './RemoveAssignmentDialog';
+import RetryButton from '../RetryButton';
 import { useAssignmentsQuery } from '../../hooks/useMemos';
 import { useAuth } from '../../auth/useAuth';
 import { errorMessage } from '../../api/errors';
@@ -79,14 +80,7 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
       )}
 
       {isError && (
-        <Alert
-          severity='error'
-          action={
-            <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-              {t('common.retry')}
-            </Button>
-          }
-        >
+        <Alert severity='error' action={<RetryButton onRetry={refetch} retrying={isRefetching} />}>
           {t('assignees.loadFailed', { error: errorMessage(error) })}
         </Alert>
       )}
