@@ -11,7 +11,7 @@ import {
 import { tokenStore } from '../tokenStore';
 import { ApiError } from '../errors';
 import { server } from '../../test/server';
-import { api, authResponse, mockApi } from '../../test/handlers';
+import { errorResponse, api, authResponse, mockApi } from '../../test/handlers';
 
 /** Counts calls to /auth/refresh, answering with `respond` (a fresh token by default). */
 const countRefreshes = (respond = () => HttpResponse.json(authResponse())) => {
@@ -119,7 +119,7 @@ describe('authFetch', () => {
       http.get(api('/thing'), ({ request }) =>
         request.headers.get('Authorization') === 'Bearer new'
           ? HttpResponse.json({ ok: true })
-          : HttpResponse.json({ message: 'Invalid token' }, { status: 401 }),
+          : errorResponse(401, 'TOKEN_INVALID', 'Invalid token'),
       ),
     );
 
@@ -129,11 +129,7 @@ describe('authFetch', () => {
   it('gives up when the retry is rejected too', async () => {
     tokenStore.set('revoked', Date.now() + 5 * 60_000);
     const refreshes = countRefreshes();
-    server.use(
-      http.get(api('/thing'), () =>
-        HttpResponse.json({ message: 'Invalid token' }, { status: 401 }),
-      ),
-    );
+    server.use(http.get(api('/thing'), () => errorResponse(401, 'TOKEN_INVALID', 'Invalid token')));
 
     await expect(authFetch('/thing')).rejects.toMatchObject({ status: 401 });
     expect(refreshes.count).toBe(1);

@@ -64,7 +64,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - `apiFetch` sends `credentials: 'include'`, and the cookie only reaches the API on the same site: `localhost` for both in development (not `127.0.0.1`), a subdomain of the app's domain in production.
 - When a refresh gets a 401, `expireSession` fires `onSessionExpired`; `AuthProvider` clears the query cache and signs out with `signedOutBy: 'expired'`, and `RequireAuth` sends the user to `/login` with `from`, so they come back. After `logout`/`deleted` they go to `/` instead.
 - The service worker never caches API responses (they are per user and need a fresh token). Only images get a runtime cache in `vite.config.ts`.
-- Errors are `ApiError` (status 0 for network failures). Show them with `errorMessage`, and map a 422's `details` onto form fields with `fieldErrors`.
+- Errors are `ApiError` (status 0 for network failures). Show them with `errorMessage`, and map a 422's `details` onto form fields with `fieldErrors`. Tell the API's errors apart by `code` (its `ErrorCode`, such as `USERNAME_TAKEN`), never by matching the English `message`, which may be reworded. Responses that don't come from the API itself, such as a proxy's 502, have no code.
 
 **API types**
 
@@ -109,7 +109,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Unit** (`src/**/test/*.test.ts(x)`, jsdom):
 
-- Every request hits MSW (`src/test/server.ts`); an unhandled request fails the test. `src/test/handlers.ts` is a stateful fake of the API (`mockApi`, `seedMemo`, `authoredBy`, `testUser`, `otherUsers`); override per test with `server.use(http.get(api('/…'), …))`. `setupTests.ts` resets it, the token store and `localStorage` after every test.
+- Every request hits MSW (`src/test/server.ts`); an unhandled request fails the test. `src/test/handlers.ts` is a stateful fake of the API (`mockApi`, `seedMemo`, `authoredBy`, `testUser`, `otherUsers`); override per test with `server.use(http.get(api('/…'), …))`. Build an override that stands for an API error with `errorResponse(status, code, message)`, using the code and message the real API sends. `setupTests.ts` resets it, the token store and `localStorage` after every test.
 - Render with `renderWithProviders` (theme, React Query without retries, a memory data router, `AuthProvider`, and a `LocationProbe` showing the current path). Start signed in by setting `mockApi.session = true`.
 - jsdom can't type into Milkdown: page tests replace the editor with `vi.mock('…/components/markdown/MarkdownEditor', () => import('…/test/MarkdownEditorStub'))`. Wait for rendered markdown with `findMarkdown`. jsdom has no `matchMedia` (use `stubSystemColorScheme`) and no layout (`domPolyfills.ts`).
 - Query by role and accessible name, as a user would. Coverage must stay at 90% (lines, branches, functions, statements); CI fails below it.

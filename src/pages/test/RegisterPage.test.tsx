@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api, mockApi } from '../../test/handlers';
+import { errorResponse, api, mockApi } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { RegisterRequest } from '../../api/types';
 
@@ -107,9 +107,7 @@ describe('RegisterPage', () => {
   });
 
   it('marks a taken username', async () => {
-    captureRegister(() =>
-      HttpResponse.json({ message: 'Username is already taken' }, { status: 409 }),
-    );
+    captureRegister(() => errorResponse(409, 'USERNAME_TAKEN', 'Username is already taken'));
     const { user } = await renderRegister();
 
     await fillAndSubmit(user, VALID);
@@ -120,10 +118,7 @@ describe('RegisterPage', () => {
 
   it('marks an email address that is already registered', async () => {
     captureRegister(() =>
-      HttpResponse.json(
-        { message: 'A resource with the same unique value already exists' },
-        { status: 409 },
-      ),
+      errorResponse(409, 'DUPLICATE_VALUE', 'A resource with the same unique value already exists'),
     );
     const { user } = await renderRegister();
 
@@ -134,15 +129,23 @@ describe('RegisterPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('tells the fields apart by the code, not by the wording', async () => {
+    captureRegister(() => errorResponse(409, 'DUPLICATE_VALUE', 'Not this username, but email'));
+    const { user } = await renderRegister();
+
+    await fillAndSubmit(user, VALID);
+
+    expect(
+      await screen.findByText('An account with this email address already exists'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('shows field errors from the API', async () => {
     captureRegister(() =>
-      HttpResponse.json(
-        {
-          message: 'Validation failed',
-          details: { 'body.email': { message: 'Please provide a valid email address' } },
-        },
-        { status: 422 },
-      ),
+      errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+        'body.email': { message: 'Please provide a valid email address' },
+      }),
     );
     const { user } = await renderRegister();
 
@@ -204,7 +207,7 @@ describe('RegisterPage', () => {
     server.use(
       http.post(
         api('/auth/register'),
-        () => HttpResponse.json({ message: 'Registration is turned off' }, { status: 403 }),
+        () => errorResponse(403, 'REGISTRATION_CLOSED', 'Registration is turned off'),
         { once: true },
       ),
     );

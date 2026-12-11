@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { TEST_PASSWORD, api, mockApi, testUser } from '../../test/handlers';
+import { errorResponse, TEST_PASSWORD, api, mockApi, testUser } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
 
 /** Renders the app's routes at /login and waits for the form. */
@@ -77,13 +77,9 @@ describe('LoginPage', () => {
   it('shows field errors from the API', async () => {
     server.use(
       http.post(api('/auth/login'), () =>
-        HttpResponse.json(
-          {
-            message: 'Validation failed',
-            details: { 'body.username': { message: 'Please provide a valid username' } },
-          },
-          { status: 422 },
-        ),
+        errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+          'body.username': { message: 'Please provide a valid username' },
+        }),
       ),
     );
     const { user } = await renderLogin();
