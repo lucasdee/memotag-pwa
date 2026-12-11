@@ -9,6 +9,7 @@ import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import App from './App.tsx';
 import { AuthProvider } from './auth/AuthProvider';
+import { initI18n } from './i18n/i18n';
 import { createQueryClient } from './queryClient';
 import { ThemePreferenceProvider } from './theme/ThemePreferenceProvider';
 
@@ -18,6 +19,9 @@ registerSW({
 });
 
 const queryClient = createQueryClient();
+
+// The texts are bundled, so this resolves at once; the first render already has them.
+await initI18n();
 
 // A data router, so pages can block navigation (useBlocker); App keeps its own <Routes>.
 const router = createBrowserRouter([

@@ -11,6 +11,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage } from '../api/errors';
 
@@ -32,6 +33,7 @@ const DeleteAccountDialog: FC<Props> = ({ open, onClose }) => (
 
 const DeleteAccountConfirm: FC<Pick<Props, 'onClose'>> = ({ onClose }) => {
   const { deleteAccount } = useAuth();
+  const { t } = useTranslation();
   const [password, setPassword] = useState('');
   const mutation = useMutation({ mutationFn: deleteAccount });
 
@@ -42,32 +44,32 @@ const DeleteAccountConfirm: FC<Pick<Props, 'onClose'>> = ({ onClose }) => {
 
   return (
     <form onSubmit={submit} noValidate>
-      <DialogTitle>Delete your account?</DialogTitle>
+      <DialogTitle>{t('deleteAccount.title')}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           {mutation.isError && <Alert severity='error'>{errorMessage(mutation.error)}</Alert>}
           <DialogContentText component='div'>
-            This deletes, for good:
+            <span>{t('deleteAccount.intro')}</span>
             <ul>
-              <li>the memos you wrote, for everyone they are shared with,</li>
-              <li>the shares you made of other users’ memos,</li>
-              <li>your access to the memos others shared with you.</li>
+              <li>{t('deleteAccount.ownMemos')}</li>
+              <li>{t('deleteAccount.shares')}</li>
+              <li>{t('deleteAccount.access')}</li>
             </ul>
-            This can’t be undone.
+            <span>{t('deleteAccount.irreversible')}</span>
           </DialogContentText>
           <TextField
-            label='Password'
+            label={t('common.password')}
             type='password'
             autoComplete='current-password'
             autoFocus
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            helperText='Enter your password to confirm.'
+            helperText={t('deleteAccount.passwordHelp')}
           />
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           type='submit'
           color='error'
@@ -75,7 +77,7 @@ const DeleteAccountConfirm: FC<Pick<Props, 'onClose'>> = ({ onClose }) => {
           disabled={!password}
           loading={mutation.isPending}
         >
-          Delete account
+          {t('profile.deleteAccount')}
         </Button>
       </DialogActions>
     </form>

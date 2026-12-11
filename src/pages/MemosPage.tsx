@@ -11,6 +11,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import { useTranslation } from 'react-i18next';
 import MemoCard from '../components/memos/MemoCard';
 import AssignMemoDialog from '../components/memos/AssignMemoDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
@@ -25,6 +26,7 @@ import type { MemoListItem } from '../api/types';
 const MemosPage: FC = () => {
   const { data: items, isPending, isError, error, refetch, isRefetching } = useMemosQuery();
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [assigning, setAssigning] = useState<MemoListItem | null>(null);
   const [deleting, setDeleting] = useState<MemoListItem | null>(null);
   const { showNotice, snackbar } = useNotice();
@@ -33,16 +35,16 @@ const MemosPage: FC = () => {
     <Container maxWidth='md' sx={{ py: 4 }}>
       <Stack direction='row' sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
         <Typography variant='h4' component='h1'>
-          My memos
+          {t('memos.title')}
         </Typography>
         <Button component={RouterLink} to='/memos/new' variant='contained' startIcon={<AddIcon />}>
-          New memo
+          {t('memos.new')}
         </Button>
       </Stack>
 
       {isPending && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress aria-label='Loading memos' />
+          <CircularProgress aria-label={t('memos.loading')} />
         </Box>
       )}
 
@@ -51,24 +53,24 @@ const MemosPage: FC = () => {
           severity='error'
           action={
             <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-              Retry
+              {t('common.retry')}
             </Button>
           }
         >
-          Could not load your memos. {errorMessage(error)}
+          {t('memos.loadFailed', { error: errorMessage(error) })}
         </Alert>
       )}
 
       {items?.length === 0 && (
         <Paper variant='outlined' sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant='h6' component='p' gutterBottom>
-            No memos yet
+            {t('memos.emptyTitle')}
           </Typography>
           <Typography color='text.secondary' sx={{ mb: 2 }}>
-            Memos you create, and memos others assign to you, show up here.
+            {t('memos.emptyText')}
           </Typography>
           <Button component={RouterLink} to='/memos/new' variant='outlined'>
-            Create your first memo
+            {t('memos.createFirst')}
           </Button>
         </Paper>
       )}
@@ -92,7 +94,7 @@ const MemosPage: FC = () => {
         onClose={() => setAssigning(null)}
         onAssigned={(user, role) => {
           setAssigning(null);
-          showNotice(`Assigned to ${userLabel(user)} as ${role}`);
+          showNotice(t('notices.assigned', { user: userLabel(user), role }));
         }}
       />
       <DeleteMemoDialog
@@ -100,7 +102,7 @@ const MemosPage: FC = () => {
         onClose={() => setDeleting(null)}
         onDeleted={(memo) => {
           setDeleting(null);
-          showNotice(`Deleted “${memo.title}”`);
+          showNotice(t('notices.deleted', { title: memo.title }));
         }}
       />
       {snackbar}

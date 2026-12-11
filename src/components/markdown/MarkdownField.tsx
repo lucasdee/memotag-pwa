@@ -8,6 +8,7 @@ import {
   Skeleton,
   Stack,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import MilkdownEditor from './MilkdownEditor';
 import EditorModeSwitch from './EditorModeSwitch';
 import { useEditorMode } from './useEditorMode';
@@ -29,6 +30,7 @@ const MarkdownField: FC<MarkdownEditorProps> = ({
   error = false,
   helperText,
 }) => {
+  const { t } = useTranslation();
   const id = useId();
   const labelId = `${id}-label`;
   const helperId = `${id}-helper`;
@@ -103,7 +105,11 @@ const MarkdownField: FC<MarkdownEditorProps> = ({
         ) : (
           <Suspense
             fallback={
-              <Skeleton variant='rectangular' height={144} aria-label={`Loading ${label}`} />
+              <Skeleton
+                variant='rectangular'
+                height={144}
+                aria-label={t('editor.loading', { label })}
+              />
             }
           >
             <RawMarkdownEditor {...surface} />

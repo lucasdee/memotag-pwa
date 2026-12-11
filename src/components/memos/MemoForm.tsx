@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import TagInput from './TagInput';
 import MarkdownEditor from '../markdown/MarkdownEditor';
 import { useAuth } from '../../auth/useAuth';
@@ -75,6 +76,7 @@ const MemoForm: FC<Props> = ({
   onDirtyChange,
 }) => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const userUuid = user?.uuid ?? null;
   const draftFor = memoUuid ?? null;
   const { data: tagCounts = [] } = useTagsQuery();
@@ -208,24 +210,20 @@ const MemoForm: FC<Props> = ({
           severity={legacyChangedSince ? 'warning' : 'info'}
           action={
             <Button color='inherit' size='small' onClick={loadCurrent}>
-              Discard them
+              {t('memoForm.discardThem')}
             </Button>
           }
         >
-          Restored changes you hadn’t saved ({formatDateTime(restored.savedAt)}).
-          {legacyChangedSince && ' The memo has been changed since; saving replaces those changes.'}
+          {t('memoForm.restored', { date: formatDateTime(restored.savedAt) })}
+          {legacyChangedSince && ` ${t('memoForm.restoredChangedSince')}`}
         </Alert>
       )}
       {conflict && (
         <Alert severity='warning'>
-          <Box>
-            This memo was changed elsewhere since you started editing it. Your changes are still
-            here: save them to replace the other changes, load the other version to drop yours, or
-            keep both by saving yours as a new memo.
-          </Box>
+          <Box>{t('memoForm.conflict')}</Box>
           <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
             <Button color='inherit' size='small' onClick={loadCurrent} loading={!outdated}>
-              Load their version
+              {t('memoForm.loadTheirs')}
             </Button>
             <Button
               color='inherit'
@@ -233,11 +231,11 @@ const MemoForm: FC<Props> = ({
               onClick={saveOverCurrent}
               loading={!outdated || saving}
             >
-              Save mine anyway
+              {t('memoForm.saveMine')}
             </Button>
             {onSaveAsNew && (
               <Button color='inherit' size='small' onClick={saveAsNew} loading={saving}>
-                Save as a new memo
+                {t('memoForm.saveAsNew')}
               </Button>
             )}
           </Stack>
@@ -255,18 +253,17 @@ const MemoForm: FC<Props> = ({
                 loading={saving}
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                Save as a new memo
+                {t('memoForm.saveAsNew')}
               </Button>
             )
           }
         >
-          Your changes can’t be saved to this memo any more: it was deleted, or you may no longer
-          edit it. They are still here, so you can save them as a new memo.
+          {t('memoForm.locked')}
         </Alert>
       )}
       {formError && <Alert severity='error'>{formError}</Alert>}
       <TextField
-        label='Title'
+        label={t('memoForm.title')}
         autoFocus={autoFocus}
         value={values.title}
         onChange={(event) => set('title', event.target.value)}
@@ -275,7 +272,7 @@ const MemoForm: FC<Props> = ({
       />
       <MarkdownEditor
         key={editor.key}
-        label='Content'
+        label={t('memoForm.content')}
         initialValue={editor.content}
         onChange={(content) => set('content', content)}
         error={!!errors.content}
@@ -289,7 +286,7 @@ const MemoForm: FC<Props> = ({
       />
       <Stack direction='row' spacing={1} sx={{ justifyContent: 'flex-end' }}>
         <Button component={RouterLink} to={cancelTo}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type='submit' variant='contained' loading={saving} disabled={locked}>
           {submitLabel}

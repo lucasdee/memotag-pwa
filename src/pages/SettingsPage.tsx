@@ -1,10 +1,12 @@
 import { useId, type FC } from 'react';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router';
 import { Box, Container, Paper, Tab, Tabs, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import type { LabelKey } from '../i18n/i18n';
 
-const tabs = [
-  { path: '/settings/local', key: 'local', label: 'Local' },
-  { path: '/settings/system', key: 'system', label: 'System' },
+const tabs: { path: string; key: string; labelKey: LabelKey }[] = [
+  { path: '/settings/local', key: 'local', labelKey: 'settings.tabs.local' },
+  { path: '/settings/system', key: 'system', labelKey: 'settings.tabs.system' },
 ];
 
 /**
@@ -13,6 +15,7 @@ const tabs = [
  */
 const SettingsPage: FC = () => {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   const idPrefix = useId();
   const active = tabs.find(({ path }) => pathname === path);
   const tabId = (key: string) => `${idPrefix}-tab-${key}`;
@@ -22,18 +25,18 @@ const SettingsPage: FC = () => {
     <Container maxWidth='sm' sx={{ py: 4 }}>
       <Paper sx={{ p: { xs: 3, sm: 4 } }}>
         <Typography variant='h5' component='h1' sx={{ mb: 2 }}>
-          Settings
+          {t('settings.title')}
         </Typography>
         {/* MUI logs an error for a value no tab has, which fails the E2E tests, so no match
             (/settings before its index route redirects) selects no tab instead. */}
         <Tabs value={active?.path ?? false} sx={{ borderBottom: 1, borderColor: 'divider' }}>
-          {tabs.map(({ path, key, label }) => (
+          {tabs.map(({ path, key, labelKey }) => (
             <Tab
               key={key}
               component={RouterLink}
               to={path}
               value={path}
-              label={label}
+              label={t(labelKey)}
               id={tabId(key)}
               aria-controls={panelId}
             />

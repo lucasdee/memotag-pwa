@@ -1,5 +1,6 @@
 import { Fragment, type FC, type ReactNode } from 'react';
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useMemoQuery } from '../../hooks/useMemos';
 import { errorMessage, hasStatus } from '../../api/errors';
 import type { MemoListItem } from '../../api/types';
@@ -21,18 +22,19 @@ type Props = {
  */
 const MemoLoader: FC<Props> = ({ memoUuid, children }) => {
   const { data: item, isPending, isError, error, refetch, isRefetching } = useMemoQuery(memoUuid);
+  const { t } = useTranslation();
 
   if (isPending) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-        <CircularProgress aria-label='Loading memo' />
+        <CircularProgress aria-label={t('memo.loading')} />
       </Box>
     );
   }
 
   const retry = (
     <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-      Retry
+      {t('common.retry')}
     </Button>
   );
   // The API answers 403 for missing memos too, so it doesn't reveal which exist.
@@ -40,10 +42,10 @@ const MemoLoader: FC<Props> = ({ memoUuid, children }) => {
 
   if (!item) {
     return gone ? (
-      <Alert severity='warning'>This memo doesn’t exist, or you don’t have access to it.</Alert>
+      <Alert severity='warning'>{t('memo.notFound')}</Alert>
     ) : (
       <Alert severity='error' action={retry}>
-        Could not load the memo. {errorMessage(error)}
+        {t('memo.loadFailed', { error: errorMessage(error) })}
       </Alert>
     );
   }
@@ -53,12 +55,11 @@ const MemoLoader: FC<Props> = ({ memoUuid, children }) => {
       {isError &&
         (gone ? (
           <Alert severity='warning' sx={{ mb: 2 }}>
-            This memo no longer exists, or you no longer have access to it. What you see is how it
-            was.
+            {t('memo.gone')}
           </Alert>
         ) : (
           <Alert severity='warning' action={retry} sx={{ mb: 2 }}>
-            Could not refresh the memo, so this may not be its latest version. {errorMessage(error)}
+            {t('memo.refreshFailed', { error: errorMessage(error) })}
           </Alert>
         ))}
       {/* Keyed, so state below starts afresh for another memo. */}

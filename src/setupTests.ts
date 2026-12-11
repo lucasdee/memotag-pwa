@@ -6,8 +6,12 @@ import { server } from './test/server';
 import { resetMockApi } from './test/handlers';
 import { tokenStore } from './api/tokenStore';
 import { installDomPolyfills } from './test/domPolyfills';
+import { initI18n } from './i18n/i18n';
 
 installDomPolyfills();
+
+// The app's texts, as main.tsx loads them before rendering.
+await initI18n();
 
 // Memos load Milkdown (and CodeMirror) lazily, and the first import in a test file can
 // take seconds under coverage with every worker busy, past the 1 s that findBy and

@@ -6,7 +6,6 @@ import {
   canEditMemo,
   canRemoveAssignment,
   isAuthor,
-  roleDescriptions,
 } from '../permissions';
 import type { Memo, Role } from '../../api/types';
 
@@ -92,9 +91,5 @@ describe('memo permissions', () => {
         false,
       );
     });
-  });
-
-  it('describes every role', () => {
-    expect(Object.keys(roleDescriptions).sort()).toEqual(['ADMIN', 'MOD', 'USER']);
   });
 });

@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined';
+import { useTranslation } from 'react-i18next';
 import RemoveAssignmentDialog from './RemoveAssignmentDialog';
 import { useAssignmentsQuery } from '../../hooks/useMemos';
 import { useAuth } from '../../auth/useAuth';
@@ -46,20 +47,23 @@ const assignerLabel = (a: MemoAssignment) =>
 const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
   const { memo, role } = item;
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { data, isPending, isError, error, refetch, isRefetching } = useAssignmentsQuery(memo.uuid);
   const [removing, setRemoving] = useState<MemoAssignment | null>(null);
   const [notice, setNotice] = useState<string | undefined>();
   const leaving = removing !== null && removing.userUuid === user?.uuid;
 
   const assignedText = (a: MemoAssignment) => {
-    const by = a.assignedByUuid === user?.uuid ? 'you' : assignerLabel(a);
-    return `Assigned by ${by} on ${formatDate(a.assignedAt)}`;
+    const date = formatDate(a.assignedAt);
+    return a.assignedByUuid === user?.uuid
+      ? t('assignees.assignedByYou', { date })
+      : t('assignees.assignedBy', { user: assignerLabel(a), date });
   };
 
   return (
     <Box component='section' aria-labelledby='memo-assignees-title'>
       <Typography id='memo-assignees-title' variant='h6' component='h2' gutterBottom>
-        Shared with
+        {t('assignees.title')}
       </Typography>
 
       {notice && (
@@ -70,7 +74,7 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
 
       {isPending && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-          <CircularProgress size={28} aria-label='Loading assignees' />
+          <CircularProgress size={28} aria-label={t('assignees.loading')} />
         </Box>
       )}
 
@@ -79,16 +83,16 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
           severity='error'
           action={
             <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-              Retry
+              {t('common.retry')}
             </Button>
           }
         >
-          Could not load who the memo is shared with. {errorMessage(error)}
+          {t('assignees.loadFailed', { error: errorMessage(error) })}
         </Alert>
       )}
 
       {data && (
-        <List aria-label='Assignees' disablePadding>
+        <List aria-label={t('assignees.list')} disablePadding>
           {data.map((a) => {
             const label = assigneeLabel(a);
             const self = a.userUuid === user?.uuid;
@@ -108,14 +112,14 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
                   removable &&
                   (self ? (
                     <Button size='small' color='error' onClick={() => setRemoving(a)}>
-                      Leave
+                      {t('assignees.leave')}
                     </Button>
                   ) : (
-                    <Tooltip title='Remove'>
+                    <Tooltip title={t('assignees.remove')}>
                       <IconButton
                         edge='end'
                         color='error'
-                        aria-label={`Remove ${label}`}
+                        aria-label={t('assignees.removeLabel', { user: label })}
                         onClick={() => setRemoving(a)}
                       >
                         <PersonRemoveOutlinedIcon />
@@ -133,8 +137,10 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
                     >
                       <span>{label}</span>
                       <Chip label={a.role} size='small' />
-                      {author && <Chip label='Author' size='small' color='primary' />}
-                      {self && <Chip label='You' size='small' variant='outlined' />}
+                      {author && (
+                        <Chip label={t('assignees.author')} size='small' color='primary' />
+                      )}
+                      {self && <Chip label={t('assignees.you')} size='small' variant='outlined' />}
                     </Stack>
                   }
                   secondary={author ? undefined : assignedText(a)}
@@ -160,7 +166,7 @@ const MemoAssignees: FC<Props> = ({ item, onLeft }) => {
             return;
           }
           setRemoving(null);
-          setNotice(`Removed ${assigneeLabel(removed)}`);
+          setNotice(t('notices.removed', { user: assigneeLabel(removed) }));
         }}
       />
     </Box>

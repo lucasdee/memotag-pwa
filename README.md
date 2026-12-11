@@ -40,6 +40,13 @@ npm run format
 npm run format:check
 ```
 
+Check the translations, and regenerate their key types after changing `src/i18n/locales/en/translation.json`:
+
+```bash
+npm run i18n:check
+npm run i18n:types
+```
+
 ## Features
 
 - Home screen, registration, login, a profile page and a Settings page (a Local tab for this device's settings, and a System tab for settings that apply to everyone), with routes only signed-in users can open. Signed-in pages have an app bar with the Memotag logo (`public/logo.svg`), dark in every theme so the logo reads on it. On phones (screens narrower than 600 px) the app bar's links and Log out are in a menu
@@ -117,7 +124,8 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 - `package.json` — scripts and dependencies
 - `vite.config.ts` — plugin and PWA configuration
 - `index.html` — app entry, with a script that applies the stored theme before the app loads
-- `src/main.tsx` — app bootstrap (theme, React Query, a data router so pages can block navigation, auth) and SW registration
+- `src/main.tsx` — app bootstrap (texts, theme, React Query, a data router so pages can block navigation, auth) and SW registration
+- `src/i18n/` — the app's texts: the i18next instance (`i18n.ts`), one catalog per language (`locales/<language>/translation.json`), and the key types generated from the English one (`generated/`); `i18next.config.ts` configures `i18next-cli`, which `npm run i18n:check` runs
 - `src/App.tsx` — routes
 - `src/hooks/useUnsavedChangesGuard.ts`, `src/components/UnsavedChangesDialog.tsx` — asking before leaving a form with unsaved changes; `src/hooks/unsavedChangesContext.ts` lets the app bar's Log out ask too; `src/utils/memoDrafts.ts` keeps the memo forms' unsaved changes as drafts
 - `src/api/` — API client, session handling and generated types

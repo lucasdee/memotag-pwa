@@ -9,6 +9,7 @@ import {
   DialogTitle,
   Stack,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useDeleteMemo } from '../../hooks/useMemos';
 import { errorMessage } from '../../api/errors';
 import type { Memo } from '../../api/types';
@@ -31,27 +32,26 @@ const DeleteMemoDialog: FC<Props> = ({ memo, onClose, onDeleted }) => (
 
 const DeleteMemoConfirm: FC<Props & { memo: Memo }> = ({ memo, onClose, onDeleted }) => {
   const deleteMemo = useDeleteMemo();
+  const { t } = useTranslation();
 
   return (
     <>
-      <DialogTitle>Delete “{memo.title}”?</DialogTitle>
+      <DialogTitle>{t('deleteMemo.title', { title: memo.title })}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           {deleteMemo.isError && <Alert severity='error'>{errorMessage(deleteMemo.error)}</Alert>}
-          <DialogContentText>
-            The memo is deleted for everyone it is shared with. This can’t be undone.
-          </DialogContentText>
+          <DialogContentText>{t('deleteMemo.text')}</DialogContentText>
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{t('common.cancel')}</Button>
         <Button
           color='error'
           variant='contained'
           loading={deleteMemo.isPending}
           onClick={() => deleteMemo.mutate(memo.uuid, { onSuccess: () => onDeleted(memo) })}
         >
-          Delete
+          {t('common.delete')}
         </Button>
       </DialogActions>
     </>

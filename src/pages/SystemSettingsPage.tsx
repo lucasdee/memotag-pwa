@@ -9,6 +9,7 @@ import {
   Switch,
   Typography,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage } from '../api/errors';
 import { useSystemSettingsQuery, useUpdateSystemSettings } from '../hooks/useSystemSettings';
@@ -20,6 +21,7 @@ import type { SystemSettings } from '../api/types';
  */
 const SystemSettingsPage: FC = () => {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { data, isPending, isError, error, refetch, isRefetching } = useSystemSettingsQuery();
   const update = useUpdateSystemSettings();
   // What the admin just chose, and the settings they chose it in. React Query reports a
@@ -33,7 +35,7 @@ const SystemSettingsPage: FC = () => {
   if (isPending) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-        <CircularProgress aria-label='Loading system settings' />
+        <CircularProgress aria-label={t('systemSettings.loading')} />
       </Box>
     );
   }
@@ -44,11 +46,11 @@ const SystemSettingsPage: FC = () => {
         severity='error'
         action={
           <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-            Retry
+            {t('common.retry')}
           </Button>
         }
       >
-        Could not load the system settings. {errorMessage(error)}
+        {t('systemSettings.loadFailed', { error: errorMessage(error) })}
       </Alert>
     );
   }
@@ -64,16 +66,17 @@ const SystemSettingsPage: FC = () => {
   return (
     <Stack spacing={3}>
       <Typography variant='body2' color='text.secondary'>
-        {isAdmin
-          ? 'These settings apply to everyone who uses Memotag.'
-          : 'These settings apply to everyone who uses Memotag. Only administrators can change them.'}
+        {t('systemSettings.intro')}
+        {!isAdmin && ` ${t('systemSettings.adminsOnly')}`}
       </Typography>
       {update.isError && (
-        <Alert severity='error'>Could not save the change. {errorMessage(update.error)}</Alert>
+        <Alert severity='error'>
+          {t('systemSettings.saveFailed', { error: errorMessage(update.error) })}
+        </Alert>
       )}
       <Stack spacing={0.5}>
         <FormControlLabel
-          label='Allow new users to register'
+          label={t('systemSettings.allowRegistration')}
           control={
             <Switch
               checked={registrationEnabled}
@@ -84,7 +87,7 @@ const SystemSettingsPage: FC = () => {
           }
         />
         <Typography id={registrationHelpId} variant='caption' color='text.secondary'>
-          When this is off, registering is greyed out and only existing users can log in.
+          {t('systemSettings.allowRegistrationHelp')}
         </Typography>
       </Stack>
     </Stack>

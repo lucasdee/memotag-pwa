@@ -37,6 +37,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # The translations (i18next.config.ts): the key types are up to date, no UI text is left
+      # in a component, every key has a text in every language, and no key is unused.
+      - name: Check translations
+        run: npm run i18n:check
+
       # Covers the files ESLint does not read: JSON, Markdown, CSS, YAML.
       - name: Check formatting
         run: npm run format:check

@@ -3,6 +3,7 @@ import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-rout
 import { Box, Button, Container, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import { useTranslation } from 'react-i18next';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import MemoForm from '../components/memos/MemoForm';
 import MemoLoader from '../components/memos/MemoLoader';
@@ -31,6 +32,7 @@ import type { NoticeState } from '../hooks/useNotice';
  */
 const MemoEditorPage: FC = () => {
   const { memoUuid = '' } = useParams();
+  const { t } = useTranslation();
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
@@ -40,7 +42,7 @@ const MemoEditorPage: FC = () => {
         startIcon={<ArrowBackIcon />}
         sx={{ mb: 2 }}
       >
-        Back to memo
+        {t('memo.backToMemo')}
       </Button>
       <MemoLoader memoUuid={memoUuid}>
         {(item, { gone }) => <MemoEditor item={item} gone={gone} />}
@@ -52,6 +54,7 @@ const MemoEditorPage: FC = () => {
 const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) => {
   const { memo, role } = item;
   const { user } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const updateMemo = useUpdateMemo();
   const createMemo = useCreateMemo();
@@ -76,14 +79,14 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
 
   const save = async (values: MemoValues, { expectedVersion }: { expectedVersion?: number }) => {
     await updateMemo.mutateAsync({ memoUuid: memo.uuid, changes: { ...values, expectedVersion } });
-    goTo(viewPath, `Saved “${values.title}”`);
+    goTo(viewPath, t('notices.saved', { title: values.title }));
   };
 
   // Titled as a copy, so the list doesn't show two memos by the same name.
   const saveAsNew = async (values: MemoValues) => {
     const title = copyTitle(values.title);
     const created = await createMemo.mutateAsync({ ...values, title });
-    goTo(memoPath(created.uuid), `Saved your changes as a new memo, “${title}”`);
+    goTo(memoPath(created.uuid), t('notices.savedAsNew', { title }));
   };
 
   if (!editable && !dirty && !hadDraft) return <Navigate to={viewPath} replace />;
@@ -92,7 +95,7 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
     <Box sx={{ p: { xs: 1.5, sm: 2 }, mx: { xs: -1, sm: 0 } }}>
       <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
         <Typography variant='h5' component='h1' gutterBottom>
-          Edit memo
+          {t('memoForm.editTitle')}
         </Typography>
         {deletable && (
           <Button
@@ -101,14 +104,14 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
             onClick={() => setConfirmingDelete(true)}
             sx={{ flexShrink: 0, alignSelf: 'flex-start' }}
           >
-            Delete
+            {t('common.delete')}
           </Button>
         )}
       </Stack>
       <DeleteMemoDialog
         memo={confirmingDelete ? memo : null}
         onClose={() => setConfirmingDelete(false)}
-        onDeleted={(deleted) => goTo('/memos', `Deleted “${deleted.title}”`)}
+        onDeleted={(deleted) => goTo('/memos', t('notices.deleted', { title: deleted.title }))}
       />
       <MemoMeta item={item} currentUserUuid={user?.uuid} />
       <MemoForm
@@ -117,7 +120,7 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
         version={memo.version}
         locked={locked}
         onSaveAsNew={saveAsNew}
-        submitLabel='Save changes'
+        submitLabel={t('memoForm.saveChanges')}
         onSubmit={save}
         cancelTo={viewPath}
         onDirtyChange={setDirty}
