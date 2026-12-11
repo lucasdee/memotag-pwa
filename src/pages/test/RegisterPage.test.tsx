@@ -188,9 +188,20 @@ describe('RegisterPage', () => {
   });
 
   it('greys out the form, keeping what was typed, when registration was turned off meanwhile', async () => {
+    // An admin turns registration off once the page has loaded its settings: just before the
+    // registration arrives, which the fake API then refuses. Turning it off any earlier could
+    // reach the page's own settings request, if that is still on its way, and grey out the form
+    // before it is sent.
+    server.use(
+      http.post(
+        api('/auth/register'),
+        () => {
+          mockApi.settings = { registrationEnabled: false };
+        },
+        { once: true },
+      ),
+    );
     const { user } = await renderRegister();
-    // An admin turns registration off after the page loaded its settings.
-    mockApi.settings = { registrationEnabled: false };
 
     await fillAndSubmit(user, VALID);
 
