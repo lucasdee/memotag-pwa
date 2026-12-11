@@ -12,7 +12,7 @@ Stack: Node ≥ 26, TypeScript 6, React 19, Vite 8 with `vite-plugin-pwa`, MUI 9
 
 ```bash
 npm run dev               # Vite on http://localhost:5173 (talks to VITE_API_URL, default http://localhost:3000)
-npm run build             # tsc -b (app, vite.config.ts, e2e) then vite build into dist/
+npm run build             # tsc -b (app, vite.config.ts, i18next.config.ts, e2e) then vite build into dist/
 npx vitest run            # unit tests once (npm run test starts watch mode)
 npx vitest run src/pages/test/MemoPage.test.tsx   # one file
 npm run test:coverage     # unit tests with the 90% thresholds, as CI runs them
@@ -38,7 +38,7 @@ src/
   config.ts              API_URL from VITE_API_URL
   queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry and fail at once offline
   api/                   client.ts (apiFetch), session.ts (authFetch, refresh), tokenStore.ts, errors.ts,
-                         auth.ts / memos.ts / users.ts (one function per endpoint), types.ts, generated/api.ts
+                         auth.ts / memos.ts / users.ts / settings.ts (one function per endpoint), types.ts, generated/api.ts
   auth/                  AuthProvider, useAuth, RequireAuth, PublicOnly
   pages/                 one component per route
   components/            AppLayout (app bar, Log out), dialogs, memos/, markdown/
@@ -48,7 +48,7 @@ src/
   i18n/                  i18n.ts (the i18next instance, initI18n, setLanguagePreference, LabelKey),
                          locales/<lang>/translation.json (the texts: en, pl), languagePreference.ts and
                          useLanguagePreference.ts (System, English or Polski, in localStorage),
-                         generated/ (key types from `npm run i18n:types`: never edit)
+                         generated/ (key types from `npm run i18n:types`: never edit resources.d.ts)
   utils/                 permissions.ts, validation.ts, memoDrafts.ts, paths.ts, format.ts
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
@@ -142,7 +142,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 ## Style
 
-- Prettier: single quotes (JSX too), semicolons, trailing commas, width 100, LF line endings, 2 spaces. ESLint runs Prettier as a rule for TS files; `format:check` covers JSON, Markdown, CSS and YAML. The README and `src/api/generated` are Prettier-ignored.
+- Prettier: single quotes (JSX too), semicolons, trailing commas, width 100, LF line endings, 2 spaces. ESLint runs Prettier as a rule for TS files, and `format:check` checks every file Prettier formats, TS included. The README and `src/api/generated` are Prettier-ignored.
 - Function components typed as `FC<Props>`; components and pages are default exports. `import type` for types (`verbatimModuleSyntax`).
 - Comments explain _why_, in full sentences: the API behaviour a check mirrors, the race it closes, the browser quirk it works around. Exported functions, hooks and props get a JSDoc summary. Match that when adding code; don't comment what the code already says.
 - UI text and error messages are user-facing sentences, written in the catalog (see Text and languages). Validation messages match the API's wording (`Please provide a title that is at least 3 characters long`).
