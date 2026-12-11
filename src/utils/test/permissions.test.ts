@@ -6,8 +6,9 @@ import {
   canEditMemo,
   canRemoveAssignment,
   isAuthor,
+  memoPermissions,
 } from '../permissions';
-import type { Memo, Role } from '../../api/types';
+import type { Memo, MemoListItem, Role } from '../../api/types';
 
 describe('isAuthor', () => {
   const memo = { authorUuid: 'u-1' } as Memo;
@@ -18,6 +19,19 @@ describe('isAuthor', () => {
     [undefined, false],
   ])('user %s: %s', (userUuid, expected) => {
     expect(isAuthor(memo, userUuid)).toBe(expected);
+  });
+});
+
+describe('memoPermissions', () => {
+  const item = (role: Role) => ({ memo: { authorUuid: 'u-1' }, role }) as MemoListItem;
+
+  it.each<[string, Role, string, ReturnType<typeof memoPermissions>]>([
+    ['the author', 'ADMIN', 'u-1', { canEdit: true, canDelete: true, canAssign: true }],
+    ['an ADMIN', 'ADMIN', 'u-2', { canEdit: true, canDelete: true, canAssign: true }],
+    ['a MOD', 'MOD', 'u-2', { canEdit: true, canDelete: false, canAssign: true }],
+    ['a USER', 'USER', 'u-2', { canEdit: false, canDelete: false, canAssign: false }],
+  ])('%s', (_label, role, userUuid, expected) => {
+    expect(memoPermissions(item(role), userUuid)).toEqual(expected);
   });
 });
 

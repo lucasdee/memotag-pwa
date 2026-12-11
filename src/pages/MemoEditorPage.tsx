@@ -1,5 +1,5 @@
 import { useState, type FC } from 'react';
-import { Navigate, Link as RouterLink, useNavigate, useParams } from 'react-router';
+import { Navigate, Link as RouterLink, useParams } from 'react-router';
 import { Box, Button, Container, Stack, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
@@ -12,12 +12,13 @@ import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useCreateMemo, useUpdateMemo } from '../hooks/useMemos';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { useAuth } from '../auth/useAuth';
-import { canDeleteMemo, canEditMemo, isAuthor } from '../utils/permissions';
+import { memoPermissions } from '../utils/permissions';
 import { memoPath } from '../utils/paths';
 import { readMemoDraft } from '../utils/memoDrafts';
 import type { MemoListItem } from '../api/types';
 import { copyTitle, type MemoValues } from '../utils/validation';
-import type { NoticeState } from '../hooks/useNotice';
+import { useNavigateWithNotice } from '../hooks/useNotice';
+import { memoSectionSx } from '../components/memos/memoSectionSx';
 
 /**
  * A memo's edit form, for its author, MODs and ADMINs; anyone else is sent to the memo's
@@ -52,10 +53,10 @@ const MemoEditorPage: FC = () => {
 };
 
 const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) => {
-  const { memo, role } = item;
+  const { memo } = item;
   const { user } = useAuth();
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const navigateWithNotice = useNavigateWithNotice();
   const updateMemo = useUpdateMemo();
   const createMemo = useCreateMemo();
   // Read once: a draft kept for a memo the user may no longer edit is still shown, to save
@@ -64,17 +65,14 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [dirty, setDirty] = useState(false);
   const guard = useUnsavedChangesGuard(dirty);
-  const author = isAuthor(memo, user?.uuid);
-  const editable = canEditMemo(role, author);
+  const { canEdit: editable, canDelete: deletable } = memoPermissions(item, user?.uuid);
   const locked = gone || !editable;
-  const deletable = canDeleteMemo(role, author);
   const viewPath = memoPath(memo.uuid);
 
   /** Leaves after saving or deleting the memo, so without asking about changes. */
   const goTo = (path: string, notice: string) => {
-    const state: NoticeState = { notice };
     guard.allowNavigation();
-    navigate(path, { state });
+    navigateWithNotice(path, notice);
   };
 
   const save = async (values: MemoValues, { expectedVersion }: { expectedVersion?: number }) => {
@@ -92,7 +90,7 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
   if (!editable && !dirty && !hadDraft) return <Navigate to={viewPath} replace />;
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 2 }, mx: { xs: -1, sm: 0 } }}>
+    <Box sx={memoSectionSx}>
       <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
         <Typography variant='h5' component='h1' gutterBottom>
           {t('memoForm.editTitle')}

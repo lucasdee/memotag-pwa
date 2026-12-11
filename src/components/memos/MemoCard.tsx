@@ -1,25 +1,13 @@
 import { useState, type FC } from 'react';
 import { Link as RouterLink } from 'react-router';
-import {
-  Box,
-  Button,
-  Card,
-  CardActions,
-  CardContent,
-  Chip,
-  Link,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Card, CardContent, Chip, Link, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
-import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
 import type { MemoListItem } from '../../api/types';
-import { canAssign, canDeleteMemo, canEditMemo, isAuthor } from '../../utils/permissions';
+import { memoPermissions } from '../../utils/permissions';
 import { formatDate } from '../../utils/format';
-import { memoEditPath, memoPath } from '../../utils/paths';
+import { memoPath } from '../../utils/paths';
 import AuthorChip from './AuthorChip';
+import MemoActions from './MemoActions';
 import MemoTags from './MemoTags';
 import MarkdownViewer from '../markdown/MarkdownViewer';
 
@@ -41,10 +29,6 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
   const titleId = `memo-title-${memo.uuid}`;
   const viewPath = memoPath(memo.uuid);
   const [clamped, setClamped] = useState(false);
-  const author = isAuthor(memo, currentUserUuid);
-  const editable = canEditMemo(role, author);
-  const deletable = canDeleteMemo(role, author);
-  const showAssign = canAssign(role);
 
   return (
     <Card component='article' aria-labelledby={titleId} variant='outlined'>
@@ -79,39 +63,13 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
         )}
         <MemoTags tags={memo.tags} />
       </CardContent>
-      {(editable || showAssign || deletable) && (
-        <CardActions sx={{ px: 2, pb: 2 }}>
-          {editable && (
-            <Button
-              size='small'
-              component={RouterLink}
-              to={memoEditPath(memo.uuid)}
-              startIcon={<EditOutlinedIcon />}
-            >
-              {t('common.edit')}
-            </Button>
-          )}
-          {showAssign && (
-            <Button
-              size='small'
-              startIcon={<PersonAddAlt1OutlinedIcon />}
-              onClick={() => onAssign(item)}
-            >
-              {t('common.assign')}
-            </Button>
-          )}
-          {deletable && (
-            <Button
-              size='small'
-              color='error'
-              startIcon={<DeleteOutlinedIcon />}
-              onClick={() => onDelete(item)}
-            >
-              {t('common.delete')}
-            </Button>
-          )}
-        </CardActions>
-      )}
+      <MemoActions
+        variant='card'
+        memo={memo}
+        permissions={memoPermissions(item, currentUserUuid)}
+        onAssign={() => onAssign(item)}
+        onDelete={() => onDelete(item)}
+      />
     </Card>
   );
 };

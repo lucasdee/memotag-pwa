@@ -10,7 +10,8 @@ import type {
   TagCount,
 } from './types';
 
-const memoPath = (memoUuid: string) => `/memos/${encodeURIComponent(memoUuid)}`;
+/** The API's path of a memo (the app's own address of it is utils/paths.ts's memoPath). */
+const memoEndpoint = (memoUuid: string) => `/memos/${encodeURIComponent(memoUuid)}`;
 
 /** The memos assigned to the signed-in user (including their own), with their role on each. */
 export const listMemos = (query: MemoListQuery = {}) =>
@@ -21,21 +22,21 @@ export const createMemo = (body: MemoCreateRequest) =>
   authFetch<Memo>('/memos/create', { method: 'POST', body });
 
 /** The signed-in user's assignment to a memo, with the memo. */
-export const getMemo = (memoUuid: string) => authFetch<MemoOnUser>(memoPath(memoUuid));
+export const getMemo = (memoUuid: string) => authFetch<MemoOnUser>(memoEndpoint(memoUuid));
 
 /**
  * Changes a memo's title, content and tags; fields left out stay. Only its author, MODs
  * and ADMINs can do this.
  */
 export const updateMemo = (memoUuid: string, body: MemoUpdateRequest) =>
-  authFetch<Memo>(memoPath(memoUuid), { method: 'PATCH', body });
+  authFetch<Memo>(memoEndpoint(memoUuid), { method: 'PATCH', body });
 
 /**
  * Deletes a memo for everyone it is assigned to, with its assignments and tag links.
  * Only its author and ADMINs can do this.
  */
 export const deleteMemo = (memoUuid: string) =>
-  authFetch<void>(memoPath(memoUuid), { method: 'DELETE' });
+  authFetch<void>(memoEndpoint(memoUuid), { method: 'DELETE' });
 
 /** Assigns a memo to another user. MODs can assign USER; ADMINs any role. */
 export const assignMemo = (body: MemoOnUserCreateRequest) =>
@@ -43,14 +44,14 @@ export const assignMemo = (body: MemoOnUserCreateRequest) =>
 
 /** Everyone a memo is assigned to, oldest assignment first. */
 export const listAssignments = (memoUuid: string) =>
-  authFetch<MemoAssignment[]>(`${memoPath(memoUuid)}/assignments`);
+  authFetch<MemoAssignment[]>(`${memoEndpoint(memoUuid)}/assignments`);
 
 /**
  * Removes a user's assignment to a memo; removing your own leaves the memo. See
  * `canRemoveAssignment` for who may. The author's assignment can't be removed.
  */
 export const removeAssignment = (memoUuid: string, userUuid: string) =>
-  authFetch<void>(`${memoPath(memoUuid)}/assignments/${encodeURIComponent(userUuid)}`, {
+  authFetch<void>(`${memoEndpoint(memoUuid)}/assignments/${encodeURIComponent(userUuid)}`, {
     method: 'DELETE',
   });
 

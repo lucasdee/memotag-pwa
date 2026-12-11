@@ -39,11 +39,7 @@ const RemoveAssignmentConfirm: FC<Props & { assignment: MemoAssignment }> = ({
 }) => {
   const remove = useRemoveAssignment();
   const { t } = useTranslation();
-  const label = userLabel({
-    uuid: assignment.userUuid,
-    username: assignment.username,
-    displayName: assignment.displayName,
-  });
+  const label = userLabel(assignment);
 
   return (
     <Confirmation
