@@ -1,13 +1,6 @@
 import type { FC } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-} from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import ConfirmDialog, { Confirmation } from './ConfirmDialog';
 
 type Props = {
   open: boolean;
@@ -25,18 +18,16 @@ type Props = {
 const UnsavedChangesDialog: FC<Props> = ({ open, onKeepEditing, onDiscard, discardLabel }) => {
   const { t } = useTranslation();
   return (
-    <Dialog open={open} onClose={onKeepEditing} fullWidth maxWidth='xs'>
-      <DialogTitle>{t('unsavedChanges.title')}</DialogTitle>
-      <DialogContent>
-        <DialogContentText>{t('unsavedChanges.text')}</DialogContentText>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onKeepEditing}>{t('unsavedChanges.keepEditing')}</Button>
-        <Button color='error' variant='contained' onClick={onDiscard}>
-          {discardLabel ?? t('unsavedChanges.discard')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <ConfirmDialog open={open} onClose={onKeepEditing}>
+      <Confirmation
+        title={t('unsavedChanges.title')}
+        text={t('unsavedChanges.text')}
+        confirmLabel={discardLabel ?? t('unsavedChanges.discard')}
+        onConfirm={onDiscard}
+        cancelLabel={t('unsavedChanges.keepEditing')}
+        onCancel={onKeepEditing}
+      />
+    </ConfirmDialog>
   );
 };
 

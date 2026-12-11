@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import MemoCard from '../components/memos/MemoCard';
 import AssignMemoDialog from '../components/memos/AssignMemoDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
+import RetryButton from '../components/RetryButton';
 import { useMemosQuery } from '../hooks/useMemos';
 import { useAuth } from '../auth/useAuth';
 import { useNotice } from '../hooks/useNotice';
@@ -49,14 +50,7 @@ const MemosPage: FC = () => {
       )}
 
       {isError && (
-        <Alert
-          severity='error'
-          action={
-            <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-              {t('common.retry')}
-            </Button>
-          }
-        >
+        <Alert severity='error' action={<RetryButton onRetry={refetch} retrying={isRefetching} />}>
           {t('memos.loadFailed', { error: errorMessage(error) })}
         </Alert>
       )}

@@ -1,6 +1,7 @@
 import { Fragment, type FC, type ReactNode } from 'react';
-import { Alert, Box, Button, CircularProgress } from '@mui/material';
+import { Alert, Box, CircularProgress } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import RetryButton from '../RetryButton';
 import { useMemoQuery } from '../../hooks/useMemos';
 import { errorMessage, hasStatus } from '../../api/errors';
 import type { MemoListItem } from '../../api/types';
@@ -32,11 +33,7 @@ const MemoLoader: FC<Props> = ({ memoUuid, children }) => {
     );
   }
 
-  const retry = (
-    <Button color='inherit' size='small' onClick={() => refetch()} loading={isRefetching}>
-      {t('common.retry')}
-    </Button>
-  );
+  const retry = <RetryButton onRetry={refetch} retrying={isRefetching} />;
   // The API answers 403 for missing memos too, so it doesn't reveal which exist.
   const gone = isError && hasStatus(error, 403, 404);
 

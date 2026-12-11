@@ -1,15 +1,6 @@
 import type { FC } from 'react';
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  Stack,
-} from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import ConfirmDialog, { Confirmation } from '../ConfirmDialog';
 import { useDeleteMemo } from '../../hooks/useMemos';
 import { errorMessage } from '../../api/errors';
 import type { Memo } from '../../api/types';
@@ -23,11 +14,11 @@ type Props = {
 
 /** Asks before deleting a memo. Only offered to the memo's author and ADMINs. */
 const DeleteMemoDialog: FC<Props> = ({ memo, onClose, onDeleted }) => (
-  <Dialog open={memo !== null} onClose={onClose} fullWidth maxWidth='xs'>
+  <ConfirmDialog open={memo !== null} onClose={onClose}>
     {memo && (
       <DeleteMemoConfirm key={memo.uuid} memo={memo} onClose={onClose} onDeleted={onDeleted} />
     )}
-  </Dialog>
+  </ConfirmDialog>
 );
 
 const DeleteMemoConfirm: FC<Props & { memo: Memo }> = ({ memo, onClose, onDeleted }) => {
@@ -35,26 +26,15 @@ const DeleteMemoConfirm: FC<Props & { memo: Memo }> = ({ memo, onClose, onDelete
   const { t } = useTranslation();
 
   return (
-    <>
-      <DialogTitle>{t('deleteMemo.title', { title: memo.title })}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2}>
-          {deleteMemo.isError && <Alert severity='error'>{errorMessage(deleteMemo.error)}</Alert>}
-          <DialogContentText>{t('deleteMemo.text')}</DialogContentText>
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
-        <Button
-          color='error'
-          variant='contained'
-          loading={deleteMemo.isPending}
-          onClick={() => deleteMemo.mutate(memo.uuid, { onSuccess: () => onDeleted(memo) })}
-        >
-          {t('common.delete')}
-        </Button>
-      </DialogActions>
-    </>
+    <Confirmation
+      title={t('deleteMemo.title', { title: memo.title })}
+      text={t('deleteMemo.text')}
+      error={deleteMemo.isError ? errorMessage(deleteMemo.error) : undefined}
+      confirmLabel={t('common.delete')}
+      loading={deleteMemo.isPending}
+      onConfirm={() => deleteMemo.mutate(memo.uuid, { onSuccess: () => onDeleted(memo) })}
+      onCancel={onClose}
+    />
   );
 };
 
