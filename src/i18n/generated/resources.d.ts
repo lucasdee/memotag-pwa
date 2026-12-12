@@ -191,6 +191,7 @@ export default interface Resources {
       "loading": "Loading memos",
       "new": "New memo",
       "search": {
+        "byTags": "Filter by tags",
         "clear": "Clear search",
         "filtered": "Filtered",
         "matchAll": "all these tags",
@@ -199,8 +200,7 @@ export default interface Resources {
         "noMatches": "No memos match your search",
         "tagCount_one": "{{count, number}} memo",
         "tagCount_other": "{{count, number}} memos",
-        "title": "Search",
-        "titleLabel": "Title"
+        "titleLabel": "Search titles"
       },
       "title": "My memos"
     },

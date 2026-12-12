@@ -143,8 +143,8 @@ describe('MemosPage', () => {
         .getAllByRole('article')
         .map((article) => within(article).getByRole('heading').textContent);
 
-    const searchButton = () => screen.getByRole('button', { name: /^Search/ });
-    const titleField = () => screen.getByRole('combobox', { name: 'Title' });
+    const tagsButton = () => screen.getByRole('button', { name: /^Filter by tags/ });
+    const titleField = () => screen.getByRole('combobox', { name: 'Search titles' });
     const tagsField = () => screen.getByRole('combobox', { name: 'Tags' });
 
     /** Seeds three memos with tags, Report the newest. */
@@ -154,13 +154,12 @@ describe('MemosPage', () => {
       seedMemo({ title: 'Report', tags: ['work'], createdAt: '2026-01-03T00:00:00Z' });
     };
 
-    it('starts collapsed, and searches the titles once typing pauses', async () => {
+    it('shows the title field with the tags collapsed, and searches titles once typing pauses', async () => {
       seedTagged();
       const { user } = renderMemos();
       await screen.findByRole('article', { name: 'Report' });
-      expect(searchButton()).toHaveAttribute('aria-expanded', 'false');
+      expect(tagsButton()).toHaveAttribute('aria-expanded', 'false');
 
-      await user.click(searchButton());
       await user.type(titleField(), 'PLAN');
 
       await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
@@ -179,7 +178,6 @@ describe('MemosPage', () => {
       );
       const { user } = renderMemos();
       await screen.findByRole('article', { name: 'Report' });
-      await user.click(searchButton());
 
       // Spaces don't count.
       await user.type(titleField(), ' p');
@@ -188,21 +186,17 @@ describe('MemosPage', () => {
 
       expect(searched).toEqual([]);
       expect(listed()).toEqual(['Report', 'Garden plan', 'Weekly plan']);
-      expect(searchButton()).toHaveAccessibleName('Search');
-      expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
 
       await user.type(titleField(), 'l');
 
       await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
       expect(searched).toEqual(['pl']);
-      expect(searchButton()).toHaveAccessibleName('Search Filtered');
     });
 
     it('suggests the titles found, and searches for the one picked', async () => {
       seedTagged();
       const { user } = renderMemos();
       await screen.findByRole('article', { name: 'Report' });
-      await user.click(searchButton());
 
       await user.type(titleField(), 'plan');
 
@@ -218,7 +212,7 @@ describe('MemosPage', () => {
       seedTagged();
       const { user } = renderMemos();
       await screen.findByRole('article', { name: 'Report' });
-      await user.click(searchButton());
+      await user.click(tagsButton());
 
       await user.click(tagsField());
       expect(await screen.findByRole('option', { name: 'home 2 memos' })).toBeInTheDocument();
@@ -248,23 +242,32 @@ describe('MemosPage', () => {
       renderMemos({ route: '/memos?q=plan&tag=home&tag=work&match=any' });
 
       await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
-      expect(searchButton()).toHaveAttribute('aria-expanded', 'true');
+      expect(tagsButton()).toHaveAttribute('aria-expanded', 'true');
       expect(titleField()).toHaveValue('plan');
-      const search = screen.getByRole('region', { name: /^Search/ });
+      const search = screen.getByRole('region', { name: /^Filter by tags/ });
       expect(within(search).getByText('home')).toBeInTheDocument();
       expect(within(search).getByText('work')).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: 'any of these tags' })).toBeChecked();
     });
 
-    it('says it is filtered, also when collapsed', async () => {
+    it('keeps the tags collapsed for a title search', async () => {
       seedTagged();
-      const { user } = renderMemos({ route: '/memos?q=plan' });
+      renderMemos({ route: '/memos?q=plan' });
       await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
 
-      await user.click(searchButton());
+      expect(tagsButton()).toHaveAttribute('aria-expanded', 'false');
+      expect(tagsButton()).toHaveAccessibleName('Filter by tags');
+    });
 
-      expect(searchButton()).toHaveAttribute('aria-expanded', 'false');
-      expect(searchButton()).toHaveAccessibleName('Search Filtered');
+    it('says the tags filter, also when collapsed', async () => {
+      seedTagged();
+      const { user } = renderMemos({ route: '/memos?tag=home' });
+      await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
+
+      await user.click(tagsButton());
+
+      expect(tagsButton()).toHaveAttribute('aria-expanded', 'false');
+      expect(tagsButton()).toHaveAccessibleName('Filter by tags Filtered');
     });
 
     it('says when nothing matches, and Clear search lists every memo again', async () => {
@@ -279,7 +282,7 @@ describe('MemosPage', () => {
       await waitFor(() => expect(listed()).toEqual(['Report', 'Garden plan', 'Weekly plan']));
       expect(currentLocation()).toHaveTextContent(/^\/memos$/);
       expect(titleField()).toHaveValue('');
-      expect(searchButton()).toHaveAccessibleName('Search');
+      expect(tagsButton()).toHaveAccessibleName('Filter by tags');
       expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
     });
 

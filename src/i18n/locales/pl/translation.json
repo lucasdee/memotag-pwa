@@ -184,9 +184,9 @@
     "loadMore": "Wczytaj więcej",
     "loadMoreFailed": "Nie udało się wczytać kolejnych notatek. {{error}}",
     "search": {
-      "title": "Szukaj",
+      "byTags": "Filtruj po tagach",
       "filtered": "Zawężone",
-      "titleLabel": "Tytuł",
+      "titleLabel": "Szukaj w tytułach",
       "tagCount_one": "{{count, number}} notatka",
       "tagCount_few": "{{count, number}} notatki",
       "tagCount_many": "{{count, number}} notatek",
