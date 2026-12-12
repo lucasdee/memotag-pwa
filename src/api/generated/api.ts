@@ -804,7 +804,7 @@ export class Api<
   };
   memos = {
     /**
-     * @description Lists the memos assigned to you, newest first, one page at a time, optionally filtered by tags. For the next page, pass the response's `nextCursor` back as `cursor`, with the same filters.
+     * @description Lists the memos assigned to you, newest first, one page at a time, optionally filtered by tags and title. For the next page, pass the response's `nextCursor` back as `cursor`, with the same filters.
      *
      * @tags Memos
      * @name ListMyMemos
@@ -820,6 +820,12 @@ export class Api<
         tags?: TagName[];
         /** `all` (the default): memos carrying every given tag. `any`: memos carrying at least one. */
         match?: "all" | "any";
+        /**
+         * Only memos whose title contains this, ignoring case and accents.
+         * @minLength 1
+         * @maxLength 128
+         */
+        q?: string;
         /**
          * How many memos to return, 20 by default.
          * @format int32
