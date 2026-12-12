@@ -225,6 +225,17 @@ export interface MemoOnUser {
   memo?: Memo;
 }
 
+/** A page of the memos assigned to you, newest first. */
+export interface MemoPage {
+  items: MemoOnUser[];
+  /**
+   * Pass it as `cursor` to get the next page; null on the last page. It is opaque: send it
+   * back unchanged, and don't build or read it, as its format may change.
+   * @example "eyJzIjoibmV3ZXN0IiwiYyI6IjIwMjQtMDEtMDFUMDA6MDA6MDAuMDAwWiIsInUiOiIxMjNlNDU2Ny1lODliLTEyZDMtYTQ1Ni00MjY2MTQxNzQwMDAifQ"
+   */
+  nextCursor: string | null;
+}
+
 /**
  * A tag name. It is stored lowercased, so "Home" and "home" are the same tag.
  * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$
@@ -793,7 +804,7 @@ export class Api<
   };
   memos = {
     /**
-     * @description Lists the memos assigned to you, optionally filtered by tags.
+     * @description Lists the memos assigned to you, newest first, one page at a time, optionally filtered by tags. For the next page, pass the response's `nextCursor` back as `cursor`, with the same filters.
      *
      * @tags Memos
      * @name ListMyMemos
@@ -809,10 +820,22 @@ export class Api<
         tags?: TagName[];
         /** `all` (the default): memos carrying every given tag. `any`: memos carrying at least one. */
         match?: "all" | "any";
+        /**
+         * How many memos to return, 20 by default.
+         * @format int32
+         * @min 1
+         * @max 50
+         */
+        limit?: number;
+        /**
+         * Where the page starts: the previous page's `nextCursor`, unchanged.
+         * @maxLength 256
+         */
+        cursor?: string;
       },
       params: RequestParams = {},
     ) =>
-      this.request<MemoOnUser[], any>({
+      this.request<MemoPage, any>({
         path: `/memos`,
         method: "GET",
         query: query,

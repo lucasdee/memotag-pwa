@@ -174,7 +174,9 @@
     "loadFailed": "Could not load your memos. {{error}}",
     "emptyTitle": "No memos yet",
     "emptyText": "Memos you create, and memos others assign to you, show up here.",
-    "createFirst": "Create your first memo"
+    "createFirst": "Create your first memo",
+    "loadMore": "Load more",
+    "loadMoreFailed": "Could not load more memos. {{error}}"
   },
   "memo": {
     "yourRole": "Your role: {{role}}",

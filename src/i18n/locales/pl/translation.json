@@ -180,7 +180,9 @@
     "loadFailed": "Nie udało się wczytać notatek. {{error}}",
     "emptyTitle": "Nie masz jeszcze notatek",
     "emptyText": "Tutaj pojawią się notatki, które utworzysz, i te, które przypiszą Ci inni.",
-    "createFirst": "Utwórz pierwszą notatkę"
+    "createFirst": "Utwórz pierwszą notatkę",
+    "loadMore": "Wczytaj więcej",
+    "loadMoreFailed": "Nie udało się wczytać kolejnych notatek. {{error}}"
   },
   "memo": {
     "yourRole": "Twoja rola: {{role}}",

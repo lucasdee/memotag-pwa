@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from '@tanstack/react-query';
 import {
   assignMemo,
   createMemo,
@@ -11,24 +17,43 @@ import {
   updateMemo,
 } from '../api/memos';
 import { ApiError, hasStatus } from '../api/errors';
-import type { MemoListItem, MemoOnUser, MemoUpdateRequest } from '../api/types';
+import type { MemoListItem, MemoOnUser, MemoPage, MemoUpdateRequest } from '../api/types';
 
 export const memosKey = ['memos'] as const;
 export const tagsKey = ['tags'] as const;
+/**
+ * The memo list, under `memosKey` so refetching the memos refetches it. A filtered list (a
+ * search) adds its parameters after it, so `useForgetMemo` reaches every list.
+ */
+export const memoListKey = [...memosKey, 'list'] as const;
+/** How many memos the list loads at a time. */
+export const MEMO_PAGE_SIZE = 20;
 /** One memo. It starts with `memosKey`, so refetching the memos refetches it too. */
 export const memoKey = (memoUuid: string) => [...memosKey, memoUuid] as const;
 /** A memo's assignees. It starts with `memoKey`, so it is refetched and dropped with it. */
 export const assignmentsKey = (memoUuid: string) => [...memoKey(memoUuid), 'assignments'] as const;
 
-/** Keeps entries that include their memo, newest first (the API doesn't order them). */
-export const newestFirst = (items: MemoOnUser[]): MemoListItem[] =>
-  items
-    .filter((item): item is MemoListItem => item.memo !== undefined)
-    .sort((a, b) => b.memo.createdAt.localeCompare(a.memo.createdAt));
+/**
+ * The loaded pages' entries in order, keeping those that include their memo (the API always
+ * does; this only narrows the type).
+ */
+const listItems = (data: InfiniteData<MemoPage>): MemoListItem[] =>
+  data.pages
+    .flatMap((page) => page.items)
+    .filter((item): item is MemoListItem => item.memo !== undefined);
 
-/** The signed-in user's memos, newest first. */
+/**
+ * The signed-in user's memos, newest first, a page at a time: `fetchNextPage` loads the
+ * next `MEMO_PAGE_SIZE`, while `hasNextPage` says there are more.
+ */
 export const useMemosQuery = () =>
-  useQuery({ queryKey: memosKey, queryFn: () => listMemos(), select: newestFirst });
+  useInfiniteQuery({
+    queryKey: memoListKey,
+    queryFn: ({ pageParam }) => listMemos({ limit: MEMO_PAGE_SIZE, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    select: listItems,
+  });
 
 /** One memo with the signed-in user's role on it. */
 export const useMemoQuery = (memoUuid: string) =>
@@ -87,8 +112,14 @@ const useForgetMemo = () => {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateMemos();
   return (memoUuid: string) => {
-    queryClient.setQueryData<MemoOnUser[]>(memosKey, (items) =>
-      items?.filter((item) => item.memoUuid !== memoUuid),
+    const without = (items: MemoOnUser[]) => items.filter((item) => item.memoUuid !== memoUuid);
+    queryClient.setQueriesData<InfiniteData<MemoPage>>(
+      { queryKey: memoListKey },
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({ ...page, items: without(page.items) })),
+        },
     );
     queryClient.removeQueries({ queryKey: memoKey(memoUuid) });
     void invalidate();

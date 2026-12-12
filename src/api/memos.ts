@@ -6,6 +6,7 @@ import type {
   MemoListQuery,
   MemoOnUser,
   MemoOnUserCreateRequest,
+  MemoPage,
   MemoUpdateRequest,
   TagCount,
 } from './types';
@@ -13,9 +14,11 @@ import type {
 /** The API's path of a memo (the app's own address of it is utils/paths.ts's memoPath). */
 const memoEndpoint = (memoUuid: string) => `/memos/${encodeURIComponent(memoUuid)}`;
 
-/** The memos assigned to the signed-in user (including their own), with their role on each. */
-export const listMemos = (query: MemoListQuery = {}) =>
-  authFetch<MemoOnUser[]>('/memos', { query });
+/**
+ * A page of the memos assigned to the signed-in user (including their own), newest first, with
+ * their role on each. Pass the page's `nextCursor` as `cursor` for the next one.
+ */
+export const listMemos = (query: MemoListQuery = {}) => authFetch<MemoPage>('/memos', { query });
 
 /** Creates a memo. Its author becomes its ADMIN. */
 export const createMemo = (body: MemoCreateRequest) =>
