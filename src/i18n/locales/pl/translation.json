@@ -182,7 +182,21 @@
     "emptyText": "Tutaj pojawią się notatki, które utworzysz, i te, które przypiszą Ci inni.",
     "createFirst": "Utwórz pierwszą notatkę",
     "loadMore": "Wczytaj więcej",
-    "loadMoreFailed": "Nie udało się wczytać kolejnych notatek. {{error}}"
+    "loadMoreFailed": "Nie udało się wczytać kolejnych notatek. {{error}}",
+    "search": {
+      "title": "Szukaj",
+      "filtered": "Zawężone",
+      "titleLabel": "Tytuł",
+      "tagCount_one": "{{count, number}} notatka",
+      "tagCount_few": "{{count, number}} notatki",
+      "tagCount_many": "{{count, number}} notatek",
+      "tagCount_other": "{{count, number}} notatki",
+      "matchLabel": "Pokaż notatki z",
+      "matchAll": "wszystkimi tymi tagami",
+      "matchAny": "dowolnym z tych tagów",
+      "noMatches": "Żadna notatka nie pasuje do wyszukiwania",
+      "clear": "Wyczyść wyszukiwanie"
+    }
   },
   "memo": {
     "yourRole": "Twoja rola: {{role}}",

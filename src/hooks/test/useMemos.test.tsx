@@ -18,6 +18,7 @@ import {
   useMemosQuery,
   useTagsQuery,
   useUpdateMemo,
+  type MemoSearch,
 } from '../useMemos';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
 import { server } from '../../test/server';
@@ -42,6 +43,8 @@ const seedMemos = (count: number) =>
   );
 
 const titles = (items?: { memo: { title: string } }[]) => items?.map((i) => i.memo.title);
+
+const noTags: Omit<MemoSearch, 'q'> = { tags: [], match: 'all' };
 
 describe('useMemosQuery', () => {
   it("loads the user's memos, newest first", async () => {
@@ -72,6 +75,66 @@ describe('useMemosQuery', () => {
 
   it('sits under memosKey, so invalidating the memos refetches the list', () => {
     expect(memoListKey.slice(0, memosKey.length)).toEqual(memosKey);
+  });
+
+  describe('with a search', () => {
+    /** The query string of every request for the list, from now on. */
+    const listRequests = () => {
+      const queries: string[] = [];
+      server.use(
+        http.get(api('/memos'), ({ request }) => {
+          queries.push(new URL(request.url).search);
+          return undefined;
+        }),
+      );
+      return queries;
+    };
+
+    it('sends the title and the tags with how to match them', async () => {
+      const queries = listRequests();
+      seedMemo({ title: 'Weekly plan', tags: ['home'] });
+      seedMemo({ title: 'Plan', tags: ['work'] });
+      seedMemo({ title: 'Report', tags: ['home'] });
+
+      const { result } = renderHook(
+        () => useMemosQuery({ q: 'plan', tags: ['home', 'work'], match: 'any' }),
+        { wrapper },
+      );
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(titles(result.current.data)?.sort()).toEqual(['Plan', 'Weekly plan']);
+      expect(queries).toEqual(['?q=plan&tags=home&tags=work&match=any&limit=20']);
+    });
+
+    it('leaves out an empty title, and the match without tags', async () => {
+      const queries = listRequests();
+
+      const { result } = renderHook(() => useMemosQuery({ q: '', tags: [], match: 'any' }), {
+        wrapper,
+      });
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(queries).toEqual(['?limit=20']);
+    });
+
+    it('starts a new search from the first page, showing the previous results meanwhile', async () => {
+      seedMemos(MEMO_PAGE_SIZE + 1);
+      const { result, rerender } = renderHook((q: string) => useMemosQuery({ ...noTags, q }), {
+        wrapper,
+        initialProps: '',
+      });
+      await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+      await act(() => result.current.fetchNextPage());
+      await waitFor(() => expect(result.current.data).toHaveLength(MEMO_PAGE_SIZE + 1));
+
+      rerender('01');
+
+      expect(result.current.isPlaceholderData).toBe(true);
+      expect(result.current.data).toHaveLength(MEMO_PAGE_SIZE + 1);
+      await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
+      expect(titles(result.current.data)).toEqual(['01']);
+      expect(result.current.hasNextPage).toBe(false);
+    });
   });
 });
 
@@ -171,6 +234,19 @@ describe('mutations', () => {
 
     expect(list.result.current.data).toHaveLength(MEMO_PAGE_SIZE);
     expect(titles(list.result.current.data)).not.toContain('01');
+  });
+
+  it('useDeleteMemo drops the memo from a searched list too', async () => {
+    const { memo } = seedMemo({ title: 'Plan A' });
+    seedMemo({ title: 'Plan B' });
+    const list = renderHook(() => useMemosQuery({ ...noTags, q: 'plan' }), { wrapper });
+    await waitFor(() => expect(list.result.current.data).toHaveLength(2));
+    server.use(http.get(api('/memos'), () => new Promise<never>(() => {})));
+    const { result } = renderHook(() => useDeleteMemo(), { wrapper });
+
+    await act(() => result.current.mutateAsync(memo.uuid));
+
+    expect(titles(list.result.current.data)).toEqual(['Plan B']);
   });
 
   it('useDeleteMemo leaves the cache alone when the API refuses', async () => {

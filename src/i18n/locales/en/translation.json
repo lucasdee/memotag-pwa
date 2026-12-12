@@ -176,7 +176,19 @@
     "emptyText": "Memos you create, and memos others assign to you, show up here.",
     "createFirst": "Create your first memo",
     "loadMore": "Load more",
-    "loadMoreFailed": "Could not load more memos. {{error}}"
+    "loadMoreFailed": "Could not load more memos. {{error}}",
+    "search": {
+      "title": "Search",
+      "filtered": "Filtered",
+      "titleLabel": "Title",
+      "tagCount_one": "{{count, number}} memo",
+      "tagCount_other": "{{count, number}} memos",
+      "matchLabel": "Show memos with",
+      "matchAll": "all these tags",
+      "matchAny": "any of these tags",
+      "noMatches": "No memos match your search",
+      "clear": "Clear search"
+    }
   },
   "memo": {
     "yourRole": "Your role: {{role}}",
