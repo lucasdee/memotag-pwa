@@ -281,3 +281,65 @@ test.describe('roles on a memo', () => {
     await expect(bobPage.getByRole('article').getByRole('button')).toHaveCount(0);
   });
 });
+
+test.describe('searching memos', () => {
+  test('by title and by tags, needing all of them or any', async ({
+    request,
+    createUser,
+    pageFor,
+  }) => {
+    const alice = await createUser('alice');
+    const api = await apiAs(request, alice);
+    await api.createMemo({ title: 'Weekly plan', content: 'Plan', tags: ['home', 'work'] });
+    await api.createMemo({ title: 'Garden plan', content: 'Plan', tags: ['home'] });
+    await api.createMemo({ title: 'Report', content: 'Report', tags: ['work'] });
+    const page = await pageFor(alice);
+    const listed = page.getByRole('article').getByRole('heading');
+    const tags = page.getByRole('combobox', { name: 'Tags' });
+
+    await gotoMemos(page);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Title' }).fill('PLAN');
+
+    await expect(listed).toHaveText(['Garden plan', 'Weekly plan']);
+    await expect(page.getByRole('option')).toHaveText(['Garden plan', 'Weekly plan']);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('combobox', { name: 'Title' }).fill('');
+    await tags.click();
+    await page.getByRole('option', { name: 'home 2 memos' }).click();
+    await tags.click();
+    await page.getByRole('option', { name: 'work 2 memos' }).click();
+    await page.keyboard.press('Escape');
+    await expect(listed).toHaveText(['Weekly plan']);
+
+    // click, not check: the radio follows the address, which the router updates a moment later.
+    const any = page.getByRole('radio', { name: 'any of these tags' });
+    await any.click();
+    await expect(any).toBeChecked();
+    await expect(listed).toHaveText(['Report', 'Garden plan', 'Weekly plan']);
+    await expect(page).toHaveURL(/\/memos\?tag=home&tag=work&match=any$/);
+  });
+
+  test('is kept when you come back from a memo', async ({ request, createUser, pageFor }) => {
+    const alice = await createUser('alice');
+    const api = await apiAs(request, alice);
+    await api.createMemo({ title: 'Report', content: 'Numbers' });
+    await api.createMemo({ title: 'Groceries', content: 'Milk' });
+    const page = await pageFor(alice);
+    const listed = page.getByRole('article').getByRole('heading');
+
+    await gotoMemos(page);
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Title' }).fill('report');
+    await expect(listed).toHaveText(['Report']);
+    await card(page, 'Report').getByRole('link', { name: 'Report' }).click();
+    await expect(page.getByRole('heading', { name: 'Report' })).toBeVisible();
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/memos\?q=report$/);
+    await expect(page.getByRole('combobox', { name: 'Title' })).toHaveValue('report');
+    await expect(listed).toHaveText(['Report']);
+    await expect(page.getByRole('button', { name: 'Search Filtered' })).toBeVisible();
+  });
+});

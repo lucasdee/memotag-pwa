@@ -190,6 +190,18 @@ export default interface Resources {
       "loadMoreFailed": "Could not load more memos. {{error}}",
       "loading": "Loading memos",
       "new": "New memo",
+      "search": {
+        "clear": "Clear search",
+        "filtered": "Filtered",
+        "matchAll": "all these tags",
+        "matchAny": "any of these tags",
+        "matchLabel": "Show memos with",
+        "noMatches": "No memos match your search",
+        "tagCount_one": "{{count, number}} memo",
+        "tagCount_other": "{{count, number}} memos",
+        "title": "Search",
+        "titleLabel": "Title"
+      },
       "title": "My memos"
     },
     "nav": {

@@ -39,6 +39,7 @@ describe('MemosPage', () => {
     const { user } = renderMemos();
 
     expect(await screen.findByText('No memos yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Search/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Create your first memo' }));
 
     expect(currentLocation()).toHaveTextContent('/memos/new');
@@ -132,6 +133,141 @@ describe('MemosPage', () => {
 
       expect(await screen.findByRole('article', { name: 'Memo 01' })).toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('search', () => {
+    /** The titles of the memos listed, in order. */
+    const listed = () =>
+      screen
+        .getAllByRole('article')
+        .map((article) => within(article).getByRole('heading').textContent);
+
+    const searchButton = () => screen.getByRole('button', { name: /^Search/ });
+    const titleField = () => screen.getByRole('combobox', { name: 'Title' });
+    const tagsField = () => screen.getByRole('combobox', { name: 'Tags' });
+
+    /** Seeds three memos with tags, Report the newest. */
+    const seedTagged = () => {
+      seedMemo({ title: 'Weekly plan', tags: ['home', 'work'], createdAt: '2026-01-01T00:00:00Z' });
+      seedMemo({ title: 'Garden plan', tags: ['home'], createdAt: '2026-01-02T00:00:00Z' });
+      seedMemo({ title: 'Report', tags: ['work'], createdAt: '2026-01-03T00:00:00Z' });
+    };
+
+    it('starts collapsed, and searches the titles once typing pauses', async () => {
+      seedTagged();
+      const { user } = renderMemos();
+      await screen.findByRole('article', { name: 'Report' });
+      expect(searchButton()).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(searchButton());
+      await user.type(titleField(), 'PLAN');
+
+      await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
+      expect(currentLocation()).toHaveTextContent('/memos?q=PLAN');
+    });
+
+    it('suggests the titles found, and searches for the one picked', async () => {
+      seedTagged();
+      const { user } = renderMemos();
+      await screen.findByRole('article', { name: 'Report' });
+      await user.click(searchButton());
+
+      await user.type(titleField(), 'plan');
+
+      expect(await screen.findByRole('option', { name: 'Garden plan' })).toBeInTheDocument();
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+      await user.click(screen.getByRole('option', { name: 'Weekly plan' }));
+
+      expect(titleField()).toHaveValue('Weekly plan');
+      await waitFor(() => expect(listed()).toEqual(['Weekly plan']));
+    });
+
+    it('suggests the user’s tags with their counts, and filters by the tags picked', async () => {
+      seedTagged();
+      const { user } = renderMemos();
+      await screen.findByRole('article', { name: 'Report' });
+      await user.click(searchButton());
+
+      await user.click(tagsField());
+      expect(await screen.findByRole('option', { name: 'home 2 memos' })).toBeInTheDocument();
+      await user.click(screen.getByRole('option', { name: 'work 2 memos' }));
+
+      await waitFor(() => expect(listed()).toEqual(['Report', 'Weekly plan']));
+      expect(currentLocation()).toHaveTextContent('/memos?tag=work');
+    });
+
+    it('needs all the tags, or any of them', async () => {
+      seedTagged();
+      const { user } = renderMemos({ route: '/memos?tag=home' });
+      await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
+      expect(screen.getByRole('radio', { name: 'any of these tags' })).toBeDisabled();
+
+      await user.click(tagsField());
+      await user.click(await screen.findByRole('option', { name: 'work 2 memos' }));
+      await waitFor(() => expect(listed()).toEqual(['Weekly plan']));
+      await user.click(screen.getByRole('radio', { name: 'any of these tags' }));
+
+      await waitFor(() => expect(listed()).toEqual(['Report', 'Garden plan', 'Weekly plan']));
+      expect(currentLocation()).toHaveTextContent('/memos?tag=home&tag=work&match=any');
+    });
+
+    it('opens with the search in the address', async () => {
+      seedTagged();
+      renderMemos({ route: '/memos?q=plan&tag=home&tag=work&match=any' });
+
+      await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
+      expect(searchButton()).toHaveAttribute('aria-expanded', 'true');
+      expect(titleField()).toHaveValue('plan');
+      const search = screen.getByRole('region', { name: /^Search/ });
+      expect(within(search).getByText('home')).toBeInTheDocument();
+      expect(within(search).getByText('work')).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'any of these tags' })).toBeChecked();
+    });
+
+    it('says it is filtered, also when collapsed', async () => {
+      seedTagged();
+      const { user } = renderMemos({ route: '/memos?q=plan' });
+      await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
+
+      await user.click(searchButton());
+
+      expect(searchButton()).toHaveAttribute('aria-expanded', 'false');
+      expect(searchButton()).toHaveAccessibleName('Search Filtered');
+    });
+
+    it('says when nothing matches, and Clear search lists every memo again', async () => {
+      seedTagged();
+      const { user } = renderMemos({ route: '/memos?q=nothing&tag=home&match=any' });
+      expect(await screen.findByText('No memos match your search')).toBeInTheDocument();
+      expect(screen.queryByText('No memos yet')).not.toBeInTheDocument();
+
+      // The one in the message; the search has one too.
+      await user.click(screen.getAllByRole('button', { name: 'Clear search' }).at(-1)!);
+
+      await waitFor(() => expect(listed()).toEqual(['Report', 'Garden plan', 'Weekly plan']));
+      expect(currentLocation()).toHaveTextContent(/^\/memos$/);
+      expect(titleField()).toHaveValue('');
+      expect(searchButton()).toHaveAccessibleName('Search');
+      expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+    });
+
+    it('loads more memos of the same search', async () => {
+      for (let day = 1; day <= 25; day++) {
+        seedMemo({
+          title: `Memo ${String(day).padStart(2, '0')}`,
+          createdAt: new Date(Date.UTC(2026, 0, day)).toISOString(),
+        });
+      }
+      seedMemo({ title: 'Other', createdAt: '2026-01-10T12:00:00Z' });
+      const { user } = renderMemos({ route: '/memos?q=memo' });
+      await screen.findByRole('article', { name: 'Memo 25' });
+
+      await user.click(screen.getByRole('button', { name: 'Load more' }));
+
+      expect(await screen.findByRole('article', { name: 'Memo 01' })).toBeInTheDocument();
+      expect(screen.getAllByRole('article')).toHaveLength(25);
+      expect(screen.queryByRole('article', { name: 'Other' })).not.toBeInTheDocument();
     });
   });
 

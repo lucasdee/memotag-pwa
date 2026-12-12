@@ -147,6 +147,12 @@ export const seedMemo = (
 const storedTags = (tags: string[] = []) =>
   [...new Set(tags.map((tag) => tag.trim().toLowerCase()))].sort();
 
+/**
+ * Text as the API's utf8mb4_unicode_ci compares it: without case or accents. Like there, letters
+ * that don't decompose, such as ł, stay themselves.
+ */
+const foldText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
 export const resetMockApi = () => {
   mockApi.session = false;
   mockApi.user = { ...testUser };
@@ -313,15 +319,25 @@ export const handlers = [
     });
   }),
 
-  // Like the API: newest first (ties by uuid), `limit` (20 by default) memos after `cursor`. The
-  // cursor is this fake's own; the app passes it back without reading it.
+  // Like the API: newest first (ties by uuid), `limit` (20 by default) memos after `cursor`,
+  // filtered by `q` in the title and by `tags` with `match`. The cursor is this fake's own; the
+  // app passes it back without reading it.
   http.get(api('/memos'), ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
     const query = new URL(request.url).searchParams;
     const limit = Number(query.get('limit') ?? 20);
     const cursor = query.get('cursor');
+    const q = foldText(query.get('q') ?? '');
+    const tags = storedTags(query.getAll('tags'));
+    const hasTag = (memo: Memo) => (tag: string) => memo.tags.includes(tag);
+    const matches = ({ memo }: MockMemo) =>
+      foldText(memo.title).includes(q) &&
+      (tags.length === 0 ||
+        (query.get('match') === 'any' ? tags.some(hasTag(memo)) : tags.every(hasTag(memo))));
     const position = ({ memo }: MockMemo) => `${memo.createdAt}|${memo.uuid}`;
-    const newestFirst = [...mockApi.memos].sort((a, b) => (position(a) < position(b) ? 1 : -1));
+    const newestFirst = mockApi.memos
+      .filter(matches)
+      .sort((a, b) => (position(a) < position(b) ? 1 : -1));
     const rest = cursor ? newestFirst.filter((entry) => position(entry) < cursor) : newestFirst;
     const page = rest.slice(0, limit);
     return HttpResponse.json({

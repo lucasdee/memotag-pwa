@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FC } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useSearchParams } from 'react-router';
 import {
   Alert,
   Box,
@@ -15,16 +15,51 @@ import { useTranslation } from 'react-i18next';
 import MemoCard from '../components/memos/MemoCard';
 import AssignMemoDialog from '../components/memos/AssignMemoDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
+import MemoSearch from '../components/memos/MemoSearch';
 import RetryButton from '../components/RetryButton';
-import { useMemosQuery } from '../hooks/useMemos';
+import {
+  isMemoSearchActive,
+  NO_MEMO_SEARCH,
+  useMemosQuery,
+  type MemoSearch as Search,
+} from '../hooks/useMemos';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useAuth } from '../auth/useAuth';
 import { useNotice } from '../hooks/useNotice';
 import { errorMessage } from '../api/errors';
 import { userLabel } from '../utils/format';
 import type { MemoListItem } from '../api/types';
 
-/** The memos assigned to the signed-in user, newest first, loading more as they scroll down. */
+const SEARCH_DEBOUNCE_MS = 300;
+const TITLE_SUGGESTIONS = 5;
+
+/** The search in the page's URL (`?q=…&tag=a&tag=b&match=any`), so Back and reloads keep it. */
+const useSearchInUrl = (): [Search, (search: Search) => void] => {
+  const [params, setParams] = useSearchParams();
+  const search: Search = {
+    q: params.get('q') ?? '',
+    tags: params.getAll('tag'),
+    match: params.get('match') === 'any' ? 'any' : 'all',
+  };
+  const setSearch = ({ q, tags, match }: Search) => {
+    const next = new URLSearchParams();
+    if (q) next.set('q', q);
+    for (const tag of tags) next.append('tag', tag);
+    if (match === 'any') next.set('match', match);
+    void setParams(next, { replace: true });
+  };
+  return [search, setSearch];
+};
+
+/**
+ * The memos assigned to the signed-in user, newest first, loading more as they scroll down,
+ * and searchable by title and tags.
+ */
 const MemosPage: FC = () => {
+  const [search, setSearch] = useSearchInUrl();
+  const q = useDebouncedValue(search.q.trim(), SEARCH_DEBOUNCE_MS);
+  // What the list shows: the title lags behind the field until typing pauses.
+  const listed: Search = { ...search, q };
   const {
     data: items,
     isPending,
@@ -36,7 +71,17 @@ const MemosPage: FC = () => {
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useMemosQuery();
+    isPlaceholderData,
+  } = useMemosQuery(listed);
+  // From the search the results are for, not the field, or clearing it would flash "No memos".
+  const searching = isMemoSearchActive(listed);
+  // Not while the previous search's results are still shown, which may hold any memos.
+  const noMemosAtAll = items?.length === 0 && !searching && !isPlaceholderData;
+  // Only titles that match what is typed now, not what was typed before the pause.
+  const titleSuggestions =
+    items && q && q === search.q.trim() && !isPlaceholderData
+      ? [...new Set(items.map((item) => item.memo.title))].slice(0, TITLE_SUGGESTIONS)
+      : [];
   const loadMoreRef = useRef<HTMLButtonElement>(null);
   // Without cancelRefetch: false, a click during a refetch would cancel it and start over.
   const loadMore = () => void fetchNextPage({ cancelRefetch: false });
@@ -75,6 +120,15 @@ const MemosPage: FC = () => {
         </Button>
       </Stack>
 
+      {items && !noMemosAtAll && (
+        <MemoSearch
+          value={search}
+          onChange={setSearch}
+          titleSuggestions={titleSuggestions}
+          defaultExpanded={isMemoSearchActive(search)}
+        />
+      )}
+
       {isPending && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
           <CircularProgress aria-label={t('memos.loading')} />
@@ -87,7 +141,18 @@ const MemosPage: FC = () => {
         </Alert>
       )}
 
-      {items?.length === 0 && (
+      {items?.length === 0 && searching && (
+        <Paper variant='outlined' sx={{ p: 4, textAlign: 'center' }}>
+          <Typography variant='h6' component='p' gutterBottom>
+            {t('memos.search.noMatches')}
+          </Typography>
+          <Button variant='outlined' onClick={() => setSearch(NO_MEMO_SEARCH)}>
+            {t('memos.search.clear')}
+          </Button>
+        </Paper>
+      )}
+
+      {noMemosAtAll && (
         <Paper variant='outlined' sx={{ p: 4, textAlign: 'center' }}>
           <Typography variant='h6' component='p' gutterBottom>
             {t('memos.emptyTitle')}

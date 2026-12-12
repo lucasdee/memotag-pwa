@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -43,16 +44,38 @@ const listItems = (data: InfiniteData<MemoPage>): MemoListItem[] =>
     .filter((item): item is MemoListItem => item.memo !== undefined);
 
 /**
- * The signed-in user's memos, newest first, a page at a time: `fetchNextPage` loads the
- * next `MEMO_PAGE_SIZE`, while `hasNextPage` says there are more.
+ * A search of the memo list: `q` in the title, and `all` or `any` of the tags. Empty values
+ * don't filter.
  */
-export const useMemosQuery = () =>
+export type MemoSearch = { q: string; tags: string[]; match: 'all' | 'any' };
+
+export const NO_MEMO_SEARCH: MemoSearch = { q: '', tags: [], match: 'all' };
+
+/** Whether the search narrows the list at all. */
+export const isMemoSearchActive = ({ q, tags }: MemoSearch) => q !== '' || tags.length > 0;
+
+/**
+ * The signed-in user's memos matching `search`, newest first, a page at a time:
+ * `fetchNextPage` loads the next `MEMO_PAGE_SIZE`, while `hasNextPage` says there are more.
+ * Each search has its own key, so a new one starts from the first page (the API's cursor
+ * isn't tied to the filter), and the previous results stay shown until it loads.
+ */
+export const useMemosQuery = (search: MemoSearch = NO_MEMO_SEARCH) =>
   useInfiniteQuery({
-    queryKey: memoListKey,
-    queryFn: ({ pageParam }) => listMemos({ limit: MEMO_PAGE_SIZE, cursor: pageParam }),
+    queryKey: [...memoListKey, search],
+    queryFn: ({ pageParam }) =>
+      listMemos({
+        q: search.q || undefined,
+        tags: search.tags,
+        // The API's default; it only means something with tags.
+        match: search.tags.length > 0 ? search.match : undefined,
+        limit: MEMO_PAGE_SIZE,
+        cursor: pageParam,
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     select: listItems,
+    placeholderData: keepPreviousData,
   });
 
 /** One memo with the signed-in user's role on it. */
