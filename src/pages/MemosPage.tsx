@@ -122,12 +122,7 @@ const MemosPage: FC = () => {
       </Stack>
 
       {items && !noMemosAtAll && (
-        <MemoSearch
-          value={search}
-          onChange={setSearch}
-          titleSuggestions={titleSuggestions}
-          defaultExpanded={isMemoSearchActive(search)}
-        />
+        <MemoSearch value={search} onChange={setSearch} titleSuggestions={titleSuggestions} />
       )}
 
       {isPending && (

@@ -298,14 +298,14 @@ test.describe('searching memos', () => {
     const tags = page.getByRole('combobox', { name: 'Tags' });
 
     await gotoMemos(page);
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Title' }).fill('PLAN');
+    await page.getByRole('combobox', { name: 'Search titles' }).fill('PLAN');
 
     await expect(listed).toHaveText(['Garden plan', 'Weekly plan']);
     await expect(page.getByRole('option')).toHaveText(['Garden plan', 'Weekly plan']);
     await page.keyboard.press('Escape');
 
-    await page.getByRole('combobox', { name: 'Title' }).fill('');
+    await page.getByRole('combobox', { name: 'Search titles' }).fill('');
+    await page.getByRole('button', { name: 'Filter by tags', exact: true }).click();
     await tags.click();
     await page.getByRole('option', { name: 'home 2 memos' }).click();
     await tags.click();
@@ -330,16 +330,14 @@ test.describe('searching memos', () => {
     const listed = page.getByRole('article').getByRole('heading');
 
     await gotoMemos(page);
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Title' }).fill('report');
+    await page.getByRole('combobox', { name: 'Search titles' }).fill('report');
     await expect(listed).toHaveText(['Report']);
     await card(page, 'Report').getByRole('link', { name: 'Report' }).click();
     await expect(page.getByRole('heading', { name: 'Report' })).toBeVisible();
     await page.goBack();
 
     await expect(page).toHaveURL(/\/memos\?q=report$/);
-    await expect(page.getByRole('combobox', { name: 'Title' })).toHaveValue('report');
+    await expect(page.getByRole('combobox', { name: 'Search titles' })).toHaveValue('report');
     await expect(listed).toHaveText(['Report']);
-    await expect(page.getByRole('button', { name: 'Search Filtered' })).toBeVisible();
   });
 });

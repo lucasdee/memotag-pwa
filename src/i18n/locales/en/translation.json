@@ -178,9 +178,9 @@
     "loadMore": "Load more",
     "loadMoreFailed": "Could not load more memos. {{error}}",
     "search": {
-      "title": "Search",
+      "byTags": "Filter by tags",
       "filtered": "Filtered",
-      "titleLabel": "Title",
+      "titleLabel": "Search titles",
       "tagCount_one": "{{count, number}} memo",
       "tagCount_other": "{{count, number}} memos",
       "matchLabel": "Show memos with",
