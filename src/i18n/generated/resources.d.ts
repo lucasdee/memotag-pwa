@@ -186,6 +186,8 @@ export default interface Resources {
       "emptyText": "Memos you create, and memos others assign to you, show up here.",
       "emptyTitle": "No memos yet",
       "loadFailed": "Could not load your memos. {{error}}",
+      "loadMore": "Load more",
+      "loadMoreFailed": "Could not load more memos. {{error}}",
       "loading": "Loading memos",
       "new": "New memo",
       "title": "My memos"

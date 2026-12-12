@@ -313,9 +313,22 @@ export const handlers = [
     });
   }),
 
-  http.get(api('/memos'), ({ request }) =>
-    isAuthorized(request) ? HttpResponse.json(mockApi.memos.map(listEntry)) : unauthorized(),
-  ),
+  // Like the API: newest first (ties by uuid), `limit` (20 by default) memos after `cursor`. The
+  // cursor is this fake's own; the app passes it back without reading it.
+  http.get(api('/memos'), ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const query = new URL(request.url).searchParams;
+    const limit = Number(query.get('limit') ?? 20);
+    const cursor = query.get('cursor');
+    const position = ({ memo }: MockMemo) => `${memo.createdAt}|${memo.uuid}`;
+    const newestFirst = [...mockApi.memos].sort((a, b) => (position(a) < position(b) ? 1 : -1));
+    const rest = cursor ? newestFirst.filter((entry) => position(entry) < cursor) : newestFirst;
+    const page = rest.slice(0, limit);
+    return HttpResponse.json({
+      items: page.map(listEntry),
+      nextCursor: rest.length > limit ? position(page[page.length - 1]) : null,
+    });
+  }),
 
   http.post(api('/memos/create'), async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();

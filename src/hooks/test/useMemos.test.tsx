@@ -5,8 +5,9 @@ import { http, HttpResponse } from 'msw';
 import {
   assignmentsKey,
   memoKey,
+  memoListKey,
   memosKey,
-  newestFirst,
+  MEMO_PAGE_SIZE,
   tagsKey,
   useAssignMemo,
   useAssignmentsQuery,
@@ -21,8 +22,6 @@ import {
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
 import { server } from '../../test/server';
 import { createTestQueryClient, queryClientWrapper } from '../../test/renderWithProviders';
-import { makeMemo } from '../../test/memos';
-import type { MemoOnUser } from '../../api/types';
 
 let queryClient: QueryClient;
 let wrapper: ReturnType<typeof queryClientWrapper>;
@@ -33,27 +32,16 @@ beforeEach(() => {
   wrapper = queryClientWrapper(queryClient);
 });
 
-const entry = (uuid: string, createdAt: string, withMemo = true): MemoOnUser => ({
-  memoUuid: uuid,
-  userUuid: 'u',
-  assignedByUuid: 'u',
-  assignedAt: createdAt,
-  role: 'USER',
-  memo: withMemo ? makeMemo({ uuid, title: uuid, createdAt }) : undefined,
-});
+/** Seeds `count` memos created a day apart, titled 01, 02, … from the oldest. */
+const seedMemos = (count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    seedMemo({
+      title: String(i + 1).padStart(2, '0'),
+      createdAt: new Date(Date.UTC(2026, 0, i + 1)).toISOString(),
+    }),
+  );
 
-describe('newestFirst', () => {
-  it('sorts by memo creation date, newest first, dropping entries without a memo', () => {
-    const items = [
-      entry('old', '2026-01-01T00:00:00.000Z'),
-      entry('none', '2026-12-01T00:00:00.000Z', false),
-      entry('new', '2026-03-01T00:00:00.000Z'),
-      entry('mid', '2026-02-01T00:00:00.000Z'),
-    ];
-
-    expect(newestFirst(items).map((i) => i.memo.uuid)).toEqual(['new', 'mid', 'old']);
-  });
-});
+const titles = (items?: { memo: { title: string } }[]) => items?.map((i) => i.memo.title);
 
 describe('useMemosQuery', () => {
   it("loads the user's memos, newest first", async () => {
@@ -63,7 +51,27 @@ describe('useMemosQuery', () => {
     const { result } = renderHook(() => useMemosQuery(), { wrapper });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.map((i) => i.memo.title)).toEqual(['Second', 'First']);
+    expect(titles(result.current.data)).toEqual(['Second', 'First']);
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it('loads a page at a time, continuing after the last memo loaded', async () => {
+    seedMemos(MEMO_PAGE_SIZE + 2);
+    const { result } = renderHook(() => useMemosQuery(), { wrapper });
+    await waitFor(() => expect(result.current.data).toHaveLength(MEMO_PAGE_SIZE));
+    expect(titles(result.current.data)?.[0]).toBe('22');
+    expect(result.current.hasNextPage).toBe(true);
+
+    await act(() => result.current.fetchNextPage());
+
+    await waitFor(() => expect(result.current.data).toHaveLength(MEMO_PAGE_SIZE + 2));
+    expect(titles(result.current.data)?.slice(-3)).toEqual(['03', '02', '01']);
+    expect(new Set(titles(result.current.data)).size).toBe(MEMO_PAGE_SIZE + 2);
+    expect(result.current.hasNextPage).toBe(false);
+  });
+
+  it('sits under memosKey, so invalidating the memos refetches the list', () => {
+    expect(memoListKey.slice(0, memosKey.length)).toEqual(memosKey);
   });
 });
 
@@ -147,6 +155,22 @@ describe('mutations', () => {
     expect(queryClient.getQueryState(memoKey(memo.uuid))).toBeUndefined();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: memosKey });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tagsKey });
+  });
+
+  it('useDeleteMemo drops the memo from every loaded page', async () => {
+    const [oldest] = seedMemos(MEMO_PAGE_SIZE + 1);
+    const list = renderHook(() => useMemosQuery(), { wrapper });
+    await waitFor(() => expect(list.result.current.hasNextPage).toBe(true));
+    await act(() => list.result.current.fetchNextPage());
+    await waitFor(() => expect(list.result.current.data).toHaveLength(MEMO_PAGE_SIZE + 1));
+    // Hold the refetch that follows, to see what the cache shows before it.
+    server.use(http.get(api('/memos'), () => new Promise<never>(() => {})));
+    const { result } = renderHook(() => useDeleteMemo(), { wrapper });
+
+    await act(() => result.current.mutateAsync(oldest.memo.uuid));
+
+    expect(list.result.current.data).toHaveLength(MEMO_PAGE_SIZE);
+    expect(titles(list.result.current.data)).not.toContain('01');
   });
 
   it('useDeleteMemo leaves the cache alone when the API refuses', async () => {

@@ -32,22 +32,30 @@ const capture = (method: 'get' | 'post' | 'patch', path: string, body: JsonBodyT
 };
 
 describe('listMemos', () => {
-  it("returns the user's memos with their role on each", async () => {
+  it("returns a page of the user's memos with their role on each", async () => {
     const { memo } = seedMemo({ title: 'Groceries', role: 'MOD' });
 
-    const items = await listMemos();
+    const page = await listMemos();
 
-    expect(items).toEqual([
-      expect.objectContaining({ memoUuid: memo.uuid, userUuid: testUser.uuid, role: 'MOD', memo }),
-    ]);
+    expect(page).toEqual({
+      items: [
+        expect.objectContaining({
+          memoUuid: memo.uuid,
+          userUuid: testUser.uuid,
+          role: 'MOD',
+          memo,
+        }),
+      ],
+      nextCursor: null,
+    });
   });
 
-  it('sends tag filters as repeated query parameters', async () => {
-    const seen = capture('get', '/memos', []);
+  it('sends tag filters as repeated query parameters, and the page size and cursor', async () => {
+    const seen = capture('get', '/memos', { items: [], nextCursor: null });
 
-    await listMemos({ tags: ['home', 'work'], match: 'any' });
+    await listMemos({ tags: ['home', 'work'], match: 'any', limit: 20, cursor: 'abc' });
 
-    expect(seen.url?.search).toBe('?tags=home&tags=work&match=any');
+    expect(seen.url?.search).toBe('?tags=home&tags=work&match=any&limit=20&cursor=abc');
   });
 });
 

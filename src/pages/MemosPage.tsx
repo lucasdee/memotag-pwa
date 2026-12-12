@@ -1,4 +1,4 @@
-import { useState, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
   Alert,
@@ -23,14 +23,46 @@ import { errorMessage } from '../api/errors';
 import { userLabel } from '../utils/format';
 import type { MemoListItem } from '../api/types';
 
-/** The memos assigned to the signed-in user, newest first. */
+/** The memos assigned to the signed-in user, newest first, loading more as they scroll down. */
 const MemosPage: FC = () => {
-  const { data: items, isPending, isError, error, refetch, isRefetching } = useMemosQuery();
+  const {
+    data: items,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isRefetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useMemosQuery();
+  const loadMoreRef = useRef<HTMLButtonElement>(null);
+  // Without cancelRefetch: false, a click during a refetch would cancel it and start over.
+  const loadMore = () => void fetchNextPage({ cancelRefetch: false });
   const { user } = useAuth();
   const { t } = useTranslation();
   const [assigning, setAssigning] = useState<MemoListItem | null>(null);
   const [deleting, setDeleting] = useState<MemoListItem | null>(null);
   const { showNotice, snackbar } = useNotice();
+
+  // Loads the next page once Load more comes near the viewport. Observing again after each page
+  // loads the one after while the button is still in view. After a failed page it waits for
+  // Retry, or it would retry in a loop.
+  useEffect(() => {
+    const button = loadMoreRef.current;
+    if (!button || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void fetchNextPage({ cancelRefetch: false });
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError]);
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
@@ -49,7 +81,7 @@ const MemosPage: FC = () => {
         </Box>
       )}
 
-      {isError && (
+      {isError && !isFetchNextPageError && (
         <Alert severity='error' action={<RetryButton onRetry={refetch} retrying={isRefetching} />}>
           {t('memos.loadFailed', { error: errorMessage(error) })}
         </Alert>
@@ -82,6 +114,23 @@ const MemosPage: FC = () => {
           ))}
         </Stack>
       )}
+
+      {hasNextPage &&
+        (isFetchNextPageError ? (
+          <Alert
+            severity='error'
+            sx={{ mt: 2 }}
+            action={<RetryButton onRetry={loadMore} retrying={isFetchingNextPage} />}
+          >
+            {t('memos.loadMoreFailed', { error: errorMessage(error) })}
+          </Alert>
+        ) : (
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+            <Button ref={loadMoreRef} onClick={loadMore} loading={isFetchingNextPage}>
+              {t('memos.loadMore')}
+            </Button>
+          </Box>
+        ))}
 
       <AssignMemoDialog
         item={assigning}

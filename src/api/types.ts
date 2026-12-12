@@ -14,6 +14,7 @@ export type {
   MemoCreateRequest,
   MemoOnUser,
   MemoOnUserCreateRequest,
+  MemoPage,
   MemoUpdateRequest,
   RegisterRequest,
   SystemSettings,
@@ -34,5 +35,5 @@ export type UserSearchQuery = NonNullable<Parameters<GeneratedApi['users']['sear
 /** Query parameters of `GET /memos`. */
 export type MemoListQuery = NonNullable<Parameters<GeneratedApi['memos']['listMyMemos']>[0]>;
 
-/** A list entry from `GET /memos`, which always includes the memo. */
+/** An entry of `GET /memos`' `items`, which always include the memo. */
 export type MemoListItem = MemoOnUser & { memo: Memo };

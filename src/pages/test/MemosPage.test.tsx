@@ -11,6 +11,7 @@ import {
   waitForNoDialog,
 } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
+import { scrollIntoViewAll } from '../../test/domPolyfills';
 
 beforeEach(() => {
   mockApi.session = true;
@@ -69,6 +70,69 @@ describe('MemosPage', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByRole('article', { name: 'Back again' })).toBeInTheDocument();
+  });
+
+  describe('pages', () => {
+    /** Seeds 25 memos created a day apart, titled Memo 01 … Memo 25 from the oldest. */
+    const seedMemos = () => {
+      for (let day = 1; day <= 25; day++) {
+        seedMemo({
+          title: `Memo ${String(day).padStart(2, '0')}`,
+          createdAt: new Date(Date.UTC(2026, 0, day)).toISOString(),
+        });
+      }
+    };
+
+    it('shows the newest 20, and loads the rest with Load more', async () => {
+      seedMemos();
+      const { user } = renderMemos();
+      await screen.findByRole('article', { name: 'Memo 25' });
+      expect(screen.getAllByRole('article')).toHaveLength(20);
+      expect(screen.queryByRole('article', { name: 'Memo 05' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Load more' }));
+
+      expect(await screen.findByRole('article', { name: 'Memo 01' })).toBeInTheDocument();
+      expect(screen.getAllByRole('article')).toHaveLength(25);
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    });
+
+    it('loads the next page when Load more scrolls into view', async () => {
+      seedMemos();
+      renderMemos();
+      await screen.findByRole('button', { name: 'Load more' });
+
+      act(() => scrollIntoViewAll());
+
+      expect(await screen.findByRole('article', { name: 'Memo 01' })).toBeInTheDocument();
+    });
+
+    it('keeps the memos shown when the next page fails, and offers to retry', async () => {
+      seedMemos();
+      // Fails only the requests for a next page, which carry a cursor.
+      let fail = true;
+      server.use(
+        http.get(api('/memos'), ({ request }) =>
+          fail && new URL(request.url).searchParams.has('cursor')
+            ? HttpResponse.json({ message: 'Down' }, { status: 503 })
+            : undefined,
+        ),
+      );
+      const { user } = renderMemos();
+
+      await user.click(await screen.findByRole('button', { name: 'Load more' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not load more memos. Something went wrong on the server.',
+      );
+      expect(screen.getAllByRole('article')).toHaveLength(20);
+      expect(screen.queryByText(/Could not load your memos/)).not.toBeInTheDocument();
+      fail = false;
+      await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+      expect(await screen.findByRole('article', { name: 'Memo 01' })).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 
   it('marks the user’s own memos and names the author of the others', async () => {
