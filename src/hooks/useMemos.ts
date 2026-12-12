@@ -51,8 +51,21 @@ export type MemoSearch = { q: string; tags: string[]; match: 'all' | 'any' };
 
 export const NO_MEMO_SEARCH: MemoSearch = { q: '', tags: [], match: 'all' };
 
+/** How many characters a title search needs; shorter text doesn't search titles. */
+export const MIN_TITLE_SEARCH_LENGTH = 2;
+
+/**
+ * The title to search for: `q` trimmed, or '' while it is shorter than
+ * `MIN_TITLE_SEARCH_LENGTH` characters (counted as code points, so an emoji is one).
+ */
+export const titleSearch = (q: string) => {
+  const title = q.trim();
+  return [...title].length >= MIN_TITLE_SEARCH_LENGTH ? title : '';
+};
+
 /** Whether the search narrows the list at all. */
-export const isMemoSearchActive = ({ q, tags }: MemoSearch) => q !== '' || tags.length > 0;
+export const isMemoSearchActive = ({ q, tags }: MemoSearch) =>
+  titleSearch(q) !== '' || tags.length > 0;
 
 /**
  * The signed-in user's memos matching `search`, newest first, a page at a time:

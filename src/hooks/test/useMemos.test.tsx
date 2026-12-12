@@ -18,6 +18,8 @@ import {
   useMemosQuery,
   useTagsQuery,
   useUpdateMemo,
+  isMemoSearchActive,
+  titleSearch,
   type MemoSearch,
 } from '../useMemos';
 import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
@@ -45,6 +47,25 @@ const seedMemos = (count: number) =>
 const titles = (items?: { memo: { title: string } }[]) => items?.map((i) => i.memo.title);
 
 const noTags: Omit<MemoSearch, 'q'> = { tags: [], match: 'all' };
+
+describe('titleSearch', () => {
+  it.each([
+    ['', ''],
+    [' a ', ''],
+    ['ab', 'ab'],
+    ['  ab ', 'ab'],
+    ['😀', ''],
+    ['😀😀', '😀😀'],
+  ])('makes %j the title search %j', (q, expected) => {
+    expect(titleSearch(q)).toBe(expected);
+  });
+
+  it('decides whether a search is active', () => {
+    expect(isMemoSearchActive({ ...noTags, q: 'a' })).toBe(false);
+    expect(isMemoSearchActive({ ...noTags, q: 'ab' })).toBe(true);
+    expect(isMemoSearchActive({ q: 'a', tags: ['home'], match: 'all' })).toBe(true);
+  });
+});
 
 describe('useMemosQuery', () => {
   it("loads the user's memos, newest first", async () => {

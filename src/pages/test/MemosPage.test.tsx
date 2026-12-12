@@ -167,6 +167,37 @@ describe('MemosPage', () => {
       expect(currentLocation()).toHaveTextContent('/memos?q=PLAN');
     });
 
+    it('searches titles only from two characters on', async () => {
+      seedTagged();
+      const searched: string[] = [];
+      server.use(
+        http.get(api('/memos'), ({ request }) => {
+          const q = new URL(request.url).searchParams.get('q');
+          if (q !== null) searched.push(q);
+          return undefined;
+        }),
+      );
+      const { user } = renderMemos();
+      await screen.findByRole('article', { name: 'Report' });
+      await user.click(searchButton());
+
+      // Spaces don't count.
+      await user.type(titleField(), ' p');
+      // Longer than the pause that would send it.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+
+      expect(searched).toEqual([]);
+      expect(listed()).toEqual(['Report', 'Garden plan', 'Weekly plan']);
+      expect(searchButton()).toHaveAccessibleName('Search');
+      expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+
+      await user.type(titleField(), 'l');
+
+      await waitFor(() => expect(listed()).toEqual(['Garden plan', 'Weekly plan']));
+      expect(searched).toEqual(['pl']);
+      expect(searchButton()).toHaveAccessibleName('Search Filtered');
+    });
+
     it('suggests the titles found, and searches for the one picked', async () => {
       seedTagged();
       const { user } = renderMemos();

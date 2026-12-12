@@ -20,6 +20,7 @@ import RetryButton from '../components/RetryButton';
 import {
   isMemoSearchActive,
   NO_MEMO_SEARCH,
+  titleSearch,
   useMemosQuery,
   type MemoSearch as Search,
 } from '../hooks/useMemos';
@@ -57,7 +58,7 @@ const useSearchInUrl = (): [Search, (search: Search) => void] => {
  */
 const MemosPage: FC = () => {
   const [search, setSearch] = useSearchInUrl();
-  const q = useDebouncedValue(search.q.trim(), SEARCH_DEBOUNCE_MS);
+  const q = useDebouncedValue(titleSearch(search.q), SEARCH_DEBOUNCE_MS);
   // What the list shows: the title lags behind the field until typing pauses.
   const listed: Search = { ...search, q };
   const {
@@ -79,7 +80,7 @@ const MemosPage: FC = () => {
   const noMemosAtAll = items?.length === 0 && !searching && !isPlaceholderData;
   // Only titles that match what is typed now, not what was typed before the pause.
   const titleSuggestions =
-    items && q && q === search.q.trim() && !isPlaceholderData
+    items && q && q === titleSearch(search.q) && !isPlaceholderData
       ? [...new Set(items.map((item) => item.memo.title))].slice(0, TITLE_SUGGESTIONS)
       : [];
   const loadMoreRef = useRef<HTMLButtonElement>(null);
