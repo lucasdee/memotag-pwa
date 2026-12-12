@@ -143,7 +143,7 @@ const MemosPage: FC = () => {
 
       {items?.length === 0 && searching && (
         <Paper variant='outlined' sx={{ p: 4, textAlign: 'center' }}>
-          <Typography variant='h6' component='p' gutterBottom>
+          <Typography variant='h6' component='p' sx={{ mb: 2 }}>
             {t('memos.search.noMatches')}
           </Typography>
           <Button variant='outlined' onClick={() => setSearch(NO_MEMO_SEARCH)}>
