@@ -7,6 +7,7 @@ import { resetMockApi } from './test/handlers';
 import { tokenStore } from './api/tokenStore';
 import { installDomPolyfills } from './test/domPolyfills';
 import i18n, { initI18n } from './i18n/i18n';
+import { forgetStoredFlags } from './hooks/useStoredFlag';
 
 installDomPolyfills();
 
@@ -30,6 +31,7 @@ afterEach(async () => {
   tokenStore.clear();
   // The markdown editor remembers its mode there, and the app its theme and language.
   localStorage.clear();
+  forgetStoredFlags();
 });
 
 afterAll(() => server.close());

@@ -9,6 +9,9 @@ import { useLanguagePreference } from '../i18n/useLanguagePreference';
 import OptionSwitch, { type KeyedSwitchOption } from '../components/OptionSwitch';
 import { useThemePreference } from '../theme/useThemePreference';
 import { useEditorMode, type EditorMode } from '../components/markdown/useEditorMode';
+import { SHOW_BATTERY_KEY, SHOW_CLOCK_KEY, useStoredFlag } from '../hooks/useStoredFlag';
+import { batterySupported } from '../hooks/useBatteryLevel';
+import SwitchSetting from '../components/SwitchSetting';
 
 const editorModes: KeyedSwitchOption<EditorMode>[] = [
   {
@@ -19,13 +22,18 @@ const editorModes: KeyedSwitchOption<EditorMode>[] = [
   { value: 'markdown', labelKey: 'editor.modes.markdown', icon: <CodeIcon fontSize='small' /> },
 ];
 
-/** The Settings page's Local tab: settings kept in this browser, the language, theme and editor mode. */
+/**
+ * The Settings page's Local tab: settings kept in this browser, the language, theme, editor
+ * mode, and what the top bar shows besides the navigation.
+ */
 const LocalSettingsPage: FC = () => {
   const theme = useThemePreference();
   const language = useLanguagePreference();
   const { t } = useTranslation();
   // The mode memo editors open in, which switching modes in an editor also changes.
   const [editorMode, setEditorMode] = useEditorMode();
+  const [showClock, setShowClock] = useStoredFlag(SHOW_CLOCK_KEY);
+  const [showBattery, setShowBattery] = useStoredFlag(SHOW_BATTERY_KEY);
 
   return (
     <Stack spacing={3}>
@@ -49,6 +57,22 @@ const LocalSettingsPage: FC = () => {
         options={editorModes.map(({ labelKey, ...mode }) => ({ ...mode, label: t(labelKey) }))}
         value={editorMode}
         onChange={setEditorMode}
+      />
+      <SwitchSetting
+        label={t('localSettings.showClock')}
+        help={t('localSettings.showClockHelp')}
+        checked={showClock}
+        onChange={setShowClock}
+      />
+      {/* Disabled rather than hidden where the browser can't read the battery, to say why. */}
+      <SwitchSetting
+        label={t('localSettings.showBattery')}
+        help={t(
+          batterySupported() ? 'localSettings.showBatteryHelp' : 'localSettings.batteryUnsupported',
+        )}
+        checked={showBattery}
+        onChange={setShowBattery}
+        disabled={!batterySupported()}
       />
     </Stack>
   );

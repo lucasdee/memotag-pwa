@@ -7,6 +7,9 @@ import { THEME_PREFERENCE_KEY } from '../../theme/themePreference';
 import { EDITOR_MODE_KEY } from '../../components/markdown/useEditorMode';
 import { LANGUAGE_PREFERENCE_KEY } from '../../i18n/languagePreference';
 import { stubBrowserLanguages } from '../../test/browserLanguages';
+import { stubBattery, unstubBattery } from '../../test/battery';
+import { stubScreenWidth } from '../../test/matchMedia';
+import { SHOW_BATTERY_KEY, SHOW_CLOCK_KEY } from '../../hooks/useStoredFlag';
 
 const renderSettings = async (route: string) => {
   mockApi.session = true;
@@ -144,6 +147,64 @@ describe('SettingsPage', () => {
     await renderSettings('/settings/local');
 
     expect(pressedIn(screen.getByRole('group', { name: 'Editor mode' }))).toEqual(['Markdown']);
+  });
+
+  describe('date, time and battery in the top bar', () => {
+    const CLOCK = 'Show the date and time in the top bar';
+    const BATTERY = 'Show the battery level in the top bar';
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      unstubBattery();
+    });
+
+    it('turns the date and time on and off, starting off, and remembers it', async () => {
+      const { user } = await renderSettings('/settings/local');
+      const toggle = screen.getByRole('switch', { name: CLOCK });
+      const banner = screen.getByRole('banner');
+
+      expect(toggle).not.toBeChecked();
+      expect(toggle).toHaveAccessibleDescription(
+        'Today’s date and the current time appear next to the menu.',
+      );
+      expect(banner.querySelector('time')).not.toBeInTheDocument();
+
+      await user.click(toggle);
+      expect(toggle).toBeChecked();
+      expect(banner.querySelector('time')).toBeInTheDocument();
+      expect(localStorage.getItem(SHOW_CLOCK_KEY)).toBe('on');
+
+      await user.click(toggle);
+      expect(banner.querySelector('time')).not.toBeInTheDocument();
+      expect(localStorage.getItem(SHOW_CLOCK_KEY)).toBe('off');
+    });
+
+    it('turns the battery level on, on a phone whose browser reports it', async () => {
+      stubScreenWidth(360, { touch: true });
+      stubBattery(0.5);
+      const { user } = await renderSettings('/settings/local');
+      const toggle = screen.getByRole('switch', { name: BATTERY });
+
+      expect(toggle).toBeEnabled();
+      expect(toggle).not.toBeChecked();
+      expect(toggle).toHaveAccessibleDescription(
+        'Shown on phones and tablets only, above the date and time.',
+      );
+
+      await user.click(toggle);
+      expect(
+        await within(screen.getByRole('banner')).findByRole('img', { name: 'Battery 50%' }),
+      ).toBeInTheDocument();
+      expect(localStorage.getItem(SHOW_BATTERY_KEY)).toBe('on');
+    });
+
+    it('greys out the battery level where the browser doesn’t report it', async () => {
+      await renderSettings('/settings/local');
+      const toggle = screen.getByRole('switch', { name: BATTERY });
+
+      expect(toggle).toBeDisabled();
+      expect(toggle).toHaveAccessibleDescription('This browser doesn’t report the battery level.');
+    });
   });
 
   it('switches between the tabs, each at its own address', async () => {

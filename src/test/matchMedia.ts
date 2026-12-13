@@ -33,10 +33,12 @@ export const stubSystemColorScheme = (initiallyDark: boolean) => {
 
 /**
  * A fake `window.matchMedia` for a screen `width` pixels wide: `min-width` and `max-width`
- * queries, such as MUI's breakpoints, match as they would on it, and nothing else matches.
+ * queries, such as MUI's breakpoints, match as they would on it, `(pointer: coarse)` matches
+ * on a `touch` screen (a phone or tablet), and nothing else matches.
  */
-export const stubScreenWidth = (width: number) => {
+export const stubScreenWidth = (width: number, { touch = false } = {}) => {
   const matches = (query: string) => {
+    if (query.includes('pointer: coarse')) return touch;
     const min = /min-width:\s*([\d.]+)px/.exec(query);
     const max = /max-width:\s*([\d.]+)px/.exec(query);
     if (!min && !max) return false;

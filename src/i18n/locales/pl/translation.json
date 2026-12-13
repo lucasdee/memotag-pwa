@@ -21,6 +21,11 @@
     "settings": "Ustawienia",
     "menu": "Menu"
   },
+  "topBar": {
+    "battery": "Bateria {{level, number(style: percent)}}",
+    "batteryCharging": "Bateria {{level, number(style: percent)}}, ładowanie",
+    "batteryLevel": "{{level, number(style: percent)}}"
+  },
   "app": {
     "offline": "Jesteś offline. Możesz dalej pracować; zmiany zapiszesz, gdy wrócisz do sieci.",
     "install": "Zainstaluj aplikację"
@@ -162,7 +167,12 @@
       "dark": "Ciemny",
       "extraDark": "Bardzo ciemny"
     },
-    "editorModeHelp": "W tym trybie otwiera się treść notatki do edycji. Zmiana trybu w edytorze też zmienia to ustawienie."
+    "editorModeHelp": "W tym trybie otwiera się treść notatki do edycji. Zmiana trybu w edytorze też zmienia to ustawienie.",
+    "showClock": "Pokazuj datę i godzinę na górnym pasku",
+    "showClockHelp": "Dzisiejsza data i aktualna godzina pojawiają się obok menu.",
+    "showBattery": "Pokazuj poziom baterii na górnym pasku",
+    "showBatteryHelp": "Widoczny tylko na telefonach i tabletach, nad datą i godziną.",
+    "batteryUnsupported": "Ta przeglądarka nie podaje poziomu baterii."
   },
   "systemSettings": {
     "loading": "Wczytywanie ustawień systemowych",

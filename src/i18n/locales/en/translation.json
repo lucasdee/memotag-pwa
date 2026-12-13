@@ -21,6 +21,11 @@
     "settings": "Settings",
     "menu": "Menu"
   },
+  "topBar": {
+    "battery": "Battery {{level, number(style: percent)}}",
+    "batteryCharging": "Battery {{level, number(style: percent)}}, charging",
+    "batteryLevel": "{{level, number(style: percent)}}"
+  },
   "app": {
     "offline": "You’re offline. You can keep working; changes can be saved once you’re back online.",
     "install": "Install App"
@@ -156,7 +161,12 @@
       "dark": "Dark",
       "extraDark": "Extra dark"
     },
-    "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too."
+    "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too.",
+    "showClock": "Show the date and time in the top bar",
+    "showClockHelp": "Today’s date and the current time appear next to the menu.",
+    "showBattery": "Show the battery level in the top bar",
+    "showBatteryHelp": "Shown on phones and tablets only, above the date and time.",
+    "batteryUnsupported": "This browser doesn’t report the battery level."
   },
   "systemSettings": {
     "loading": "Loading system settings",

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/i18n';
 import { stubBrowserLanguages } from '../../test/browserLanguages';
-import { authorLabel, formatDate, formatDateTime, userLabel } from '../format';
+import { authorLabel, formatClock, formatDate, formatDateTime, userLabel } from '../format';
 import { makeMemo } from '../../test/memos';
 
 const memo = (authorDisplayName: string | null) =>
@@ -32,6 +32,30 @@ describe('formatDateTime', () => {
 
     expect(formatDateTime(iso)).toBe(expected);
     expect(formatDateTime(iso)).toContain('2026');
+  });
+});
+
+describe('formatClock', () => {
+  // A local time, so the texts don't depend on the machine's time zone.
+  const date = new Date(2026, 11, 13, 14, 5);
+
+  it('shows the day, short month and time without the year', () => {
+    expect(formatClock(date)).toBe(
+      date.toLocaleString('en-US', {
+        day: 'numeric',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
+    );
+    expect(formatClock(date)).toMatch(/^Dec 13, 2:05\sPM$/);
+    expect(formatClock(new Date(2026, 11, 13, 9, 5))).toMatch(/^Dec 13, 9:05\sAM$/);
+  });
+
+  it('follows the app’s language', async () => {
+    await i18n.changeLanguage('pl');
+
+    expect(formatClock(date)).toBe('13 gru, 14:05');
   });
 });
 
