@@ -5,12 +5,15 @@ import { Snackbar } from '@mui/material';
 /** Location state another page can pass to show a message, e.g. after saving a memo. */
 type NoticeState = { notice?: string };
 
-/** Navigates to `path` with a message, which the page there shows with useNotice. */
+/**
+ * Navigates to `path` with a message, which the page there shows with useNotice. With
+ * `replace`, the current page leaves the history, so Back skips it.
+ */
 export const useNavigateWithNotice = () => {
   const navigate = useNavigate();
-  return (path: string, notice: string) => {
+  return (path: string, notice: string, { replace = false } = {}) => {
     const state: NoticeState = { notice };
-    navigate(path, { state });
+    navigate(path, { state, replace });
   };
 };
 

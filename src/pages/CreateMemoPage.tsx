@@ -1,29 +1,41 @@
 import { useState, type FC } from 'react';
+import { useLocation } from 'react-router';
 import { Box, Container, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import MemoForm from '../components/memos/MemoForm';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useCreateMemo } from '../hooks/useMemos';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
-import type { MemoValues } from '../utils/validation';
+import { copyTitle, type MemoValues } from '../utils/validation';
+import { copiedValues } from '../utils/memoDrafts';
+import { memoPath } from '../utils/paths';
 import { useNavigateWithNotice } from '../hooks/useNotice';
 import { memoSectionSx } from '../components/memos/memoSectionSx';
 
 /**
- * Creates a memo; the user becomes its ADMIN. Returns to the list on success. Asks before
- * leaving once anything has been entered.
+ * Creates a memo; the user becomes its ADMIN. Opens the new memo on success. Asks before
+ * leaving once anything has been entered. Opened with a `CopyState`, it starts from a copy
+ * of another memo, titled as a copy, which counts as unsaved until it is created.
  */
 const CreateMemoPage: FC = () => {
   const navigateWithNotice = useNavigateWithNotice();
   const { t } = useTranslation();
+  const location = useLocation();
   const createMemo = useCreateMemo();
+  const [copy] = useState(() => {
+    const values = copiedValues(location.state);
+    return values && { ...values, title: copyTitle(values.title) };
+  });
   const [dirty, setDirty] = useState(false);
   const guard = useUnsavedChangesGuard(dirty);
 
   const create = async (values: MemoValues) => {
-    await createMemo.mutateAsync(values);
+    const created = await createMemo.mutateAsync(values);
     guard.allowNavigation();
-    navigateWithNotice('/memos', t('notices.created', { title: values.title }));
+    // Replaced, so Back from the new memo doesn't reopen this form (with a copy, still filled).
+    navigateWithNotice(memoPath(created.uuid), t('notices.created', { title: values.title }), {
+      replace: true,
+    });
   };
 
   return (
@@ -33,6 +45,7 @@ const CreateMemoPage: FC = () => {
           {t('memos.new')}
         </Typography>
         <MemoForm
+          startValues={copy ?? undefined}
           submitLabel={t('memoForm.create')}
           onSubmit={create}
           cancelTo='/memos'

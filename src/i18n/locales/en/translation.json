@@ -204,6 +204,7 @@
     }
   },
   "memo": {
+    "makeCopy": "Make a copy",
     "yourRole": "Your role: {{role}}",
     "youAreAuthor": "You’re the author",
     "by": "By {{author}}",

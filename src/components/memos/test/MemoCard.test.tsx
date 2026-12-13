@@ -155,4 +155,15 @@ describe('MemoCard', () => {
     expect(onAssign).toHaveBeenCalledWith(memo);
     expect(onDelete).toHaveBeenCalledWith(memo);
   });
+
+  it('offers a copy of any memo, also to a USER, who has no other actions', () => {
+    const { card } = renderCard(item('USER'), 'u-2');
+
+    expect(within(card).getByRole('link', { name: 'Make a copy' })).toHaveAttribute(
+      'href',
+      '/memos/new',
+    );
+    expect(within(card).queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+  });
 });

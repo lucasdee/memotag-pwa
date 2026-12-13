@@ -28,11 +28,14 @@ test.describe('markdown content', () => {
     await page.getByRole('button', { name: 'Create memo' }).click();
     expect((await created).postDataJSON().content).toBe('# Plan\n\n* milk\n* eggs\n\n**urgent**');
 
-    const content = memoContent(card(page, 'Weekend'));
+    // Creating a memo opens it; the editor showed the same content until then.
+    await expect(page.getByRole('heading', { name: 'Weekend', level: 1 })).toBeVisible();
+    const content = memoContent(page);
     await expect(content.locator('h1')).toHaveText('Plan');
     await expect(content.locator('li')).toHaveText(['milk', 'eggs']);
     await expect(content.locator('strong')).toHaveText('urgent');
 
+    await gotoMemos(page);
     await openEditor(page, 'Weekend');
     await expect(contentEditor(page).locator('h1')).toHaveText('Plan');
     await expect(contentEditor(page).locator('strong')).toHaveText('urgent');

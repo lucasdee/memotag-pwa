@@ -212,6 +212,7 @@
     }
   },
   "memo": {
+    "makeCopy": "Utwórz kopię",
     "yourRole": "Twoja rola: {{role}}",
     "youAreAuthor": "Twoja notatka",
     "by": "Autor: {{author}}",
