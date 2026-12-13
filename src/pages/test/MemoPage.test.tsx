@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
@@ -12,6 +12,9 @@ import {
 import { findMarkdown } from '../../test/markdown';
 import { memoKey } from '../../hooks/useMemos';
 import type { Role } from '../../api/types';
+
+// Make a copy opens the new-memo editor; jsdom can't run Milkdown.
+vi.mock('../../components/markdown/MarkdownEditor', () => import('../../test/MarkdownEditorStub'));
 
 beforeEach(() => {
   mockApi.session = true;
@@ -86,6 +89,25 @@ describe('MemoPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Edit memo' })).toBeInTheDocument();
     expect(currentLocation()).toHaveTextContent(`/memos/${entry.memo.uuid}/edit`);
+  });
+
+  it('opens a new memo with the memo’s values from Make a copy, also for a USER', async () => {
+    const entry = seedMemo({
+      title: 'Groceries',
+      content: 'Milk',
+      tags: ['home'],
+      role: 'USER',
+      ...authoredBy(bob),
+    });
+    const { user } = renderMemo(entry.memo.uuid);
+
+    await user.click(await screen.findByRole('link', { name: 'Make a copy' }));
+
+    expect(await screen.findByRole('heading', { name: 'New memo' })).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/memos/new');
+    expect(screen.getByLabelText('Title')).toHaveValue('Groceries (copy)');
+    expect(screen.getByLabelText('Content')).toHaveValue('Milk');
+    expect(screen.getByText('home')).toBeInTheDocument();
   });
 
   it('shows a message passed to it, e.g. after saving', async () => {

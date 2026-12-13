@@ -1,7 +1,6 @@
 import { expect, test } from './fixtures';
 import { API_URL, apiAs } from './support/api';
 import {
-  card,
   contentEditor,
   gotoMemos,
   memoContent,
@@ -32,10 +31,13 @@ test.describe('markdown source editor', () => {
     await page.getByRole('button', { name: 'Create memo' }).click();
     expect((await created).postDataJSON().content).toBe('# Plan\n\n- milk');
 
-    const content = memoContent(card(page, 'Weekend'));
+    // Creating a memo opens it; the editor showed the same content until then.
+    await expect(page.getByRole('heading', { name: 'Weekend', level: 1 })).toBeVisible();
+    const content = memoContent(page);
     await expect(content.locator('h1')).toHaveText('Plan');
     await expect(content.locator('li')).toHaveText('milk');
 
+    await gotoMemos(page);
     await openEditor(page, 'Weekend');
     await expect(page.getByRole('button', { name: 'Markdown' })).toHaveAttribute(
       'aria-pressed',

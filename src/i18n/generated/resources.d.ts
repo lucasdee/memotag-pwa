@@ -165,6 +165,7 @@ export default interface Resources {
       "gone": "This memo no longer exists, or you no longer have access to it. What you see is how it was.",
       "loadFailed": "Could not load the memo. {{error}}",
       "loading": "Loading memo",
+      "makeCopy": "Make a copy",
       "notFound": "This memo doesn’t exist, or you don’t have access to it.",
       "readMore": "Read more",
       "readMoreLabel": "Read more: {{title}}",

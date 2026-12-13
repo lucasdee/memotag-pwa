@@ -1,6 +1,6 @@
 import { useState, type FC } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
-import { Box, Button, Container, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Container, Paper, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
 import AssignMemoDialog from '../components/memos/AssignMemoDialog';
@@ -50,14 +50,11 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
   return (
     <>
       <Box sx={memoSectionSx}>
-        <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          spacing={1}
-          sx={{ justifyContent: 'space-between' }}
-        >
-          <Typography variant='h5' component='h1' gutterBottom sx={{ wordBreak: 'break-word' }}>
-            {memo.title}
-          </Typography>
+        <Typography variant='h5' component='h1' gutterBottom sx={{ wordBreak: 'break-word' }}>
+          {memo.title}
+        </Typography>
+        <MemoMeta item={item} currentUserUuid={user?.uuid} />
+        <Box sx={{ mt: 1.5, mb: 3 }}>
           <MemoActions
             variant='page'
             memo={memo}
@@ -65,9 +62,6 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
             onAssign={() => setAssigning(true)}
             onDelete={() => setConfirmingDelete(true)}
           />
-        </Stack>
-        <Box sx={{ mb: 3 }}>
-          <MemoMeta item={item} currentUserUuid={user?.uuid} />
         </Box>
         <MarkdownViewer value={memo.content} />
         <MemoTags tags={memo.tags} />

@@ -2,12 +2,14 @@ import type { FC } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Button, CardActions, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined';
 import type { Memo } from '../../api/types';
 import type { MemoPermissions } from '../../utils/permissions';
 import { memoEditPath } from '../../utils/paths';
+import type { CopyState } from '../../utils/memoDrafts';
 
 type Props = {
   memo: Memo;
@@ -15,15 +17,20 @@ type Props = {
   permissions: MemoPermissions;
   onAssign: () => void;
   onDelete: () => void;
-  /** Small buttons in a card's action row, or buttons beside a memo page's title. */
+  /** Small buttons in a card's action row, or a row of buttons under a memo page's details. */
   variant: 'card' | 'page';
 };
 
-/** A memo's Edit, Assign and Delete buttons, those the user may use; nothing without any. */
+/**
+ * A memo's Edit, Assign and Delete buttons, those the user may use, and Make a copy, which
+ * everyone the memo is shared with may use: it opens a new memo with its values.
+ */
 const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant }) => {
   const { t } = useTranslation();
   const { canEdit, canAssign, canDelete } = permissions;
-  if (!canEdit && !canAssign && !canDelete) return null;
+  const copyState: CopyState = {
+    copyOf: { title: memo.title, content: memo.content, tags: memo.tags },
+  };
 
   const size = variant === 'card' ? 'small' : 'medium';
   const buttons = (
@@ -38,6 +45,15 @@ const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant
           {t('common.edit')}
         </Button>
       )}
+      <Button
+        size={size}
+        component={RouterLink}
+        to='/memos/new'
+        state={copyState}
+        startIcon={<ContentCopyOutlinedIcon />}
+      >
+        {t('memo.makeCopy')}
+      </Button>
       {canAssign && (
         <Button size={size} startIcon={<PersonAddAlt1OutlinedIcon />} onClick={onAssign}>
           {t('common.assign')}
@@ -51,10 +67,13 @@ const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant
     </>
   );
 
+  // Wrapped onto more lines on a phone, which is too narrow for all four buttons in a row.
   return variant === 'card' ? (
-    <CardActions sx={{ px: 2, pb: 2 }}>{buttons}</CardActions>
+    <CardActions disableSpacing sx={{ px: 2, pb: 2, flexWrap: 'wrap', gap: 1 }}>
+      {buttons}
+    </CardActions>
   ) : (
-    <Stack direction='row' spacing={1} sx={{ flexShrink: 0, alignSelf: 'flex-start' }}>
+    <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
       {buttons}
     </Stack>
   );

@@ -53,6 +53,18 @@ const isMemoDraft = (value: unknown): value is MemoDraft => {
   );
 };
 
+/** Location state that opens the new-memo form as a copy of another memo. */
+export type CopyState = { copyOf: MemoValues };
+
+/**
+ * The memo values a copy starts from, or null. History state outlives the build that wrote
+ * it (a reload after an update), so it is checked rather than trusted.
+ */
+export const copiedValues = (state: unknown): MemoValues | null => {
+  const copyOf = (state as Partial<CopyState> | null)?.copyOf;
+  return isMemoValues(copyOf) ? copyOf : null;
+};
+
 export const saveMemoDraft = (userUuid: string, memoUuid: string | null, draft: MemoDraft) =>
   writeStored(draftKey(userUuid, memoUuid), JSON.stringify(draft));
 

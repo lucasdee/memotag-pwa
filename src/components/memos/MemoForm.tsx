@@ -25,6 +25,11 @@ type Props = {
   /** The memo being edited; leave it out for a new memo. Its draft is kept under it. */
   memoUuid?: string;
   initialValues?: MemoValues;
+  /**
+   * Values the form starts from instead of `initialValues`, counted as unsaved changes: a
+   * copy of another memo. A kept draft still comes first, and discarding it gives these.
+   */
+  startValues?: MemoValues;
   /** The edited memo's current version, following refetches; leave it out for a new memo. */
   version?: number;
   submitLabel: string;
@@ -66,6 +71,7 @@ type Props = {
 const MemoForm: FC<Props> = ({
   memoUuid,
   initialValues = EMPTY,
+  startValues,
   version,
   submitLabel,
   onSubmit,
@@ -82,7 +88,9 @@ const MemoForm: FC<Props> = ({
   const { data: tagCounts = [] } = useTagsQuery();
   const [restored] = useState(() => (userUuid ? readMemoDraft(userUuid, draftFor) : null));
   const [showRestored, setShowRestored] = useState(restored !== null);
-  const [values, setValues] = useState<MemoValues>(restored?.values ?? initialValues);
+  const [values, setValues] = useState<MemoValues>(
+    restored?.values ?? startValues ?? initialValues,
+  );
   // What the changes were made to. Kept apart from initialValues and version, which follow
   // refetches, so the form can tell that the memo was changed since. A draft kept before
   // memos had versions has no baseVersion: its edit is then compared by content alone.
@@ -140,12 +148,13 @@ const MemoForm: FC<Props> = ({
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  /** Starts over from the memo as it is now, dropping the changes. */
+  /** Starts over from the memo as it is now (or the copy), dropping the changes. */
   const loadCurrent = () => {
-    setValues(initialValues);
+    const start = startValues ?? initialValues;
+    setValues(start);
     setErrors({});
     setFormError(null);
-    setEditor((current) => ({ key: current.key + 1, content: initialValues.content }));
+    setEditor((current) => ({ key: current.key + 1, content: start.content }));
     setBase(initialValues);
     setBaseVersion(version);
     setRefused(false);

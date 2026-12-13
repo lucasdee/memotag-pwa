@@ -64,7 +64,10 @@ test.describe('creating memos', () => {
     await page.getByRole('button', { name: 'Create memo' }).click();
 
     await expect(page.getByText('Created “Groceries”')).toBeVisible();
-    await expect(page).toHaveURL(/\/memos$/);
+    // Creating a memo opens it.
+    await expect(page).toHaveURL(/\/memos\/[\w-]+$/);
+    await expect(page.getByRole('heading', { name: 'Groceries', level: 1 })).toBeVisible();
+    await gotoMemos(page);
     const groceries = card(page, 'Groceries');
     await expect(groceries.getByText('You’re the author')).toBeVisible();
     // The author may do everything with their memo, so their role on it says nothing.
@@ -99,6 +102,8 @@ test.describe('creating memos', () => {
     await expect(page.getByRole('option', { name: 'home' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Create memo' }).click();
+    await expect(page.getByText('Created “Trip plan”')).toBeVisible();
+    await gotoMemos(page);
 
     await expect(card(page, 'Trip plan')).toBeVisible();
     await expect(page.getByRole('article').getByRole('heading')).toHaveText([

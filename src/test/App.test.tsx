@@ -122,6 +122,9 @@ describe('App', () => {
     await user.type(screen.getByRole('combobox', { name: 'Tags' }), 'greeting{Enter}');
     await user.click(screen.getByRole('button', { name: 'Create memo' }));
 
+    // Creating a memo opens it.
+    expect(await screen.findByRole('heading', { name: 'First memo', level: 1 })).toBeVisible();
+    await user.click(screen.getByRole('link', { name: 'Back to memos' }));
     const card = await screen.findByRole('article', { name: 'First memo' });
     expect(card).toHaveTextContent('You’re the author');
     expect(card).toHaveTextContent('greeting');
