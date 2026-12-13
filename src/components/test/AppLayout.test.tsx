@@ -182,7 +182,7 @@ describe('AppLayout', () => {
     });
 
     it('shows neither until they are turned on', async () => {
-      stubScreenWidth(360);
+      stubScreenWidth(360, { touch: true });
       stubBattery(0.87);
       await renderSignedIn();
 
@@ -196,17 +196,17 @@ describe('AppLayout', () => {
       localStorage.setItem(SHOW_CLOCK_KEY, 'on');
       await renderSignedIn();
 
-      expect(clock()).toHaveTextContent(/^Dec 13, 02:05\sPM$/);
+      expect(clock()).toHaveTextContent(/^Dec 13, 2:05\sPM$/);
       // The fake clock runs on with real time, so check the minute rather than the instant.
       const shown = new Date(clock()!.getAttribute('dateTime')!);
       expect([shown.getHours(), shown.getMinutes()]).toEqual([14, 5]);
 
       await act(() => vi.advanceTimersByTimeAsync(30_000));
-      expect(clock()).toHaveTextContent(/^Dec 13, 02:06\sPM$/);
+      expect(clock()).toHaveTextContent(/^Dec 13, 2:06\sPM$/);
     });
 
     it('shows the battery level on a phone, with an icon for it, kept up to date', async () => {
-      stubScreenWidth(360);
+      stubScreenWidth(360, { touch: true });
       const device = stubBattery(0.87);
       localStorage.setItem(SHOW_BATTERY_KEY, 'on');
       await renderSignedIn();
@@ -228,7 +228,7 @@ describe('AppLayout', () => {
     });
 
     it('shows the battery above the date and time', async () => {
-      stubScreenWidth(360);
+      stubScreenWidth(360, { touch: true });
       stubBattery(1);
       localStorage.setItem(SHOW_BATTERY_KEY, 'on');
       localStorage.setItem(SHOW_CLOCK_KEY, 'on');
@@ -238,8 +238,17 @@ describe('AppLayout', () => {
       expect(line.compareDocumentPosition(clock()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('leaves the battery out on wider screens', async () => {
-      stubScreenWidth(600);
+    it('keeps the battery on a phone turned sideways', async () => {
+      stubScreenWidth(740, { touch: true });
+      stubBattery(0.87);
+      localStorage.setItem(SHOW_BATTERY_KEY, 'on');
+      await renderSignedIn();
+
+      expect(await battery(/^Battery 87%$/)).toHaveTextContent('87%');
+    });
+
+    it('leaves the battery out without a touch screen, however narrow', async () => {
+      stubScreenWidth(360);
       stubBattery(0.87);
       localStorage.setItem(SHOW_BATTERY_KEY, 'on');
       await renderSignedIn();
@@ -248,7 +257,7 @@ describe('AppLayout', () => {
     });
 
     it('shows no battery when the browser refuses to report it', async () => {
-      stubScreenWidth(360);
+      stubScreenWidth(360, { touch: true });
       stubBatteryRefused();
       localStorage.setItem(SHOW_BATTERY_KEY, 'on');
       await renderSignedIn();

@@ -137,7 +137,7 @@ export default interface Resources {
         "system": "System"
       },
       "showBattery": "Show the battery level in the top bar",
-      "showBatteryHelp": "Shown on phones only, above the date and time.",
+      "showBatteryHelp": "Shown on phones and tablets only, above the date and time.",
       "showClock": "Show the date and time in the top bar",
       "showClockHelp": "Today’s date and the current time appear next to the menu.",
       "theme": "Theme",

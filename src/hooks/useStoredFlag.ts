@@ -9,6 +9,8 @@ export const SHOW_BATTERY_KEY = 'topBarBattery';
 // One store for every flag: the Settings page changes a flag while the top bar, which wraps it,
 // shows it, so every component reading a flag must hear about the change, not only the setter's.
 const listeners = new Set<() => void>();
+// The values set while the app is open, so a switch still works when storage is blocked.
+const current = new Map<string, boolean>();
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -17,15 +19,20 @@ const subscribe = (listener: () => void) => {
 
 /**
  * An on/off setting kept on this device, off until turned on, and a setter that stores it.
- * Every component using the same key re-renders when it changes.
+ * Every component using the same key re-renders when it changes. Where storage is blocked,
+ * a change lasts until the page is reloaded.
  */
 export const useStoredFlag = (key: string) => {
-  const on = useSyncExternalStore(subscribe, () => readStored(key) === 'on');
+  const on = useSyncExternalStore(subscribe, () => current.get(key) ?? readStored(key) === 'on');
 
   const setOn = (next: boolean) => {
+    current.set(key, next);
     writeStored(key, next ? 'on' : 'off');
     listeners.forEach((listener) => listener());
   };
 
   return [on, setOn] as const;
 };
+
+/** Forgets the values set while the app was open: tests start each from empty storage. */
+export const forgetStoredFlags = () => current.clear();

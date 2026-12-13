@@ -180,14 +180,16 @@ describe('SettingsPage', () => {
     });
 
     it('turns the battery level on, on a phone whose browser reports it', async () => {
-      stubScreenWidth(360);
+      stubScreenWidth(360, { touch: true });
       stubBattery(0.5);
       const { user } = await renderSettings('/settings/local');
       const toggle = screen.getByRole('switch', { name: BATTERY });
 
       expect(toggle).toBeEnabled();
       expect(toggle).not.toBeChecked();
-      expect(toggle).toHaveAccessibleDescription('Shown on phones only, above the date and time.');
+      expect(toggle).toHaveAccessibleDescription(
+        'Shown on phones and tablets only, above the date and time.',
+      );
 
       await user.click(toggle);
       expect(

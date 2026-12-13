@@ -44,17 +44,18 @@ describe('formatClock', () => {
       date.toLocaleString('en-US', {
         day: 'numeric',
         month: 'short',
-        hour: '2-digit',
+        hour: 'numeric',
         minute: '2-digit',
       }),
     );
-    expect(formatClock(date)).toMatch(/Dec 13.*02:05/);
+    expect(formatClock(date)).toMatch(/^Dec 13, 2:05\sPM$/);
+    expect(formatClock(new Date(2026, 11, 13, 9, 5))).toMatch(/^Dec 13, 9:05\sAM$/);
   });
 
   it('follows the app’s language', async () => {
     await i18n.changeLanguage('pl');
 
-    expect(formatClock(date)).toMatch(/13 gru.*14:05/);
+    expect(formatClock(date)).toBe('13 gru, 14:05');
   });
 });
 

@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { SHOW_CLOCK_KEY, useStoredFlag } from '../useStoredFlag';
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('useStoredFlag', () => {
   it('is off until turned on', () => {
@@ -28,5 +30,21 @@ describe('useStoredFlag', () => {
     act(() => setting.result.current[1](false));
     expect(bar.result.current[0]).toBe(false);
     expect(localStorage.getItem(SHOW_CLOCK_KEY)).toBe('off');
+  });
+
+  it('still switches, for every component, where storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError');
+    });
+    const setting = renderHook(() => useStoredFlag(SHOW_CLOCK_KEY));
+    const bar = renderHook(() => useStoredFlag(SHOW_CLOCK_KEY));
+
+    act(() => setting.result.current[1](true));
+
+    expect(setting.result.current[0]).toBe(true);
+    expect(bar.result.current[0]).toBe(true);
   });
 });

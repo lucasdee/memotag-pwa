@@ -17,12 +17,15 @@ export const formatDate = (iso: string) =>
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short' });
 
-/** The top bar's clock: day, short month and time in the app's language, e.g. "13 Dec, 14:05". */
+/**
+ * The top bar's clock: day, short month and time in the app's language, e.g. "13 Dec, 14:05".
+ * The hour has no leading zero, which American English doesn't write ("Dec 13, 9:05 AM").
+ */
 export const formatClock = (date: Date) =>
   date.toLocaleString(dateLocale(), {
     day: 'numeric',
     month: 'short',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
   });
 

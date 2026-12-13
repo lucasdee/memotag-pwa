@@ -1,16 +1,9 @@
-import { useId, useState, type FC } from 'react';
-import {
-  Alert,
-  Box,
-  CircularProgress,
-  FormControlLabel,
-  Stack,
-  Switch,
-  Typography,
-} from '@mui/material';
+import { useState, type FC } from 'react';
+import { Alert, Box, CircularProgress, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import RetryButton from '../components/RetryButton';
+import SwitchSetting from '../components/SwitchSetting';
 import { errorMessage } from '../api/errors';
 import { useSystemSettingsQuery, useUpdateSystemSettings } from '../hooks/useSystemSettings';
 import type { SystemSettings } from '../api/types';
@@ -28,7 +21,6 @@ const SystemSettingsPage: FC = () => {
   // mutation a moment after it starts, so showing its value would flick the switch back
   // first. The choice is shown until other settings arrive (the saved ones) or it fails.
   const [choice, setChoice] = useState<{ registrationEnabled: boolean; in: SystemSettings }>();
-  const registrationHelpId = useId();
   // Only decides what the page offers: the API checks the role again.
   const isAdmin = user?.role === 'ADMIN';
 
@@ -67,22 +59,13 @@ const SystemSettingsPage: FC = () => {
           {t('systemSettings.saveFailed', { error: errorMessage(update.error) })}
         </Alert>
       )}
-      <Stack spacing={0.5}>
-        <FormControlLabel
-          label={t('systemSettings.allowRegistration')}
-          control={
-            <Switch
-              checked={registrationEnabled}
-              disabled={!isAdmin || update.isPending}
-              onChange={(_event, checked) => changeRegistration(checked)}
-              slotProps={{ input: { 'aria-describedby': registrationHelpId } }}
-            />
-          }
-        />
-        <Typography id={registrationHelpId} variant='caption' color='text.secondary'>
-          {t('systemSettings.allowRegistrationHelp')}
-        </Typography>
-      </Stack>
+      <SwitchSetting
+        label={t('systemSettings.allowRegistration')}
+        help={t('systemSettings.allowRegistrationHelp')}
+        checked={registrationEnabled}
+        onChange={changeRegistration}
+        disabled={!isAdmin || update.isPending}
+      />
     </Stack>
   );
 };

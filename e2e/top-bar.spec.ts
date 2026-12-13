@@ -31,7 +31,7 @@ test.describe('top bar date, time and battery', () => {
     await expect(clock(page)).toHaveCount(0);
 
     await toggle(page, CLOCK).click();
-    await expect(clock(page)).toHaveText(/\d{2}:\d{2}/);
+    await expect(clock(page)).toHaveText(/\d{1,2}:\d{2}/);
 
     await page.reload();
     await expect(toggle(page, CLOCK)).toBeChecked();
@@ -41,7 +41,40 @@ test.describe('top bar date, time and battery', () => {
     await expect(clock(page)).toHaveCount(0);
   });
 
-  test('on a phone, shows the battery level above the date and time', async ({
+  test.describe('on a phone', () => {
+    // A touch screen, which is what the battery goes by (pageFor's contexts follow this).
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('shows the battery level above the date and time, also turned sideways', async ({
+      createUser,
+      pageFor,
+    }) => {
+      const page = await pageFor(await createUser('alice'));
+      await stubBattery(page);
+      await page.setViewportSize(PHONE);
+      await page.goto('/settings/local');
+
+      await toggle(page, BATTERY).click();
+      await toggle(page, CLOCK).click();
+
+      await expect(battery(page)).toHaveAccessibleName('Battery 42%');
+      await expect(battery(page)).toHaveText('42%');
+      await expect(battery(page).getByTestId('Battery30Icon')).toBeVisible();
+      await expect(clock(page)).toBeVisible();
+      const [batteryBox, clockBox] = await Promise.all([
+        battery(page).boundingBox(),
+        clock(page).boundingBox(),
+      ]);
+      expect(batteryBox!.y).toBeLessThan(clockBox!.y);
+      expect(await horizontalOverflow(page)).toBe(0);
+
+      await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+      await expect(battery(page)).toHaveAccessibleName('Battery 42%');
+      await expect(clock(page)).toBeVisible();
+    });
+  });
+
+  test('leaves the battery out without a touch screen, however narrow the window', async ({
     createUser,
     pageFor,
   }) => {
@@ -53,20 +86,7 @@ test.describe('top bar date, time and battery', () => {
     await toggle(page, BATTERY).click();
     await toggle(page, CLOCK).click();
 
-    await expect(battery(page)).toHaveAccessibleName('Battery 42%');
-    await expect(battery(page)).toHaveText('42%');
-    await expect(battery(page).getByTestId('Battery30Icon')).toBeVisible();
     await expect(clock(page)).toBeVisible();
-    const [batteryBox, clockBox] = await Promise.all([
-      battery(page).boundingBox(),
-      clock(page).boundingBox(),
-    ]);
-    expect(batteryBox!.y).toBeLessThan(clockBox!.y);
-    expect(await horizontalOverflow(page)).toBe(0);
-
-    // Wider screens leave the battery out.
-    await page.setViewportSize({ width: 1024, height: 740 });
     await expect(battery(page)).toHaveCount(0);
-    await expect(clock(page)).toBeVisible();
   });
 });

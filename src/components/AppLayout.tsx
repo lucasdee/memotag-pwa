@@ -80,7 +80,7 @@ const AppLayout: FC = () => {
               sx={{ height: 28, width: 126 }}
             />
           </Box>
-          <TopBarStatus isPhone={isPhone} />
+          <TopBarStatus />
           {isPhone ? (
             <Box component='nav'>
               <IconButton
