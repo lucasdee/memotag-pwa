@@ -3,7 +3,7 @@ import { Link as RouterLink } from 'react-router';
 import { Box, Card, CardContent, Chip, Link, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { MemoListItem } from '../../api/types';
-import { memoPermissions } from '../../utils/permissions';
+import { isAuthor, memoPermissions } from '../../utils/permissions';
 import { formatDate } from '../../utils/format';
 import { memoPath } from '../../utils/paths';
 import AuthorChip from './AuthorChip';
@@ -33,19 +33,24 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
   return (
     <Card component='article' aria-labelledby={titleId} variant='outlined'>
       <CardContent>
-        <Stack direction='row' spacing={1} sx={{ justifyContent: 'space-between', mb: 0.5 }}>
-          <Typography id={titleId} variant='h6' component='h2' sx={{ wordBreak: 'break-word' }}>
-            <Link component={RouterLink} to={viewPath} color='inherit' underline='hover'>
-              {memo.title}
-            </Link>
-          </Typography>
-          <Chip label={t('memo.yourRole', { role })} size='small' sx={{ flexShrink: 0 }} />
-        </Stack>
+        <Typography
+          id={titleId}
+          variant='h6'
+          component='h2'
+          sx={{ wordBreak: 'break-word', mb: 0.5 }}
+        >
+          <Link component={RouterLink} to={viewPath} color='inherit' underline='hover'>
+            {memo.title}
+          </Link>
+        </Typography>
         <Stack direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
           <Typography variant='body2' color='text.secondary'>
             {formatDate(memo.createdAt)}
           </Typography>
           <AuthorChip memo={memo} currentUserUuid={currentUserUuid} />
+          {!isAuthor(memo, currentUserUuid) && (
+            <Chip label={t('memo.yourRole', { role })} size='small' />
+          )}
         </Stack>
         <Box sx={{ mt: 1.5 }}>
           <MarkdownViewer value={memo.content} maxLines={8} onOverflowChange={setClamped} />

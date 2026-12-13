@@ -55,6 +55,15 @@ describe('MemoPage', () => {
     expect(actions()).toEqual([]);
   });
 
+  it('tells the author they wrote the memo, without their role on it', async () => {
+    const entry = seedMemo({ title: 'Plan', role: 'ADMIN' });
+    renderMemo(entry.memo.uuid);
+    await screen.findByRole('heading', { name: 'Plan', level: 1 });
+
+    expect(screen.getByText('You’re the author')).toBeInTheDocument();
+    expect(screen.queryByText(/^Your role/)).not.toBeInTheDocument();
+  });
+
   it.each<[Role, boolean, string[]]>([
     ['ADMIN', false, ['Edit', 'Assign', 'Delete']],
     ['MOD', false, ['Edit', 'Assign']],

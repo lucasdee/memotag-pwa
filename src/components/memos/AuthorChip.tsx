@@ -12,22 +12,22 @@ type Props = {
   currentUserUuid: string | undefined;
 };
 
-/** Who wrote a memo: "You're the author" on the user's own memos, "By …" on others'. */
+/**
+ * Who wrote a memo: "You're the author" on the user's own memos, "By …" on others', both in
+ * the same style.
+ */
 const AuthorChip: FC<Props> = ({ memo, currentUserUuid }) => {
   const { t } = useTranslation();
-  return isAuthor(memo, currentUserUuid) ? (
+  return (
     <Chip
-      label={t('memo.youAreAuthor')}
-      size='small'
-      color='primary'
-      icon={<PersonOutlinedIcon />}
-      sx={{ maxWidth: '100%' }}
-    />
-  ) : (
-    <Chip
-      label={t('memo.by', { author: authorLabel(memo) })}
+      label={
+        isAuthor(memo, currentUserUuid)
+          ? t('memo.youAreAuthor')
+          : t('memo.by', { author: authorLabel(memo) })
+      }
       size='small'
       variant='outlined'
+      icon={<PersonOutlinedIcon />}
       sx={{ maxWidth: '100%' }}
     />
   );

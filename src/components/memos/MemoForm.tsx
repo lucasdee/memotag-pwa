@@ -278,12 +278,15 @@ const MemoForm: FC<Props> = ({
         error={!!errors.content}
         helperText={errors.content}
       />
-      <TagInput
-        value={values.tags}
-        onChange={(tags) => set('tags', tags)}
-        suggestions={tagCounts.map((tag) => tag.name)}
-        error={errors.tags}
-      />
+      {/* Padding, not margin: the Stack's own margin rule on its children would win over mt. */}
+      <Box sx={{ pt: 1 }}>
+        <TagInput
+          value={values.tags}
+          onChange={(tags) => set('tags', tags)}
+          suggestions={tagCounts.map((tag) => tag.name)}
+          error={errors.tags}
+        />
+      </Box>
       <Stack direction='row' spacing={1} sx={{ justifyContent: 'flex-end' }}>
         <Button component={RouterLink} to={cancelTo}>
           {t('common.cancel')}

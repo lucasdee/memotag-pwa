@@ -39,7 +39,7 @@ const renderCard = (memo: MemoListItem, currentUserUuid = 'u-1') => {
 
 describe('MemoCard', () => {
   it('shows the memo, its tags and the user’s role on it', async () => {
-    const { card } = renderCard(item('USER'));
+    const { card } = renderCard(item('USER'), 'u-2');
 
     expect(within(card).getByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
     expect(await findMarkdown(card)).toHaveTextContent(/Milk\s+Eggs/);
@@ -64,11 +64,12 @@ describe('MemoCard', () => {
     expect(card.querySelector('[data-overflowing]')).toBeInTheDocument();
   });
 
-  it('tells the user they wrote the memo', () => {
+  it('tells the user they wrote the memo, without their role on it', () => {
     const { card } = renderCard(item('ADMIN'));
 
     expect(within(card).getByText('You’re the author')).toBeInTheDocument();
     expect(within(card).queryByText(/^By /)).not.toBeInTheDocument();
+    expect(within(card).queryByText(/^Your role/)).not.toBeInTheDocument();
   });
 
   it('names the author of someone else’s memo', () => {

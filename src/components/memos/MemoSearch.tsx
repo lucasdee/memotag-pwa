@@ -54,7 +54,7 @@ const MemoSearch: FC<Props> = ({ value, onChange, titleSuggestions }) => {
   const change = (changes: Partial<Search>) => onChange({ ...value, ...changes });
 
   return (
-    <Stack spacing={2} sx={{ mb: 3 }}>
+    <Stack spacing={2} sx={{ mb: 4 }}>
       <Autocomplete
         freeSolo
         value={value.q}

@@ -33,6 +33,7 @@ test.describe('the author', () => {
     const memoCard = card(page, TITLE);
     await expect(memoCard.getByText(YOU_WROTE_IT)).toBeVisible();
     await expect(memoCard.getByText(/^By /)).toHaveCount(0);
+    await expect(memoCard.getByText(/^Your role/)).toHaveCount(0);
     await expect(memoCard.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
     await expect(memoCard.getByRole('button', { name: 'Delete' })).toBeVisible();
     await expect(memoCard.getByRole('link', { name: TITLE })).toHaveAttribute(

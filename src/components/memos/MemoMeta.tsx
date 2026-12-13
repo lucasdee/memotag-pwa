@@ -3,6 +3,7 @@ import { Chip, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { MemoListItem } from '../../api/types';
 import { formatDate } from '../../utils/format';
+import { isAuthor } from '../../utils/permissions';
 import AuthorChip from './AuthorChip';
 
 type Props = {
@@ -11,7 +12,7 @@ type Props = {
   currentUserUuid: string | undefined;
 };
 
-/** When a memo was written, by whom, and the user's role on it. */
+/** When a memo was written, by whom, and the user's role on it unless they wrote it. */
 const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid }) => {
   const { t } = useTranslation();
   return (
@@ -20,7 +21,9 @@ const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid }) => {
         {formatDate(memo.createdAt)}
       </Typography>
       <AuthorChip memo={memo} currentUserUuid={currentUserUuid} />
-      <Chip label={t('memo.yourRole', { role })} size='small' />
+      {!isAuthor(memo, currentUserUuid) && (
+        <Chip label={t('memo.yourRole', { role })} size='small' />
+      )}
     </Stack>
   );
 };

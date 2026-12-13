@@ -123,7 +123,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Create memo' }));
 
     const card = await screen.findByRole('article', { name: 'First memo' });
-    expect(card).toHaveTextContent('Your role: ADMIN');
+    expect(card).toHaveTextContent('You’re the author');
     expect(card).toHaveTextContent('greeting');
     expect(currentLocation()).toHaveTextContent(/^\/memos$/);
   });

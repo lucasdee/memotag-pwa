@@ -67,7 +67,7 @@ describe('MemoEditorPage', () => {
     expect(screen.getByLabelText('Content')).toHaveValue('Milk');
     expect(screen.getByText('home')).toBeInTheDocument();
     expect(screen.getByText('You’re the author')).toBeInTheDocument();
-    expect(screen.getByText('Your role: ADMIN')).toBeInTheDocument();
+    expect(screen.queryByText(/^Your role/)).not.toBeInTheDocument();
   });
 
   it('saves the changes and returns to the memo with a confirmation', async () => {
