@@ -82,6 +82,21 @@ describe('useWakeLock', () => {
     expect(wakeLock.held()).toBe(0);
   });
 
+  it('keeps one lock when shown again before the first request was granted', async () => {
+    const wakeLock = stubWakeLock({ defer: true });
+    const { unmount } = renderHook(() => useWakeLock(true));
+    act(() => wakeLock.hide());
+    act(() => wakeLock.show());
+    expect(wakeLock.request).toHaveBeenCalledTimes(2);
+
+    wakeLock.grant();
+    await settle();
+    expect(wakeLock.held()).toBe(1);
+
+    unmount();
+    expect(wakeLock.held()).toBe(0);
+  });
+
   it('lets go of a lock granted after unmounting', async () => {
     const wakeLock = stubWakeLock();
     const { unmount } = renderHook(() => useWakeLock(true));

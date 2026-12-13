@@ -17,8 +17,9 @@ export const useWakeLock = (enabled: boolean) => {
       if (document.visibilityState !== 'visible' || (sentinel && !sentinel.released)) return;
       navigator.wakeLock.request('screen').then(
         (lock) => {
-          // Turned off or unmounted while the browser was answering.
-          if (active) sentinel = lock;
+          // Turned off or unmounted while the browser was answering, or a second request
+          // (hidden and shown again before the first was granted): keep one lock only.
+          if (active && (!sentinel || sentinel.released)) sentinel = lock;
           else void lock.release();
         },
         () => {

@@ -41,6 +41,8 @@ const LocalSettingsPage: FC = () => {
   const [showClock, setShowClock] = useStoredFlag(SHOW_CLOCK_KEY);
   const [showBattery, setShowBattery] = useStoredFlag(SHOW_BATTERY_KEY);
   const [keepScreenOn, setKeepScreenOn] = useStoredFlag(KEEP_SCREEN_ON_KEY);
+  const canShowBattery = batterySupported();
+  const canKeepScreenOn = wakeLockSupported();
 
   return (
     <Stack spacing={3}>
@@ -75,22 +77,20 @@ const LocalSettingsPage: FC = () => {
       <SwitchSetting
         label={t('localSettings.showBattery')}
         help={t(
-          batterySupported() ? 'localSettings.showBatteryHelp' : 'localSettings.batteryUnsupported',
+          canShowBattery ? 'localSettings.showBatteryHelp' : 'localSettings.batteryUnsupported',
         )}
         checked={showBattery}
         onChange={setShowBattery}
-        disabled={!batterySupported()}
+        disabled={!canShowBattery}
       />
       <SwitchSetting
         label={t('localSettings.keepScreenOn')}
         help={t(
-          wakeLockSupported()
-            ? 'localSettings.keepScreenOnHelp'
-            : 'localSettings.wakeLockUnsupported',
+          canKeepScreenOn ? 'localSettings.keepScreenOnHelp' : 'localSettings.wakeLockUnsupported',
         )}
         checked={keepScreenOn}
         onChange={setKeepScreenOn}
-        disabled={!wakeLockSupported()}
+        disabled={!canKeepScreenOn}
       />
     </Stack>
   );

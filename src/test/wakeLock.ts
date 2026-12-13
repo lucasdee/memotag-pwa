@@ -8,14 +8,15 @@ const setVisibility = (state: DocumentVisibilityState) => {
 };
 
 /**
- * A fake `navigator.wakeLock` (jsdom has none) that grants every request. `held()` counts the
- * locks not released; `hide()` and `show()` change the page's visibility, and `hide()` drops
- * the locks as a browser does. Undo it with `unstubWakeLock()`.
+ * A fake `navigator.wakeLock` (jsdom has none) that grants every request, or with `defer`
+ * only when `grant()` is called. `held()` counts the locks granted and not released; `hide()`
+ * and `show()` change the page's visibility, and `hide()` drops the locks as a browser does.
+ * Undo it with `unstubWakeLock()`.
  */
-export const stubWakeLock = ({ refuse = false } = {}) => {
+export const stubWakeLock = ({ refuse = false, defer = false } = {}) => {
   const locks: FakeSentinel[] = [];
-  const request = vi.fn(() => {
-    if (refuse) return Promise.reject(new DOMException('Not allowed', 'NotAllowedError'));
+  const pending: (() => void)[] = [];
+  const grantLock = () => {
     const lock: FakeSentinel = {
       released: false,
       release: async () => {
@@ -23,7 +24,12 @@ export const stubWakeLock = ({ refuse = false } = {}) => {
       },
     };
     locks.push(lock);
-    return Promise.resolve(lock);
+    return lock;
+  };
+  const request = vi.fn(() => {
+    if (refuse) return Promise.reject(new DOMException('Not allowed', 'NotAllowedError'));
+    if (!defer) return Promise.resolve(grantLock());
+    return new Promise<FakeSentinel>((resolve) => pending.push(() => resolve(grantLock())));
   });
   Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
 
@@ -35,6 +41,7 @@ export const stubWakeLock = ({ refuse = false } = {}) => {
       setVisibility('hidden');
     },
     show: () => setVisibility('visible'),
+    grant: () => pending.splice(0).forEach((grantPending) => grantPending()),
   };
 };
 
