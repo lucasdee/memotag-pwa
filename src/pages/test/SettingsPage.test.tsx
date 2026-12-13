@@ -9,7 +9,8 @@ import { LANGUAGE_PREFERENCE_KEY } from '../../i18n/languagePreference';
 import { stubBrowserLanguages } from '../../test/browserLanguages';
 import { stubBattery, unstubBattery } from '../../test/battery';
 import { stubScreenWidth } from '../../test/matchMedia';
-import { SHOW_BATTERY_KEY, SHOW_CLOCK_KEY } from '../../hooks/useStoredFlag';
+import { stubWakeLock, unstubWakeLock } from '../../test/wakeLock';
+import { KEEP_SCREEN_ON_KEY, SHOW_BATTERY_KEY, SHOW_CLOCK_KEY } from '../../hooks/useStoredFlag';
 
 const renderSettings = async (route: string) => {
   mockApi.session = true;
@@ -204,6 +205,42 @@ describe('SettingsPage', () => {
 
       expect(toggle).toBeDisabled();
       expect(toggle).toHaveAccessibleDescription('This browser doesn’t report the battery level.');
+    });
+  });
+
+  describe('keep the screen on', () => {
+    const KEEP_ON = 'Keep the screen on';
+
+    afterEach(unstubWakeLock);
+
+    it('keeps the screen on once turned on, starting off, and remembers it', async () => {
+      const wakeLock = stubWakeLock();
+      const { user } = await renderSettings('/settings/local');
+      const toggle = screen.getByRole('switch', { name: KEEP_ON });
+
+      expect(toggle).toBeEnabled();
+      expect(toggle).not.toBeChecked();
+      expect(toggle).toHaveAccessibleDescription(
+        'While Memotag is open and in view, the screen stays on and the device doesn’t go to sleep.',
+      );
+      expect(wakeLock.request).not.toHaveBeenCalled();
+
+      await user.click(toggle);
+      expect(toggle).toBeChecked();
+      await vi.waitFor(() => expect(wakeLock.held()).toBe(1));
+      expect(localStorage.getItem(KEEP_SCREEN_ON_KEY)).toBe('on');
+
+      await user.click(toggle);
+      expect(wakeLock.held()).toBe(0);
+      expect(localStorage.getItem(KEEP_SCREEN_ON_KEY)).toBe('off');
+    });
+
+    it('greys the switch out where the browser can’t keep the screen on', async () => {
+      await renderSettings('/settings/local');
+      const toggle = screen.getByRole('switch', { name: KEEP_ON });
+
+      expect(toggle).toBeDisabled();
+      expect(toggle).toHaveAccessibleDescription('This browser can’t keep the screen on.');
     });
   });
 

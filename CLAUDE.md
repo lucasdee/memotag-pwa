@@ -111,7 +111,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Browser storage**
 
-- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, `topBarClock` and `topBarBattery` (`on` or `off`, through `useStoredFlag`), and `memoDraft:<userUuid>:<memoUuid|new>`. Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
+- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, `topBarClock`, `topBarBattery` and `keepScreenOn` (`on` or `off`, through `useStoredFlag`), and `memoDraft:<userUuid>:<memoUuid|new>`. Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
 
 **Markdown**
 

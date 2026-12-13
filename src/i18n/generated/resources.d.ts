@@ -129,6 +129,8 @@ export default interface Resources {
       "batteryUnsupported": "This browser doesn’t report the battery level.",
       "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too.",
       "intro": "These settings apply to this device only.",
+      "keepScreenOn": "Keep the screen on",
+      "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go to sleep.",
       "language": "Language",
       "languageHelp": "System uses your browser’s language if Memotag has it, and English otherwise.",
       "languages": {
@@ -146,7 +148,8 @@ export default interface Resources {
         "extraDark": "Extra dark",
         "light": "Light",
         "system": "System"
-      }
+      },
+      "wakeLockUnsupported": "This browser can’t keep the screen on."
     },
     "login": {
       "invalidCredentials": "Invalid username or password.",

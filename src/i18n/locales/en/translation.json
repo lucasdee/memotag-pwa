@@ -166,7 +166,10 @@
     "showClockHelp": "Today’s date and the current time appear next to the menu.",
     "showBattery": "Show the battery level in the top bar",
     "showBatteryHelp": "Shown on phones and tablets only, above the date and time.",
-    "batteryUnsupported": "This browser doesn’t report the battery level."
+    "batteryUnsupported": "This browser doesn’t report the battery level.",
+    "keepScreenOn": "Keep the screen on",
+    "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go to sleep.",
+    "wakeLockUnsupported": "This browser can’t keep the screen on."
   },
   "systemSettings": {
     "loading": "Loading system settings",
