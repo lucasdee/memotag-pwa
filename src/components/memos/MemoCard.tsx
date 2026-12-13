@@ -1,13 +1,12 @@
 import { useState, type FC } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { Box, Card, CardContent, Chip, Link, Stack, Typography } from '@mui/material';
+import { Box, Card, CardContent, Link, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { MemoListItem } from '../../api/types';
-import { isAuthor, memoPermissions } from '../../utils/permissions';
-import { formatDate } from '../../utils/format';
+import { memoPermissions } from '../../utils/permissions';
 import { memoPath } from '../../utils/paths';
-import AuthorChip from './AuthorChip';
 import MemoActions from './MemoActions';
+import MemoMeta from './MemoMeta';
 import MemoTags from './MemoTags';
 import MarkdownViewer from '../markdown/MarkdownViewer';
 
@@ -24,7 +23,7 @@ type Props = {
  * on it allows. Its title, and "Read more" when the content is cut off, open the memo.
  */
 const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
-  const { memo, role } = item;
+  const { memo } = item;
   const { t } = useTranslation();
   const titleId = `memo-title-${memo.uuid}`;
   const viewPath = memoPath(memo.uuid);
@@ -43,15 +42,7 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
             {memo.title}
           </Link>
         </Typography>
-        <Stack direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-          <Typography variant='body2' color='text.secondary'>
-            {formatDate(memo.createdAt)}
-          </Typography>
-          <AuthorChip memo={memo} currentUserUuid={currentUserUuid} />
-          {!isAuthor(memo, currentUserUuid) && (
-            <Chip label={t('memo.yourRole', { role })} size='small' />
-          )}
-        </Stack>
+        <MemoMeta item={item} currentUserUuid={currentUserUuid} />
         <Box sx={{ mt: 1.5 }}>
           <MarkdownViewer value={memo.content} maxLines={8} onOverflowChange={setClamped} />
         </Box>

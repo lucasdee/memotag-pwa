@@ -16,7 +16,7 @@ type Props = {
 const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid }) => {
   const { t } = useTranslation();
   return (
-    <Stack direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 3 }}>
+    <Stack direction='row' sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
       <Typography variant='body2' color='text.secondary'>
         {formatDate(memo.createdAt)}
       </Typography>

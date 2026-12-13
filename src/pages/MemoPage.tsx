@@ -66,7 +66,9 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
             onDelete={() => setConfirmingDelete(true)}
           />
         </Stack>
-        <MemoMeta item={item} currentUserUuid={user?.uuid} />
+        <Box sx={{ mb: 3 }}>
+          <MemoMeta item={item} currentUserUuid={user?.uuid} />
+        </Box>
         <MarkdownViewer value={memo.content} />
         <MemoTags tags={memo.tags} />
       </Box>
