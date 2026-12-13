@@ -19,6 +19,7 @@ const SwitchSetting: FC<Props> = ({ label, help, checked, onChange, disabled }) 
     <Stack spacing={0.5}>
       <FormControlLabel
         label={label}
+        slotProps={{ typography: { sx: { ml: '0.5em' } } }}
         control={
           <Switch
             checked={checked}

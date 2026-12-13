@@ -50,7 +50,7 @@ test.describe('creating memos', () => {
     expect(sent, 'POST /memos/create was sent').toBe(false);
   });
 
-  test('a new memo is listed with its tags and your role, also after a reload', async ({
+  test('a new memo is listed as yours with its tags, also after a reload', async ({
     createUser,
     pageFor,
   }) => {
@@ -66,7 +66,9 @@ test.describe('creating memos', () => {
     await expect(page.getByText('Created “Groceries”')).toBeVisible();
     await expect(page).toHaveURL(/\/memos$/);
     const groceries = card(page, 'Groceries');
-    await expect(groceries.getByText('Your role: ADMIN')).toBeVisible();
+    await expect(groceries.getByText('You’re the author')).toBeVisible();
+    // The author may do everything with their memo, so their role on it says nothing.
+    await expect(groceries.getByText(/^Your role/)).toHaveCount(0);
     // Tags are stored in lower case and listed in order.
     await expect(cardTags(page, 'Groceries')).toHaveText(['food', 'home']);
     await expect(memoContent(groceries).locator('p')).toHaveText(['Milk', 'Eggs', 'Bread']);

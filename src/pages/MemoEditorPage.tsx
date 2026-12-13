@@ -111,7 +111,9 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
         onClose={() => setConfirmingDelete(false)}
         onDeleted={(deleted) => goTo('/memos', t('notices.deleted', { title: deleted.title }))}
       />
-      <MemoMeta item={item} currentUserUuid={user?.uuid} />
+      <Box sx={{ mb: 3 }}>
+        <MemoMeta item={item} currentUserUuid={user?.uuid} />
+      </Box>
       <MemoForm
         memoUuid={memo.uuid}
         initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}
