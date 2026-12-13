@@ -47,7 +47,10 @@ const useSearchInUrl = (): [Search, (search: Search) => void] => {
     if (q) next.set('q', q);
     for (const tag of tags) next.append('tag', tag);
     if (match === 'any') next.set('match', match);
-    void setParams(next, { replace: true });
+    // flushSync: the router otherwise renders the new address in a transition, which input
+    // events keep interrupting, so the fields would still hold the old search at the next
+    // keystroke or pick and build on it: picking two tags quickly kept only the second.
+    void setParams(next, { replace: true, flushSync: true });
   };
   return [search, setSearch];
 };
