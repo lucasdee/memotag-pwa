@@ -126,6 +126,7 @@ export default interface Resources {
       "tagline": "Write memos in markdown, tag them, and share them with others."
     },
     "localSettings": {
+      "batteryUnsupported": "This browser doesn’t report the battery level.",
       "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too.",
       "intro": "These settings apply to this device only.",
       "language": "Language",
@@ -135,6 +136,10 @@ export default interface Resources {
         "pl": "Polski",
         "system": "System"
       },
+      "showBattery": "Show the battery level in the top bar",
+      "showBatteryHelp": "Shown on phones only, above the date and time.",
+      "showClock": "Show the date and time in the top bar",
+      "showClockHelp": "Today’s date and the current time appear next to the menu.",
       "theme": "Theme",
       "themes": {
         "dark": "Dark",
@@ -258,6 +263,11 @@ export default interface Resources {
       "loadFailed": "Could not load the system settings. {{error}}",
       "loading": "Loading system settings",
       "saveFailed": "Could not save the change. {{error}}"
+    },
+    "topBar": {
+      "battery": "Battery {{level, number(style: percent)}}",
+      "batteryCharging": "Battery {{level, number(style: percent)}}, charging",
+      "batteryLevel": "{{level, number(style: percent)}}"
     },
     "unsavedChanges": {
       "discard": "Discard changes",

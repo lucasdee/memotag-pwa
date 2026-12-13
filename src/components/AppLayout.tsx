@@ -21,6 +21,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
 import UnsavedChangesDialog from './UnsavedChangesDialog';
+import TopBarStatus from './TopBarStatus';
 import { useAuth } from '../auth/useAuth';
 import { UnsavedChangesContext } from '../hooks/unsavedChangesContext';
 import type { LabelKey } from '../i18n/i18n';
@@ -33,8 +34,8 @@ const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
 ];
 
 /**
- * The signed-in part of the app: a top bar with the logo, navigation and logout, then the
- * page. On phones the navigation and Log out are in a menu, as they don't fit next to the logo.
+ * The signed-in part of the app: a top bar with the logo, the date, time and battery when
+ * turned on (TopBarStatus), navigation and logout, then the page. On phones the navigation and Log out are in a menu, as they don't fit next to the logo.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
  * page with unsaved changes asks first.
  */
@@ -79,6 +80,7 @@ const AppLayout: FC = () => {
               sx={{ height: 28, width: 126 }}
             />
           </Box>
+          <TopBarStatus isPhone={isPhone} />
           {isPhone ? (
             <Box component='nav'>
               <IconButton

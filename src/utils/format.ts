@@ -17,6 +17,15 @@ export const formatDate = (iso: string) =>
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short' });
 
+/** The top bar's clock: day, short month and time in the app's language, e.g. "13 Dec, 14:05". */
+export const formatClock = (date: Date) =>
+  date.toLocaleString(dateLocale(), {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
 /** How another user is shown: "Display Name (@username)", or "@username". */
 export const userLabel = ({
   username,

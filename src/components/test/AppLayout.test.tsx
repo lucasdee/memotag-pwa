@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
 import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { stubScreenWidth } from '../../test/matchMedia';
+import { stubBattery, stubBatteryRefused, unstubBattery } from '../../test/battery';
+import { SHOW_BATTERY_KEY, SHOW_CLOCK_KEY } from '../../hooks/useStoredFlag';
 import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
 /** The icon each navigation entry shows, by the test id MUI gives its icons. */
@@ -164,6 +166,94 @@ describe('AppLayout', () => {
       expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    });
+  });
+
+  describe('date, time and battery', () => {
+    /** The battery line of the bar, by its spoken label. */
+    const battery = (name: RegExp) =>
+      within(screen.getByRole('banner')).findByRole('img', { name });
+    const clock = () => screen.getByRole('banner').querySelector('time');
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      unstubBattery();
+    });
+
+    it('shows neither until they are turned on', async () => {
+      stubScreenWidth(360);
+      stubBattery(0.87);
+      await renderSignedIn();
+
+      expect(clock()).not.toBeInTheDocument();
+      expect(within(screen.getByRole('banner')).queryByText('87%')).not.toBeInTheDocument();
+    });
+
+    it('shows the date and time, and moves on with the clock', async () => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+      vi.setSystemTime(new Date(2026, 11, 13, 14, 5, 30));
+      localStorage.setItem(SHOW_CLOCK_KEY, 'on');
+      await renderSignedIn();
+
+      expect(clock()).toHaveTextContent(/^Dec 13, 02:05\sPM$/);
+      // The fake clock runs on with real time, so check the minute rather than the instant.
+      const shown = new Date(clock()!.getAttribute('dateTime')!);
+      expect([shown.getHours(), shown.getMinutes()]).toEqual([14, 5]);
+
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      expect(clock()).toHaveTextContent(/^Dec 13, 02:06\sPM$/);
+    });
+
+    it('shows the battery level on a phone, with an icon for it, kept up to date', async () => {
+      stubScreenWidth(360);
+      const device = stubBattery(0.87);
+      localStorage.setItem(SHOW_BATTERY_KEY, 'on');
+      await renderSignedIn();
+
+      const line = await battery(/^Battery 87%$/);
+      expect(line).toHaveTextContent('87%');
+      expect(within(line).getByTestId('Battery80Icon')).toBeInTheDocument();
+      expect(clock()).not.toBeInTheDocument();
+
+      act(() => device.set({ level: 0.15 }));
+      expect(await battery(/^Battery 15%$/)).toContainElement(
+        screen.getByTestId('BatteryAlertIcon'),
+      );
+
+      act(() => device.set({ charging: true }));
+      expect(await battery(/^Battery 15%, charging$/)).toContainElement(
+        screen.getByTestId('BatteryCharging20Icon'),
+      );
+    });
+
+    it('shows the battery above the date and time', async () => {
+      stubScreenWidth(360);
+      stubBattery(1);
+      localStorage.setItem(SHOW_BATTERY_KEY, 'on');
+      localStorage.setItem(SHOW_CLOCK_KEY, 'on');
+      await renderSignedIn();
+
+      const line = await battery(/^Battery 100%$/);
+      expect(line.compareDocumentPosition(clock()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('leaves the battery out on wider screens', async () => {
+      stubScreenWidth(600);
+      stubBattery(0.87);
+      localStorage.setItem(SHOW_BATTERY_KEY, 'on');
+      await renderSignedIn();
+
+      expect(within(screen.getByRole('banner')).queryByText('87%')).not.toBeInTheDocument();
+    });
+
+    it('shows no battery when the browser refuses to report it', async () => {
+      stubScreenWidth(360);
+      stubBatteryRefused();
+      localStorage.setItem(SHOW_BATTERY_KEY, 'on');
+      await renderSignedIn();
+
+      expect(within(screen.getByRole('banner')).queryByRole('img', { name: /Battery/ })).toBeNull();
     });
   });
 });
