@@ -9,8 +9,14 @@ import { useLanguagePreference } from '../i18n/useLanguagePreference';
 import OptionSwitch, { type KeyedSwitchOption } from '../components/OptionSwitch';
 import { useThemePreference } from '../theme/useThemePreference';
 import { useEditorMode, type EditorMode } from '../components/markdown/useEditorMode';
-import { SHOW_BATTERY_KEY, SHOW_CLOCK_KEY, useStoredFlag } from '../hooks/useStoredFlag';
+import {
+  KEEP_SCREEN_ON_KEY,
+  SHOW_BATTERY_KEY,
+  SHOW_CLOCK_KEY,
+  useStoredFlag,
+} from '../hooks/useStoredFlag';
 import { batterySupported } from '../hooks/useBatteryLevel';
+import { wakeLockSupported } from '../hooks/useWakeLock';
 import SwitchSetting from '../components/SwitchSetting';
 
 const editorModes: KeyedSwitchOption<EditorMode>[] = [
@@ -24,7 +30,7 @@ const editorModes: KeyedSwitchOption<EditorMode>[] = [
 
 /**
  * The Settings page's Local tab: settings kept in this browser, the language, theme, editor
- * mode, and what the top bar shows besides the navigation.
+ * mode, what the top bar shows besides the navigation, and whether the screen stays on.
  */
 const LocalSettingsPage: FC = () => {
   const theme = useThemePreference();
@@ -34,6 +40,7 @@ const LocalSettingsPage: FC = () => {
   const [editorMode, setEditorMode] = useEditorMode();
   const [showClock, setShowClock] = useStoredFlag(SHOW_CLOCK_KEY);
   const [showBattery, setShowBattery] = useStoredFlag(SHOW_BATTERY_KEY);
+  const [keepScreenOn, setKeepScreenOn] = useStoredFlag(KEEP_SCREEN_ON_KEY);
 
   return (
     <Stack spacing={3}>
@@ -73,6 +80,17 @@ const LocalSettingsPage: FC = () => {
         checked={showBattery}
         onChange={setShowBattery}
         disabled={!batterySupported()}
+      />
+      <SwitchSetting
+        label={t('localSettings.keepScreenOn')}
+        help={t(
+          wakeLockSupported()
+            ? 'localSettings.keepScreenOnHelp'
+            : 'localSettings.wakeLockUnsupported',
+        )}
+        checked={keepScreenOn}
+        onChange={setKeepScreenOn}
+        disabled={!wakeLockSupported()}
       />
     </Stack>
   );

@@ -5,6 +5,8 @@ import { readStored, writeStored } from '../utils/storage';
 export const SHOW_CLOCK_KEY = 'topBarClock';
 /** Whether the top bar shows the battery level on this device (on phones). */
 export const SHOW_BATTERY_KEY = 'topBarBattery';
+/** Whether signed-in pages keep the screen on (a screen wake lock) on this device. */
+export const KEEP_SCREEN_ON_KEY = 'keepScreenOn';
 
 // One store for every flag: the Settings page changes a flag while the top bar, which wraps it,
 // shows it, so every component reading a flag must hear about the change, not only the setter's.

@@ -24,6 +24,8 @@ import UnsavedChangesDialog from './UnsavedChangesDialog';
 import TopBarStatus from './TopBarStatus';
 import { useAuth } from '../auth/useAuth';
 import { UnsavedChangesContext } from '../hooks/unsavedChangesContext';
+import { KEEP_SCREEN_ON_KEY, useStoredFlag } from '../hooks/useStoredFlag';
+import { useWakeLock } from '../hooks/useWakeLock';
 import type { LabelKey } from '../i18n/i18n';
 
 // Icons as components, so the bar and the menu can each give them their own size.
@@ -37,11 +39,14 @@ const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
  * The signed-in part of the app: a top bar with the logo, the date, time and battery when
  * turned on (TopBarStatus), navigation and logout, then the page. On phones the navigation and Log out are in a menu, as they don't fit next to the logo.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
- * page with unsaved changes asks first.
+ * page with unsaved changes asks first. When turned on in Settings > Local, it keeps the
+ * screen on while a signed-in page is visible.
  */
 const AppLayout: FC = () => {
   const { logout } = useAuth();
   const { t } = useTranslation();
+  const [keepScreenOn] = useStoredFlag(KEEP_SCREEN_ON_KEY);
+  useWakeLock(keepScreenOn);
   const [loggingOut, setLoggingOut] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   // noSsr reads the screen width on the first render, so phones never paint the wide bar.

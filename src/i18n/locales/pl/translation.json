@@ -172,7 +172,10 @@
     "showClockHelp": "Dzisiejsza data i aktualna godzina pojawiają się obok menu.",
     "showBattery": "Pokazuj poziom baterii na górnym pasku",
     "showBatteryHelp": "Widoczny tylko na telefonach i tabletach, nad datą i godziną.",
-    "batteryUnsupported": "Ta przeglądarka nie podaje poziomu baterii."
+    "batteryUnsupported": "Ta przeglądarka nie podaje poziomu baterii.",
+    "keepScreenOn": "Nie wygaszaj ekranu",
+    "keepScreenOnHelp": "Gdy Memotag jest otwarty i widoczny, ekran nie gaśnie, a urządzenie nie usypia się.",
+    "wakeLockUnsupported": "Ta przeglądarka nie potrafi utrzymać włączonego ekranu."
   },
   "systemSettings": {
     "loading": "Wczytywanie ustawień systemowych",
