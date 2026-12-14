@@ -17,6 +17,21 @@ describe('MarkdownViewer', () => {
     expect(screen.getByText('**Milk**')).toBeInTheDocument();
   });
 
+  it('never shows the plain text and the formatted markdown at once', async () => {
+    const { container } = render(<MarkdownViewer value='Milk' />);
+    let shownTwice = false;
+    const observer = new MutationObserver(() => {
+      if (screen.queryAllByText('Milk').length > 1) shownTwice = true;
+    });
+    observer.observe(container, { childList: true, subtree: true });
+
+    await findMarkdown(container);
+    observer.disconnect();
+
+    expect(shownTwice).toBe(false);
+    expect(screen.getAllByText('Milk')).toHaveLength(1);
+  });
+
   it('formats CommonMark and GitHub’s extensions', async () => {
     const { content } = await renderViewer(
       [
