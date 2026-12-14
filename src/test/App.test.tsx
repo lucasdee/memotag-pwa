@@ -126,7 +126,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'First memo', level: 1 })).toBeVisible();
     await user.click(screen.getByRole('link', { name: 'Back to memos' }));
     const card = await screen.findByRole('article', { name: 'First memo' });
-    expect(card).toHaveTextContent('You’re the author');
+    expect(card).toHaveTextContent(/Created .+ by You/);
     expect(card).toHaveTextContent('greeting');
     expect(currentLocation()).toHaveTextContent(/^\/memos$/);
   });

@@ -53,7 +53,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
         <Typography variant='h5' component='h1' gutterBottom sx={{ wordBreak: 'break-word' }}>
           {memo.title}
         </Typography>
-        <MemoMeta item={item} currentUserUuid={user?.uuid} />
+        <MemoMeta item={item} currentUserUuid={user?.uuid} showModified />
         <Box sx={{ mt: 1.5, mb: 3 }}>
           <MemoActions
             variant='page'

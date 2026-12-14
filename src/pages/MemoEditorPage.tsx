@@ -5,7 +5,6 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
 import MemoForm from '../components/memos/MemoForm';
 import MemoLoader from '../components/memos/MemoLoader';
-import MemoMeta from '../components/memos/MemoMeta';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useCreateMemo, useUpdateMemo } from '../hooks/useMemos';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
@@ -90,9 +89,6 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
       <Typography variant='h5' component='h1' gutterBottom>
         {t('memoForm.editTitle')}
       </Typography>
-      <Box sx={{ mb: 3 }}>
-        <MemoMeta item={item} currentUserUuid={user?.uuid} />
-      </Box>
       <MemoForm
         memoUuid={memo.uuid}
         initialValues={{ title: memo.title, content: memo.content, tags: memo.tags }}

@@ -1,11 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/i18n';
 import { stubBrowserLanguages } from '../../test/browserLanguages';
-import { authorLabel, formatClock, formatDate, formatDateTime, userLabel } from '../format';
-import { makeMemo } from '../../test/memos';
-
-const memo = (authorDisplayName: string | null) =>
-  makeMemo({ authorUsername: 'bob', authorDisplayName });
+import { formatClock, formatDate, formatDateTime, userLabel } from '../format';
 
 // In the browser's language: jsdom's is en-US, whatever the machine's locale. The time
 // depends on the machine's time zone, so the expected texts are computed.
@@ -64,13 +60,6 @@ describe('userLabel', () => {
     expect(userLabel({ username: 'bob', displayName: 'Bob B' })).toBe('Bob B (@bob)');
     expect(userLabel({ username: 'carol', displayName: null })).toBe('@carol');
     expect(userLabel({ username: 'dan' })).toBe('@dan');
-  });
-});
-
-describe('authorLabel', () => {
-  it('labels a memo’s author like userLabel', () => {
-    expect(authorLabel(memo('Bob B'))).toBe('Bob B (@bob)');
-    expect(authorLabel(memo(null))).toBe('@bob');
   });
 });
 

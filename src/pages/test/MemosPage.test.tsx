@@ -311,9 +311,10 @@ describe('MemosPage', () => {
     renderMemos();
     await screen.findByRole('article', { name: 'Mine' });
 
-    expect(within(card('Mine')).getByText('You’re the author')).toBeInTheDocument();
-    expect(within(card('From Bob')).getByText('By Bob Builder (@bob)')).toBeInTheDocument();
-    expect(within(card('From Bob')).queryByText('You’re the author')).not.toBeInTheDocument();
+    expect(within(card('Mine')).getByText(/^Created /)).toHaveTextContent(/ by You$/);
+    expect(within(card('From Bob')).getByText(/^Created /)).toHaveTextContent(
+      / by Bob Builder \(@bob\)$/,
+    );
   });
 
   it('only offers the actions each memo’s role and authorship allow', async () => {

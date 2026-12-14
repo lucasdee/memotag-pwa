@@ -1,4 +1,4 @@
-import type { Memo, UserSummary } from '../api/types';
+import type { UserSummary } from '../api/types';
 import { currentLanguage } from '../i18n/i18n';
 import { formattingLocale } from '../i18n/languagePreference';
 
@@ -35,7 +35,3 @@ export const userLabel = ({
   displayName,
 }: Pick<UserSummary, 'username' | 'displayName'>) =>
   displayName ? `${displayName} (@${username})` : `@${username}`;
-
-/** How a memo's author is shown, like `userLabel`. */
-export const authorLabel = (memo: Memo) =>
-  userLabel({ username: memo.authorUsername, displayName: memo.authorDisplayName });

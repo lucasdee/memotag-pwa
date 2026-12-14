@@ -3,7 +3,7 @@ import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api, authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
+import { api, authoredBy, mockApi, otherUsers, seedMemo, updatedBy } from '../../test/handlers';
 import {
   currentLocation,
   renderWithProviders,
@@ -40,14 +40,15 @@ describe('MemoPage', () => {
       tags: ['work'],
       role: 'USER',
       ...authoredBy(bob),
+      ...updatedBy(bob),
     });
     renderMemo(entry.memo.uuid);
 
     expect(await screen.findByRole('progressbar', { name: 'Loading memo' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Plan', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('By Bob Builder (@bob)')).toBeInTheDocument();
+    expect(screen.getByText(/^Created /)).toHaveTextContent(/ by Bob Builder \(@bob\)$/);
+    expect(screen.getByText(/^Modified /)).toHaveTextContent(/ by Bob Builder \(@bob\)$/);
     expect(screen.getByText('Your role: USER')).toBeInTheDocument();
-    expect(screen.getByText(/2026/)).toBeInTheDocument();
     const markdown = await findMarkdown();
     expect(markdown).toHaveTextContent('Line 1');
     expect(markdown).toHaveTextContent('Line 30');
@@ -63,7 +64,7 @@ describe('MemoPage', () => {
     renderMemo(entry.memo.uuid);
     await screen.findByRole('heading', { name: 'Plan', level: 1 });
 
-    expect(screen.getByText('You’re the author')).toBeInTheDocument();
+    expect(screen.getByText(/^Created /)).toHaveTextContent(/ by You$/);
     expect(screen.queryByText(/^Your role/)).not.toBeInTheDocument();
   });
 

@@ -67,16 +67,22 @@ describe('MemoCard', () => {
   it('tells the user they wrote the memo, without their role on it', () => {
     const { card } = renderCard(item('ADMIN'));
 
-    expect(within(card).getByText('You’re the author')).toBeInTheDocument();
-    expect(within(card).queryByText(/^By /)).not.toBeInTheDocument();
+    expect(within(card).getByText(/^Created /)).toHaveTextContent(/ by You$/);
     expect(within(card).queryByText(/^Your role/)).not.toBeInTheDocument();
   });
 
   it('names the author of someone else’s memo', () => {
     const { card } = renderCard(item('USER'), 'u-2');
 
-    expect(within(card).getByText('By Alice (@alice)')).toBeInTheDocument();
-    expect(within(card).queryByText('You’re the author')).not.toBeInTheDocument();
+    expect(within(card).getByText(/^Created /)).toHaveTextContent(/ by Alice \(@alice\)$/);
+  });
+
+  it('leaves out who last edited the memo, which its page shows', () => {
+    const memo = item('USER');
+    Object.assign(memo.memo, { updatedByUuid: 'u-2', updatedByUsername: 'bob' });
+    const { card } = renderCard(memo);
+
+    expect(within(card).queryByText(/^Modified /)).not.toBeInTheDocument();
   });
 
   it('shows no tag list for a memo without tags', () => {

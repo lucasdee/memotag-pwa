@@ -213,8 +213,9 @@
   "memo": {
     "makeCopy": "Make a copy",
     "yourRole": "Your role: {{role}}",
-    "youAreAuthor": "You’re the author",
-    "by": "By {{author}}",
+    "created": "Created {{date}} by",
+    "modified": "Modified {{date}} by",
+    "you": "You",
     "readMore": "Read more",
     "readMoreLabel": "Read more: {{title}}",
     "backToMemos": "Back to memos",
