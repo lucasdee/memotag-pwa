@@ -78,13 +78,13 @@ const AppLayout: FC = () => {
       <AppBar position='sticky'>
         <Toolbar sx={{ gap: 1 }}>
           <Box sx={{ flexGrow: 1, display: 'flex' }}>
-            {/* The wordmark is 2300 × 512; both sizes are set so the bar doesn't shift as
+            {/* The wordmark is 2480 × 512; both sizes are set so the bar doesn't shift as
                 it loads. */}
             <Box
               component='img'
               src='/logo.svg'
               alt={t('common.appName')}
-              sx={{ height: 28, width: 126 }}
+              sx={{ height: 28, width: 136 }}
             />
           </Box>
           {isPhone && <TopBarStatus />}
