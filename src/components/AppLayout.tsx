@@ -87,59 +87,57 @@ const AppLayout: FC = () => {
               sx={{ height: 28, width: 126 }}
             />
           </Box>
+          {isPhone && <TopBarStatus />}
           {isPhone ? (
-            <>
-              <TopBarStatus />
-              <Box component='nav'>
-                <IconButton
-                  color='inherit'
-                  edge='end'
-                  aria-label={t('nav.menu')}
-                  aria-haspopup='true'
-                  aria-controls={menuAnchor ? menuId : undefined}
-                  aria-expanded={menuAnchor ? 'true' : undefined}
-                  onClick={(event) => setMenuAnchor(event.currentTarget)}
-                  loading={loggingOut}
-                >
-                  <MenuIcon />
-                </IconButton>
-                {/* Closed when the screen widens (a phone turned sideways): the button it is
+            <Box component='nav'>
+              <IconButton
+                color='inherit'
+                edge='end'
+                aria-label={t('nav.menu')}
+                aria-haspopup='true'
+                aria-controls={menuAnchor ? menuId : undefined}
+                aria-expanded={menuAnchor ? 'true' : undefined}
+                onClick={(event) => setMenuAnchor(event.currentTarget)}
+                loading={loggingOut}
+              >
+                <MenuIcon />
+              </IconButton>
+              {/* Closed when the screen widens (a phone turned sideways): the button it is
                   anchored to goes away then. */}
-                <Menu
-                  id={menuId}
-                  anchorEl={menuAnchor}
-                  open={isPhone && menuAnchor !== null}
-                  onClose={closeMenu}
-                >
-                  {navLinks.map(({ to, labelKey, Icon }) => (
-                    <MenuItem
-                      key={to}
-                      component={NavLink}
-                      to={to}
-                      onClick={closeMenu}
-                      sx={{ '&.active': { bgcolor: 'action.selected' } }}
-                    >
-                      <ListItemIcon>
-                        <Icon fontSize='small' />
-                      </ListItemIcon>
-                      {t(labelKey)}
-                    </MenuItem>
-                  ))}
-                  <Divider />
+              <Menu
+                id={menuId}
+                anchorEl={menuAnchor}
+                open={isPhone && menuAnchor !== null}
+                onClose={closeMenu}
+              >
+                {navLinks.map(({ to, labelKey, Icon }) => (
                   <MenuItem
-                    onClick={() => {
-                      closeMenu();
-                      handleLogout();
-                    }}
+                    key={to}
+                    component={NavLink}
+                    to={to}
+                    onClick={closeMenu}
+                    sx={{ '&.active': { bgcolor: 'action.selected' } }}
                   >
                     <ListItemIcon>
-                      <LogoutIcon fontSize='small' />
+                      <Icon fontSize='small' />
                     </ListItemIcon>
-                    {t('common.logOut')}
+                    {t(labelKey)}
                   </MenuItem>
-                </Menu>
-              </Box>
-            </>
+                ))}
+                <Divider />
+                <MenuItem
+                  onClick={() => {
+                    closeMenu();
+                    handleLogout();
+                  }}
+                >
+                  <ListItemIcon>
+                    <LogoutIcon fontSize='small' />
+                  </ListItemIcon>
+                  {t('common.logOut')}
+                </MenuItem>
+              </Menu>
+            </Box>
           ) : (
             <>
               <Box component='nav' sx={{ display: 'flex', gap: 1 }}>
