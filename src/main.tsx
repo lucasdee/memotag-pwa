@@ -4,7 +4,6 @@ import { createBrowserRouter } from 'react-router';
 // The DOM build, which makes the `flushSync` navigation option work (useSearchInUrl).
 import { RouterProvider } from 'react-router/dom';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { registerSW } from 'virtual:pwa-register';
 import '@fontsource/roboto/300.css';
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
@@ -14,8 +13,6 @@ import { AuthProvider } from './auth/AuthProvider';
 import { initI18n } from './i18n/i18n';
 import { createQueryClient } from './queryClient';
 import { ThemePreferenceProvider } from './theme/ThemePreferenceProvider';
-
-registerSW();
 
 const queryClient = createQueryClient();
 

@@ -8,6 +8,8 @@ const CI = !!process.env.CI;
 const DOCKER_DB = process.env.E2E_DB === 'docker';
 /** Specs that change the system settings (see the system-settings project). */
 const SYSTEM_SETTINGS_SPECS = /registration-switch\.spec\.ts$/;
+/** Specs that build the app themselves (see the app-build project). */
+const APP_BUILD_SPECS = /app-update\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -36,7 +38,16 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: SYSTEM_SETTINGS_SPECS,
+      testIgnore: [SYSTEM_SETTINGS_SPECS, APP_BUILD_SPECS],
+    },
+    {
+      // Updating the app needs a production build with its service worker, which these specs
+      // build and serve themselves (e2e/support/preview.ts). Vite refuses a second build of the
+      // project while one runs, so they run one at a time, beside the others.
+      name: 'app-build',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: APP_BUILD_SPECS,
+      workers: 1,
     },
     {
       // Changing system settings changes them for every test at once: turning registration off
