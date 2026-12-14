@@ -37,7 +37,13 @@ export default interface Resources {
     },
     "app": {
       "install": "Install App",
-      "offline": "You’re offline. You can keep working; changes can be saved once you’re back online."
+      "offline": "You’re offline. You can keep working; changes can be saved once you’re back online.",
+      "update": {
+        "installing": "A new version of Memotag is being installed…",
+        "later": "Later",
+        "ready": "A new version of Memotag is ready. Reload to start using it.",
+        "reload": "Reload"
+      }
     },
     "assign": {
       "alreadyAssigned": "{{user}} is already assigned to this memo.",

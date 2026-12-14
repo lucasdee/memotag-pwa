@@ -28,7 +28,13 @@
   },
   "app": {
     "offline": "Jesteś offline. Możesz dalej pracować; zmiany zapiszesz, gdy wrócisz do sieci.",
-    "install": "Zainstaluj aplikację"
+    "install": "Zainstaluj aplikację",
+    "update": {
+      "installing": "Trwa instalowanie nowej wersji Memotag…",
+      "ready": "Nowa wersja Memotag jest gotowa. Wczytaj aplikację ponownie, aby z niej korzystać.",
+      "reload": "Wczytaj ponownie",
+      "later": "Później"
+    }
   },
   "unsavedChanges": {
     "title": "Odrzucić niezapisane zmiany?",

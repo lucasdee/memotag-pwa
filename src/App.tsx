@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import useOnlineStatus from './hooks/useOnlineStatus';
 import Offline from './components/Offline';
 import InstallPrompt from './components/InstallPrompt';
+import UpdatePrompt from './components/UpdatePrompt';
 import AppLayout from './components/AppLayout';
 import { PublicOnly } from './auth/PublicOnly';
 import { RequireAuth } from './auth/RequireAuth';
@@ -53,6 +54,7 @@ const App: FC = () => {
       <AppRoutes />
       {!isOnline && <Offline />}
       <InstallPrompt />
+      <UpdatePrompt />
     </>
   );
 };

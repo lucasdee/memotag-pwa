@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -8,12 +9,16 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new version waits until the user reloads (UpdatePrompt), not reloading the app under them.
+      registerType: 'prompt',
       // globPatterns below already precaches the manifest's icons.
       includeManifestIcons: false,
       workbox: {
         // Precaches the app shell, the fonts and the icons in public/.
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // The first install serves the page it was installed from at once, as with autoUpdate,
+        // so the lazy editor chunks load from the cache. Updates still wait for Reload.
+        clientsClaim: true,
         // API responses are not cached: they are per user and need a fresh access token.
         runtimeCaching: [
           {
@@ -47,6 +52,12 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
+    // The plugin's virtual module only exists in its builds: tests get a stub to drive.
+    alias: {
+      'virtual:pwa-register/react': fileURLToPath(
+        new URL('./src/test/pwaRegister.ts', import.meta.url),
+      ),
+    },
     // e2e/ holds the Playwright tests (npm run test:e2e).
     exclude: [...configDefaults.exclude, 'e2e/**'],
     // DndSortList's CSS modules (src/components/DndSortList/).

@@ -33,8 +33,8 @@ Before calling a change done, run what CI runs: lint, `format:check`, `i18n:chec
 ```
 index.html               inline script that paints the stored theme before the app loads (reads localStorage 'themePreference')
 src/
-  main.tsx               SW registration; awaits initI18n; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
-  App.tsx                offline notice, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt
+  main.tsx               awaits initI18n; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
+  App.tsx                offline notice, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt, UpdatePrompt (SW registration)
   config.ts              API_URL from VITE_API_URL
   queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry and fail at once offline
   api/                   client.ts (apiFetch), session.ts (authFetch, refresh), tokenStore.ts, errors.ts,
@@ -139,6 +139,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - A test fails on any console error, page error, failed request or API response ≥ 400 it didn't expect; allow expected ones with `errors.allow(/^\[label\] METHOD \/path -> 403$/)`.
 - Memo content is a Milkdown editor, not a textarea: use `contentEditor`, `typeContent`, `memoContent`, and for the source editor `setEditorMode`, `sourceLines`, `sourceLineNumbers` (`e2e/support/memos.ts`). Each test gets a fresh browser context, so it starts in Formatted mode, the default theme and the System language. `playwright.config.ts` sets the browser's locale to `en-US`, as Playwright would otherwise use the machine's (a Polish one would turn every spec Polish); a spec about another language sets its own with `test.use({ locale: 'pl-PL' })`, which `pageFor` contexts follow.
 - System settings are global: a spec that changes them would break the tests running beside it (turning registration off fails every `createUser`). Such specs belong to the `system-settings` project in `playwright.config.ts` (one worker, after all other tests), restore what they change in a fixture, and get admins from `setGlobalRole` (`e2e/support/db.ts`). Repeat them with `--no-deps`, on their own.
+- Specs about updating the app (`e2e/app-update.spec.ts`) need a production build with its service worker, which the dev server doesn't have: they build and serve one themselves (`e2e/support/preview.ts`) and run in the `app-build` project, one at a time, as Vite refuses a second build of the project while one runs. The preview server can hold back the new version's `index.html` (`/__e2e/hold`, `/__e2e/release`), so the install can be seen going on: Playwright's routing doesn't reach the service worker's requests.
 - Use `exact: true` for user names, which the "Shared with" list repeats in "Assigned by …". Run new or changed specs with `--repeat-each=3`; repeats have found real races before.
 - Controls whose state comes from the address, such as the memo search's radio buttons, change a moment after the click, once the router has updated the URL. Playwright's `check()` checks at once and fails there: `click()` them, then `expect(…).toBeChecked()`.
 - Test users are named `e2e_…` and their passwords follow from their usernames (`passwordFor`), so only run the suite against a test database. `npm run test:e2e:local` uses a throwaway Docker database and needs no approval. `npm run test:e2e` (and `test:e2e:cleanup`) use the database in the API's `.env`, which may be a shared hosted database: ask before running them.

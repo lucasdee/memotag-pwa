@@ -28,7 +28,13 @@
   },
   "app": {
     "offline": "You’re offline. You can keep working; changes can be saved once you’re back online.",
-    "install": "Install App"
+    "install": "Install App",
+    "update": {
+      "installing": "A new version of Memotag is being installed…",
+      "ready": "A new version of Memotag is ready. Reload to start using it.",
+      "reload": "Reload",
+      "later": "Later"
+    }
   },
   "unsavedChanges": {
     "title": "Discard unsaved changes?",
