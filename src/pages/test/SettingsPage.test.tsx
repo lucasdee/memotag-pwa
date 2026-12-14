@@ -143,6 +143,13 @@ describe('SettingsPage', () => {
     );
   });
 
+  it('shows the version it runs: the commit it was built from and its date', async () => {
+    await renderSettings('/settings/local');
+
+    // The tests run as a fixed build (TEST_BUILD in vite.config.ts), not git's commit.
+    expect(screen.getByText('Version abc1234, December 1, 2026')).toBeVisible();
+  });
+
   it('shows the editor mode last chosen in an editor', async () => {
     localStorage.setItem(EDITOR_MODE_KEY, 'markdown');
     await renderSettings('/settings/local');

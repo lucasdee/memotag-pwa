@@ -1,11 +1,34 @@
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/**
+ * The commit the app is built from, shown on the Settings page's Local tab, or null outside a
+ * git checkout. Its date rather than the build's, so building one commit twice gives the same
+ * app: a new build of the same code isn't offered as a new version.
+ */
+const readAppBuild = () => {
+  try {
+    const [commit, date] = execSync('git log -1 --format=%h%n%cI', { encoding: 'utf8' })
+      .trim()
+      .split('\n');
+    return { commit, date };
+  } catch {
+    return null;
+  }
+};
+
+/** What the unit tests run as (Vitest sets VITEST): fixed, so they need no git. */
+const TEST_BUILD = { commit: 'abc1234', date: '2026-12-01T12:00:00Z' };
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_BUILD__: JSON.stringify(process.env.VITEST ? TEST_BUILD : readAppBuild()),
+  },
   plugins: [
     react(),
     VitePWA({

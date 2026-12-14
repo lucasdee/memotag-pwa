@@ -18,6 +18,7 @@ import {
 import { batterySupported } from '../hooks/useBatteryLevel';
 import { wakeLockSupported } from '../hooks/useWakeLock';
 import SwitchSetting from '../components/SwitchSetting';
+import { formatDate } from '../utils/format';
 
 const editorModes: KeyedSwitchOption<EditorMode>[] = [
   {
@@ -30,7 +31,8 @@ const editorModes: KeyedSwitchOption<EditorMode>[] = [
 
 /**
  * The Settings page's Local tab: settings kept in this browser, the language, theme, editor
- * mode, what the top bar shows besides the navigation, and whether the screen stays on.
+ * mode, what the top bar shows besides the navigation, and whether the screen stays on. Below
+ * them, the version this tab runs, which changes once a new one is installed and reloaded.
  */
 const LocalSettingsPage: FC = () => {
   const theme = useThemePreference();
@@ -92,6 +94,14 @@ const LocalSettingsPage: FC = () => {
         onChange={setKeepScreenOn}
         disabled={!canKeepScreenOn}
       />
+      {__APP_BUILD__ && (
+        <Typography variant='caption' color='text.secondary'>
+          {t('localSettings.version', {
+            commit: __APP_BUILD__.commit,
+            date: formatDate(__APP_BUILD__.date),
+          })}
+        </Typography>
+      )}
     </Stack>
   );
 };

@@ -155,6 +155,7 @@ export default interface Resources {
         "light": "Light",
         "system": "System"
       },
+      "version": "Version {{commit}}, {{date}}",
       "wakeLockUnsupported": "This browser can’t keep the screen on."
     },
     "login": {
