@@ -17,7 +17,10 @@ const UpdatePrompt: FC = () => {
   // Bottom left, away from the offline notice (centre) and the install button (right). Phones
   // stretch every snackbar across the bottom, and on tablets the offline notice is as wide as
   // half the screen: below md, it would cover them, so it goes on top.
-  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'), { noSsr: true });
+  const theme = useTheme();
+  const isNarrow = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
+  // Beside the message, the buttons squeezed it into a narrow column on phones.
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
   const anchor = { vertical: isNarrow ? 'top' : 'bottom', horizontal: 'left' } as const;
   const [installing, setInstalling] = useState(false);
   const [ready, setReady] = useState(false);
@@ -97,6 +100,17 @@ const UpdatePrompt: FC = () => {
     else void updateServiceWorker();
   };
 
+  const buttons = (
+    <Box sx={{ display: 'flex', gap: 1, mt: isPhone ? 1 : 0 }}>
+      <Button color='inherit' size='small' variant='outlined' onClick={later}>
+        {t('app.update.later')}
+      </Button>
+      <Button color='inherit' size='small' variant='outlined' onClick={reload}>
+        {t('app.update.reload')}
+      </Button>
+    </Box>
+  );
+
   // Two snackbars, so each keeps its own text while it fades out.
   return (
     <>
@@ -110,18 +124,10 @@ const UpdatePrompt: FC = () => {
           severity='info'
           variant='filled'
           sx={{ width: '100%' }}
-          action={
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button color='inherit' size='small' variant='outlined' onClick={later}>
-                {t('app.update.later')}
-              </Button>
-              <Button color='inherit' size='small' variant='outlined' onClick={reload}>
-                {t('app.update.reload')}
-              </Button>
-            </Box>
-          }
+          action={isPhone ? undefined : buttons}
         >
           {t('app.update.ready')}
+          {isPhone && buttons}
         </Alert>
       </Snackbar>
     </>

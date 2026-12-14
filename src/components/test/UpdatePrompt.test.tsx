@@ -132,6 +132,20 @@ describe('UpdatePrompt', () => {
     expect(snackbar()).toHaveClass('MuiSnackbar-anchorOriginTopLeft');
   });
 
+  it('puts the buttons under the message on phones, beside it on wider screens', () => {
+    const buttonsIn = () =>
+      screen.getByRole('button', { name: 'Reload' }).closest('.MuiAlert-message, .MuiAlert-action');
+    const { unmount } = render(<UpdatePrompt />);
+    act(() => registeredOptions().onNeedRefresh?.());
+    expect(buttonsIn()).toHaveClass('MuiAlert-action');
+    unmount();
+
+    stubScreenWidth(360);
+    render(<UpdatePrompt />);
+    act(() => registeredOptions().onNeedRefresh?.());
+    expect(buttonsIn()).toHaveClass('MuiAlert-message');
+  });
+
   it('keeps the running version on Later', async () => {
     render(<UpdatePrompt />);
     act(() => registeredOptions().onNeedRefresh?.());
