@@ -77,6 +77,14 @@ describe('MemoCard', () => {
     expect(within(card).getByText(/^Created /)).toHaveTextContent(/ by Alice \(@alice\)$/);
   });
 
+  it('leaves out who last edited the memo, which its page shows', () => {
+    const memo = item('USER');
+    Object.assign(memo.memo, { updatedByUuid: 'u-2', updatedByUsername: 'bob' });
+    const { card } = renderCard(memo);
+
+    expect(within(card).queryByText(/^Modified /)).not.toBeInTheDocument();
+  });
+
   it('shows no tag list for a memo without tags', () => {
     const { card } = renderCard(item('USER', []));
 

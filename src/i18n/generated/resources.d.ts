@@ -178,6 +178,7 @@ export default interface Resources {
       "readMore": "Read more",
       "readMoreLabel": "Read more: {{title}}",
       "refreshFailed": "Could not refresh the memo, so this may not be its latest version. {{error}}",
+      "you": "You",
       "yourRole": "Your role: {{role}}"
     },
     "memoForm": {

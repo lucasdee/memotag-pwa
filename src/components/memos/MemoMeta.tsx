@@ -10,14 +10,16 @@ type Props = {
   item: MemoListItem;
   /** The signed-in user's uuid, to tell whether they wrote or last edited the memo. */
   currentUserUuid: string | undefined;
+  /** Whether to show who last edited the memo, which the memo's page does and the list doesn't. */
+  showModified?: boolean;
 };
 
 /**
- * When a memo was created and by whom, when it was last edited and by whom (once it has
- * been), and the user's role on it unless they wrote it. Side by side on wide screens, one
- * below the other on narrow ones.
+ * When a memo was created and by whom, with `showModified` when it was last edited and by
+ * whom (once it has been), and the user's role on it unless they wrote it. Side by side on
+ * wide screens, one below the other on narrow ones.
  */
-const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid }) => {
+const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid, showModified = false }) => {
   const { t } = useTranslation();
   return (
     <Stack
@@ -32,7 +34,7 @@ const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid }) => {
           currentUserUuid={currentUserUuid}
         />
       </MetaLine>
-      {memo.updatedByUuid && memo.updatedByUsername && (
+      {showModified && memo.updatedByUuid && memo.updatedByUsername && (
         <MetaLine text={t('memo.modified', { date: formatDate(memo.updatedAt) })}>
           <UserChip
             uuid={memo.updatedByUuid}

@@ -215,6 +215,7 @@
     "yourRole": "Your role: {{role}}",
     "created": "Created {{date}} by",
     "modified": "Modified {{date}} by",
+    "you": "You",
     "readMore": "Read more",
     "readMoreLabel": "Read more: {{title}}",
     "backToMemos": "Back to memos",

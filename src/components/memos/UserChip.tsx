@@ -17,7 +17,7 @@ const UserChip: FC<Props> = ({ uuid, username, displayName, currentUserUuid }) =
   const { t } = useTranslation();
   return (
     <Chip
-      label={uuid === currentUserUuid ? t('assignees.you') : userLabel({ username, displayName })}
+      label={uuid === currentUserUuid ? t('memo.you') : userLabel({ username, displayName })}
       size='small'
       variant='outlined'
       icon={<PersonOutlinedIcon />}

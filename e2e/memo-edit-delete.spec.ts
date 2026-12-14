@@ -155,6 +155,8 @@ test.describe('a MOD', () => {
     await expect(updatedBy(page, 'You')).toBeVisible();
     await gotoMemos(page);
     await expect(card(page, TITLE).getByText('Edited by Bob')).toBeVisible();
+    // The list leaves out who last edited a memo.
+    await expect(card(page, TITLE).getByText(/^Modified /)).toHaveCount(0);
     await expect(cardTags(page, TITLE)).toHaveText(['home', 'shared']);
 
     const alicePage = await pageFor(alice, 'alice');

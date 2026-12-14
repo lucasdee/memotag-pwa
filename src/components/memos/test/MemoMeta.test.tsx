@@ -24,7 +24,7 @@ const renderMeta = (memo: Partial<Memo>, currentUserUuid: string, role: Role = '
     role,
     memo: makeMemo({ createdAt: CREATED, ...memo }),
   };
-  render(<MemoMeta item={item} currentUserUuid={currentUserUuid} />);
+  render(<MemoMeta item={item} currentUserUuid={currentUserUuid} showModified />);
 };
 
 /** A line of the details, "Created …" or "Modified …", with the chip that ends it. */
@@ -60,6 +60,6 @@ describe('MemoMeta', () => {
     renderMeta(editedByBob, 'u-2', 'MOD');
 
     expect(line('Utworzono')).toHaveTextContent(`Utworzono ${formatDate(CREATED)} przez @alice`);
-    expect(line('Zmieniono')).toHaveTextContent(/ przez Ty$/);
+    expect(line('Zmieniono')).toHaveTextContent(/ przez Ciebie$/);
   });
 });

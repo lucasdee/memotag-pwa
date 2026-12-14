@@ -223,6 +223,7 @@
     "yourRole": "Twoja rola: {{role}}",
     "created": "Utworzono {{date}} przez",
     "modified": "Zmieniono {{date}} przez",
+    "you": "Ciebie",
     "readMore": "Czytaj dalej",
     "readMoreLabel": "Czytaj dalej: {{title}}",
     "backToMemos": "Wróć do notatek",
