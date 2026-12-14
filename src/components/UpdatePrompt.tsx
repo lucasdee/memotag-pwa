@@ -1,5 +1,5 @@
 import { useRef, useState, type FC } from 'react';
-import { Alert, Button, Snackbar, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Snackbar, useMediaQuery, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
@@ -111,14 +111,14 @@ const UpdatePrompt: FC = () => {
           variant='filled'
           sx={{ width: '100%' }}
           action={
-            <>
-              <Button color='inherit' size='small' onClick={later}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button color='inherit' size='small' variant='outlined' onClick={later}>
                 {t('app.update.later')}
               </Button>
-              <Button color='inherit' size='small' onClick={reload}>
+              <Button color='inherit' size='small' variant='outlined' onClick={reload}>
                 {t('app.update.reload')}
               </Button>
-            </>
+            </Box>
           }
         >
           {t('app.update.ready')}
