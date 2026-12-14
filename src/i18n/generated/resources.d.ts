@@ -136,7 +136,7 @@ export default interface Resources {
       "editorModeHelp": "Memo content opens in this mode for editing. Switching modes in the editor changes it too.",
       "intro": "These settings apply to this device only.",
       "keepScreenOn": "Keep the screen on",
-      "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go to sleep.",
+      "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go into sleep mode.",
       "language": "Language",
       "languageHelp": "System uses your browser’s language if Memotag has it, and English otherwise.",
       "languages": {
