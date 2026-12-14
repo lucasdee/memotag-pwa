@@ -10,6 +10,7 @@ import {
   gotoMemos,
   NO_ACCESS,
   openEditor,
+  openMemoPage,
   typeContent,
 } from './support/memos';
 
@@ -44,10 +45,9 @@ test.describe('the author', () => {
 
   test('Cancel in the delete dialog keeps the memo', async ({ request, createUser, pageFor }) => {
     const alice = await createUser('alice');
-    await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
+    const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
     const page = await pageFor(alice);
-    await gotoMemos(page);
-    await openEditor(page, TITLE);
+    await openMemoPage(page, memo.uuid);
     await expect(page.getByText(YOU_WROTE_IT)).toBeVisible();
 
     await deleteButton(page).click();
@@ -57,12 +57,12 @@ test.describe('the author', () => {
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Edit memo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: TITLE, level: 1 })).toBeVisible();
     await gotoMemos(page);
     await expect(card(page, TITLE)).toBeVisible();
   });
 
-  test('deleting from the editor removes the memo for everyone it is shared with', async ({
+  test('deleting from the memo’s page removes it for everyone it is shared with', async ({
     request,
     errors,
     createUser,
@@ -79,8 +79,12 @@ test.describe('the author', () => {
     errors.allow(new RegExp(`^\\[bob\\] GET /memos/${memo.uuid} -> 403$`));
 
     const page = await pageFor(alice, 'alice');
-    await gotoMemos(page);
-    await openEditor(page, TITLE);
+    await openMemoPage(page, memo.uuid);
+    // The editor has no Delete: it is on the memo's page.
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Edit memo' })).toBeVisible();
+    await expect(deleteButton(page)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Back to memo' }).click();
     await deleteButton(page).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 

@@ -1,10 +1,8 @@
 import { useState, type FC } from 'react';
 import { Navigate, Link as RouterLink, useParams } from 'react-router';
-import { Box, Button, Container, Stack, Typography } from '@mui/material';
+import { Box, Button, Container, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { useTranslation } from 'react-i18next';
-import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import MemoForm from '../components/memos/MemoForm';
 import MemoLoader from '../components/memos/MemoLoader';
 import MemoMeta from '../components/memos/MemoMeta';
@@ -22,10 +20,9 @@ import { memoSectionSx } from '../components/memos/memoSectionSx';
 
 /**
  * A memo's edit form, for its author, MODs and ADMINs; anyone else is sent to the memo's
- * page, with a Delete button for its author and ADMINs. Who the memo is shared with is shown
- * on the memo's page only. Returns to the memo after saving or cancelling, to the list after
- * deleting it. Asks before leaving with unsaved changes. Saves only while the memo has the
- * version the changes were made to (see MemoForm).
+ * page. Deleting the memo and who it is shared with are on the memo's page only. Returns to
+ * the memo after saving or cancelling. Asks before leaving with unsaved changes. Saves only
+ * while the memo has the version the changes were made to (see MemoForm).
  *
  * Changes that can't be saved to the memo any more (a refetch finds it gone, or the user's
  * role no longer lets them edit it) stay in the form, which offers to save them as a new
@@ -62,14 +59,13 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
   // Read once: a draft kept for a memo the user may no longer edit is still shown, to save
   // as a new memo, instead of being left behind unreachable.
   const [hadDraft] = useState(() => !!user && readMemoDraft(user.uuid, memo.uuid) !== null);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [dirty, setDirty] = useState(false);
   const guard = useUnsavedChangesGuard(dirty);
-  const { canEdit: editable, canDelete: deletable } = memoPermissions(item, user?.uuid);
+  const { canEdit: editable } = memoPermissions(item, user?.uuid);
   const locked = gone || !editable;
   const viewPath = memoPath(memo.uuid);
 
-  /** Leaves after saving or deleting the memo, so without asking about changes. */
+  /** Leaves after saving the memo, so without asking about changes. */
   const goTo = (path: string, notice: string) => {
     guard.allowNavigation();
     navigateWithNotice(path, notice);
@@ -91,26 +87,9 @@ const MemoEditor: FC<{ item: MemoListItem; gone: boolean }> = ({ item, gone }) =
 
   return (
     <Box sx={memoSectionSx}>
-      <Stack direction='row' spacing={2} sx={{ justifyContent: 'space-between' }}>
-        <Typography variant='h5' component='h1' gutterBottom>
-          {t('memoForm.editTitle')}
-        </Typography>
-        {deletable && (
-          <Button
-            color='error'
-            startIcon={<DeleteOutlinedIcon />}
-            onClick={() => setConfirmingDelete(true)}
-            sx={{ flexShrink: 0, alignSelf: 'flex-start' }}
-          >
-            {t('common.delete')}
-          </Button>
-        )}
-      </Stack>
-      <DeleteMemoDialog
-        memo={confirmingDelete ? memo : null}
-        onClose={() => setConfirmingDelete(false)}
-        onDeleted={(deleted) => goTo('/memos', t('notices.deleted', { title: deleted.title }))}
-      />
+      <Typography variant='h5' component='h1' gutterBottom>
+        {t('memoForm.editTitle')}
+      </Typography>
       <Box sx={{ mb: 3 }}>
         <MemoMeta item={item} currentUserUuid={user?.uuid} />
       </Box>
