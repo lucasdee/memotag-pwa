@@ -32,6 +32,12 @@ test.describe('top bar date, time and battery', () => {
 
     await toggle(page, CLOCK).click();
     await expect(clock(page)).toHaveText(/\d{1,2}:\d{2}/);
+    // On a wide screen it sits at the right end of the bar, after Log out.
+    const [logOutBox, clockBox] = await Promise.all([
+      page.getByRole('banner').getByRole('button', { name: 'Log out' }).boundingBox(),
+      clock(page).boundingBox(),
+    ]);
+    expect(clockBox!.x).toBeGreaterThan(logOutBox!.x + logOutBox!.width);
 
     await page.reload();
     await expect(toggle(page, CLOCK)).toBeChecked();

@@ -238,6 +238,18 @@ describe('AppLayout', () => {
       expect(line.compareDocumentPosition(clock()!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
+    it.each([
+      ['after Log out on a wide screen', 1024, 'Log out', Node.DOCUMENT_POSITION_PRECEDING],
+      ['before the menu on a phone', 360, 'Menu', Node.DOCUMENT_POSITION_FOLLOWING],
+    ])('shows the date and time %s', async (_, width, button, position) => {
+      stubScreenWidth(width);
+      localStorage.setItem(SHOW_CLOCK_KEY, 'on');
+      await renderSignedIn();
+
+      const control = within(screen.getByRole('banner')).getByRole('button', { name: button });
+      expect(clock()!.compareDocumentPosition(control)).toBe(position);
+    });
+
     it('keeps the battery on a phone turned sideways', async () => {
       stubScreenWidth(740, { touch: true });
       stubBattery(0.87);

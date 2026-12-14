@@ -36,8 +36,10 @@ const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
 ];
 
 /**
- * The signed-in part of the app: a top bar with the logo, the date, time and battery when
- * turned on (TopBarStatus), navigation and logout, then the page. On phones the navigation and Log out are in a menu, as they don't fit next to the logo.
+ * The signed-in part of the app: a top bar with the logo, navigation, logout and, when turned
+ * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones the
+ * navigation and Log out are in a menu, as they don't fit next to the logo, and the date, time
+ * and battery stay left of its button.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
  * page with unsaved changes asks first. When turned on in Settings > Local, it keeps the
  * screen on while a signed-in page is visible.
@@ -85,57 +87,59 @@ const AppLayout: FC = () => {
               sx={{ height: 28, width: 126 }}
             />
           </Box>
-          <TopBarStatus />
           {isPhone ? (
-            <Box component='nav'>
-              <IconButton
-                color='inherit'
-                edge='end'
-                aria-label={t('nav.menu')}
-                aria-haspopup='true'
-                aria-controls={menuAnchor ? menuId : undefined}
-                aria-expanded={menuAnchor ? 'true' : undefined}
-                onClick={(event) => setMenuAnchor(event.currentTarget)}
-                loading={loggingOut}
-              >
-                <MenuIcon />
-              </IconButton>
-              {/* Closed when the screen widens (a phone turned sideways): the button it is
+            <>
+              <TopBarStatus />
+              <Box component='nav'>
+                <IconButton
+                  color='inherit'
+                  edge='end'
+                  aria-label={t('nav.menu')}
+                  aria-haspopup='true'
+                  aria-controls={menuAnchor ? menuId : undefined}
+                  aria-expanded={menuAnchor ? 'true' : undefined}
+                  onClick={(event) => setMenuAnchor(event.currentTarget)}
+                  loading={loggingOut}
+                >
+                  <MenuIcon />
+                </IconButton>
+                {/* Closed when the screen widens (a phone turned sideways): the button it is
                   anchored to goes away then. */}
-              <Menu
-                id={menuId}
-                anchorEl={menuAnchor}
-                open={isPhone && menuAnchor !== null}
-                onClose={closeMenu}
-              >
-                {navLinks.map(({ to, labelKey, Icon }) => (
+                <Menu
+                  id={menuId}
+                  anchorEl={menuAnchor}
+                  open={isPhone && menuAnchor !== null}
+                  onClose={closeMenu}
+                >
+                  {navLinks.map(({ to, labelKey, Icon }) => (
+                    <MenuItem
+                      key={to}
+                      component={NavLink}
+                      to={to}
+                      onClick={closeMenu}
+                      sx={{ '&.active': { bgcolor: 'action.selected' } }}
+                    >
+                      <ListItemIcon>
+                        <Icon fontSize='small' />
+                      </ListItemIcon>
+                      {t(labelKey)}
+                    </MenuItem>
+                  ))}
+                  <Divider />
                   <MenuItem
-                    key={to}
-                    component={NavLink}
-                    to={to}
-                    onClick={closeMenu}
-                    sx={{ '&.active': { bgcolor: 'action.selected' } }}
+                    onClick={() => {
+                      closeMenu();
+                      handleLogout();
+                    }}
                   >
                     <ListItemIcon>
-                      <Icon fontSize='small' />
+                      <LogoutIcon fontSize='small' />
                     </ListItemIcon>
-                    {t(labelKey)}
+                    {t('common.logOut')}
                   </MenuItem>
-                ))}
-                <Divider />
-                <MenuItem
-                  onClick={() => {
-                    closeMenu();
-                    handleLogout();
-                  }}
-                >
-                  <ListItemIcon>
-                    <LogoutIcon fontSize='small' />
-                  </ListItemIcon>
-                  {t('common.logOut')}
-                </MenuItem>
-              </Menu>
-            </Box>
+                </Menu>
+              </Box>
+            </>
           ) : (
             <>
               <Box component='nav' sx={{ display: 'flex', gap: 1 }}>
@@ -160,6 +164,7 @@ const AppLayout: FC = () => {
               >
                 {t('common.logOut')}
               </Button>
+              <TopBarStatus />
             </>
           )}
         </Toolbar>
