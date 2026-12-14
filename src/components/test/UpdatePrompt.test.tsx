@@ -118,15 +118,15 @@ describe('UpdatePrompt', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(READY);
   });
 
-  it('shows the notices at the bottom left, and on top on a phone', () => {
+  it('shows the notices at the bottom left, and on top on phones and tablets', () => {
     const { unmount } = render(<UpdatePrompt />);
     act(() => registeredOptions().onNeedRefresh?.());
     const snackbar = () => screen.getByRole('alert').closest('.MuiSnackbar-root');
     expect(snackbar()).toHaveClass('MuiSnackbar-anchorOriginBottomLeft');
     unmount();
 
-    // On a phone, a snackbar spans the bottom, over the offline notice and the install button.
-    stubScreenWidth(360);
+    // A tablet held upright: the offline notice in the bottom centre would reach the update one.
+    stubScreenWidth(768);
     render(<UpdatePrompt />);
     act(() => registeredOptions().onNeedRefresh?.());
     expect(snackbar()).toHaveClass('MuiSnackbar-anchorOriginTopLeft');

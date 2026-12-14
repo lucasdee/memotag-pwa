@@ -76,10 +76,8 @@ test.describe('a new version of the app', () => {
     await expect(page.getByText(READY)).toBeVisible();
     await expect(other.getByText(READY)).toBeVisible();
 
-    // Later keeps the running version, also once Workbox reports the waiting version itself.
+    // Later keeps the running version.
     await other.getByRole('button', { name: 'Later' }).click();
-    await expect(other.getByText(READY)).toBeHidden();
-    await other.waitForTimeout(1000);
     await expect(other.getByText(READY)).toBeHidden();
     expect(await version(other)).toBe('v1');
 

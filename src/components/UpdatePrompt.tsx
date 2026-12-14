@@ -15,9 +15,10 @@ export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const UpdatePrompt: FC = () => {
   const { t } = useTranslation();
   // Bottom left, away from the offline notice (centre) and the install button (right). Phones
-  // stretch every snackbar across the bottom, where it would cover both: there it goes on top.
-  const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'), { noSsr: true });
-  const anchor = { vertical: isPhone ? 'top' : 'bottom', horizontal: 'left' } as const;
+  // stretch every snackbar across the bottom, and on tablets the offline notice is as wide as
+  // half the screen: below md, it would cover them, so it goes on top.
+  const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'), { noSsr: true });
+  const anchor = { vertical: isNarrow ? 'top' : 'bottom', horizontal: 'left' } as const;
   const [installing, setInstalling] = useState(false);
   const [ready, setReady] = useState(false);
   // Whether this tab chose Reload or Later, and whether the new version has taken over the app
