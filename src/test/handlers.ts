@@ -102,6 +102,15 @@ export const authoredBy = (
   authorDisplayName: user.displayName ?? null,
 });
 
+/** The fields naming `user` as a memo's last editor. */
+export const updatedBy = (
+  user: UserSummary,
+): Pick<Memo, 'updatedByUuid' | 'updatedByUsername' | 'updatedByDisplayName'> => ({
+  updatedByUuid: user.uuid,
+  updatedByUsername: user.username,
+  updatedByDisplayName: user.displayName ?? null,
+});
+
 /**
  * Adds a memo to the signed-in user's list. It is theirs unless the author fields
  * say otherwise, e.g. `seedMemo({ ...authoredBy(otherUsers[0]), role: 'USER' })`.
@@ -118,6 +127,9 @@ export const seedMemo = (
       | 'authorUuid'
       | 'authorUsername'
       | 'authorDisplayName'
+      | 'updatedByUuid'
+      | 'updatedByUsername'
+      | 'updatedByDisplayName'
     >
   > & { role?: Role } = {},
 ): MockMemo => {
@@ -132,6 +144,9 @@ export const seedMemo = (
       ...authoredBy(mockApi.user),
       createdAt,
       updatedAt: createdAt,
+      updatedByUuid: null,
+      updatedByUsername: null,
+      updatedByDisplayName: null,
       version: 1,
       tags: [],
       ...memo,
@@ -385,6 +400,7 @@ export const handlers = [
       ...(tags !== undefined && { tags: storedTags(tags) }),
       version: entry.memo.version + 1,
       updatedAt: new Date().toISOString(),
+      ...updatedBy(mockApi.user),
     };
     return HttpResponse.json(entry.memo);
   }),

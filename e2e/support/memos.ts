@@ -115,12 +115,20 @@ export const openEditor = async (page: Page, memoTitle: string) => {
   await expect(page.getByRole('heading', { name: 'Edit memo' })).toBeVisible();
 };
 
-/**
- * The chip naming a memo's author, as other users see it. Exact, because the "Shared with"
- * list on the memo page repeats names in "Assigned by …".
- */
-export const authorChip = (scope: Page | Locator, author: TestUser) =>
-  scope.getByText(`By ${userLabel(author)}`, { exact: true });
+/** A line of a memo's details, "Created … by …" or "Modified … by …", ending with `who`. */
+const detailsLine = (scope: Page | Locator, start: string, who: TestUser | 'You') => {
+  const label = who === 'You' ? who : userLabel(who);
+  // Anchored, so the label isn't found in the "Shared with" list's "Assigned by …".
+  return scope.getByText(new RegExp(`^${start} .+ by ${label.replace(/[()]/g, '\\$&')}$`));
+};
+
+/** The line saying when a memo was created, and by whom: `'You'` or another user. */
+export const createdBy = (scope: Page | Locator, who: TestUser | 'You') =>
+  detailsLine(scope, 'Created', who);
+
+/** The line saying when a memo was last edited, and by whom: `'You'` or another user. */
+export const updatedBy = (scope: Page | Locator, who: TestUser | 'You') =>
+  detailsLine(scope, 'Modified', who);
 
 /**
  * Opens a memo's page and waits until its "Shared with" list has loaded, which it has once

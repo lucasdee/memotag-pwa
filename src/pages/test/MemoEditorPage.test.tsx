@@ -12,6 +12,7 @@ import {
   seedMemo,
   TEST_PASSWORD,
   type MockMemo,
+  updatedBy,
 } from '../../test/handlers';
 import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
@@ -57,7 +58,7 @@ const capturePatch = () => {
 };
 
 describe('MemoEditorPage', () => {
-  it('shows a spinner, then the memo in a form for its author', async () => {
+  it('shows a spinner, then the memo in a form for its author, without its details', async () => {
     const entry = seedMemo({ title: 'Groceries', content: 'Milk', tags: ['home'] });
     renderEditor(entry.memo.uuid);
 
@@ -66,8 +67,7 @@ describe('MemoEditorPage', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
     expect(screen.getByLabelText('Content')).toHaveValue('Milk');
     expect(screen.getByText('home')).toBeInTheDocument();
-    expect(screen.getByText('You’re the author')).toBeInTheDocument();
-    expect(screen.queryByText(/^Your role/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Created /)).not.toBeInTheDocument();
   });
 
   it('saves the changes and returns to the memo with a confirmation', async () => {
@@ -85,6 +85,7 @@ describe('MemoEditorPage', () => {
     expect(currentLocation()).toHaveTextContent(new RegExp(`^/memos/${entry.memo.uuid}$`));
     expect(await screen.findByRole('heading', { name: 'Shopping' })).toBeInTheDocument();
     expect(await findMarkdown()).toHaveTextContent('Milk, eggs');
+    expect(screen.getByText(/^Modified /)).toHaveTextContent(/ by You$/);
     expect(bodies).toEqual([
       { title: 'Shopping', content: 'Milk, eggs', tags: ['home', 'food'], expectedVersion: 1 },
     ]);
@@ -92,17 +93,20 @@ describe('MemoEditorPage', () => {
   });
 
   it.each(['MOD', 'ADMIN'] as const)(
-    'lets a %s edit someone else’s memo, naming its author',
+    'lets a %s edit someone else’s memo, becoming its last editor',
     async (role) => {
       const entry = seedMemo({ title: 'Plan', content: 'Steps', role, ...authoredBy(bob) });
       const { user } = await openEditor(entry);
 
-      expect(screen.getByText('By Bob Builder (@bob)')).toBeInTheDocument();
       await user.type(screen.getByLabelText('Content'), ' and more');
       await save(user);
 
       expect(await screen.findByText('Saved “Plan”')).toBeInTheDocument();
-      expect(entry.memo).toMatchObject({ content: 'Steps and more', ...authoredBy(bob) });
+      expect(entry.memo).toMatchObject({
+        content: 'Steps and more',
+        ...authoredBy(bob),
+        ...updatedBy(mockApi.user),
+      });
     },
   );
 

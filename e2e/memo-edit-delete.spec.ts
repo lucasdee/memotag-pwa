@@ -3,19 +3,19 @@ import { expect, test } from './fixtures';
 import { apiAs } from './support/api';
 import {
   addTag,
-  authorChip,
   card,
   cardTags,
   contentEditor,
+  createdBy,
   gotoMemos,
   NO_ACCESS,
   openEditor,
   openMemoPage,
   typeContent,
+  updatedBy,
 } from './support/memos';
 
 const TITLE = 'Groceries';
-const YOU_WROTE_IT = 'You’re the author';
 const NO_MEMOS = 'No memos yet';
 
 const deleteButton = (page: Page) => page.getByRole('button', { name: 'Delete' });
@@ -32,8 +32,8 @@ test.describe('the author', () => {
 
     await gotoMemos(page);
     const memoCard = card(page, TITLE);
-    await expect(memoCard.getByText(YOU_WROTE_IT)).toBeVisible();
-    await expect(memoCard.getByText(/^By /)).toHaveCount(0);
+    await expect(createdBy(memoCard, 'You')).toBeVisible();
+    await expect(updatedBy(memoCard, 'You')).toHaveCount(0);
     await expect(memoCard.getByText(/^Your role/)).toHaveCount(0);
     await expect(memoCard.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
     await expect(memoCard.getByRole('button', { name: 'Delete' })).toBeVisible();
@@ -48,7 +48,7 @@ test.describe('the author', () => {
     const memo = await (await apiAs(request, alice)).createMemo({ title: TITLE, content: 'Milk' });
     const page = await pageFor(alice);
     await openMemoPage(page, memo.uuid);
-    await expect(page.getByText(YOU_WROTE_IT)).toBeVisible();
+    await expect(createdBy(page, 'You')).toBeVisible();
 
     await deleteButton(page).click();
     const dialog = page.getByRole('dialog');
@@ -118,8 +118,7 @@ test.describe('a MOD', () => {
 
     await gotoMemos(page);
     const memoCard = card(page, TITLE);
-    await expect(authorChip(memoCard, alice)).toBeVisible();
-    await expect(memoCard.getByText(YOU_WROTE_IT)).toHaveCount(0);
+    await expect(createdBy(memoCard, alice)).toBeVisible();
     await expect(memoCard.getByText('Your role: MOD')).toBeVisible();
     await expect(memoCard.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
     await expect(memoCard.getByRole('button', { name: 'Delete' })).toHaveCount(0);
@@ -140,8 +139,8 @@ test.describe('a MOD', () => {
     await gotoMemos(page);
     await openEditor(page, TITLE);
     await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}/edit$`));
-    await expect(authorChip(page, alice)).toBeVisible();
-    await expect(page.getByText('Your role: MOD')).toBeVisible();
+    // The editor leaves out the memo's details, which its page shows.
+    await expect(page.getByText(/^Created /)).toHaveCount(0);
     await expect(deleteButton(page)).toHaveCount(0);
     await expect(page.getByLabel('Title')).toHaveValue(TITLE);
 
@@ -153,11 +152,15 @@ test.describe('a MOD', () => {
     await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
     await expect(page.getByText('Edited by Bob')).toBeVisible();
+    await expect(updatedBy(page, 'You')).toBeVisible();
     await gotoMemos(page);
     await expect(card(page, TITLE).getByText('Edited by Bob')).toBeVisible();
     await expect(cardTags(page, TITLE)).toHaveText(['home', 'shared']);
 
     const alicePage = await pageFor(alice, 'alice');
+    await openMemoPage(alicePage, memo.uuid);
+    await expect(createdBy(alicePage, 'You')).toBeVisible();
+    await expect(updatedBy(alicePage, bob)).toBeVisible();
     await gotoMemos(alicePage);
     await openEditor(alicePage, TITLE);
     await expect(contentEditor(alicePage)).toHaveText('Edited by Bob');
@@ -179,7 +182,7 @@ test.describe('a USER', () => {
 
     await gotoMemos(page);
     const memoCard = card(page, TITLE);
-    await expect(authorChip(memoCard, alice)).toBeVisible();
+    await expect(createdBy(memoCard, alice)).toBeVisible();
     await expect(memoCard.getByText('Your role: USER')).toBeVisible();
     await expect(memoCard.getByRole('button')).toHaveCount(0);
     await expect(memoCard.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
@@ -187,7 +190,7 @@ test.describe('a USER', () => {
     await memoCard.getByRole('link', { name: TITLE }).click();
     await expect(page).toHaveURL(new RegExp(`/memos/${memo.uuid}$`));
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
-    await expect(authorChip(page, alice)).toBeVisible();
+    await expect(createdBy(page, alice)).toBeVisible();
     await expect(page.getByText('Milk')).toBeVisible();
     await expect(page.getByRole('textbox')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
@@ -216,7 +219,7 @@ test.describe('an ADMIN who isn’t the author', () => {
     const page = await pageFor(dave, 'dave');
     await gotoMemos(page);
     const memoCard = card(page, TITLE);
-    await expect(authorChip(memoCard, alice)).toBeVisible();
+    await expect(createdBy(memoCard, alice)).toBeVisible();
     await expect(memoCard.getByText('Your role: ADMIN')).toBeVisible();
     await expect(memoCard.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
 

@@ -1,7 +1,14 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { apiAs } from './support/api';
-import { contentEditor, gotoMemos, memoContent, openEditor, typeContent } from './support/memos';
+import {
+  contentEditor,
+  createdBy,
+  gotoMemos,
+  memoContent,
+  openEditor,
+  typeContent,
+} from './support/memos';
 
 const TITLE = 'Groceries';
 
@@ -124,6 +131,6 @@ test.describe('saving a memo the user may no longer edit', () => {
       page.getByText(`Saved your changes as a new memo, “${TITLE} (copy)”`),
     ).toBeVisible();
     await expect(memoContent(page)).toHaveText('Milk and eggs');
-    await expect(page.getByText('You’re the author')).toBeVisible();
+    await expect(createdBy(page, 'You')).toBeVisible();
   });
 });

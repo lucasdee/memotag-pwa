@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { API_URL, apiAs } from './support/api';
 import {
   card,
+  createdBy,
   cardTags,
   contentEditor,
   gotoMemos,
@@ -75,7 +76,7 @@ test.describe('making a copy of a memo', () => {
     });
     await expect(page.getByText('Created “Groceries (copy)”')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Groceries (copy)', level: 1 })).toBeVisible();
-    await expect(page.getByText('You’re the author')).toBeVisible();
+    await expect(createdBy(page, 'You')).toBeVisible();
     await expect(memoContent(page)).toHaveText('Milk');
 
     // The form left the history: Back returns to the list, not to a filled copy form.

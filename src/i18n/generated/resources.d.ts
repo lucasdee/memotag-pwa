@@ -168,16 +168,16 @@ export default interface Resources {
     "memo": {
       "backToMemo": "Back to memo",
       "backToMemos": "Back to memos",
-      "by": "By {{author}}",
+      "created": "Created {{date}} by",
       "gone": "This memo no longer exists, or you no longer have access to it. What you see is how it was.",
       "loadFailed": "Could not load the memo. {{error}}",
       "loading": "Loading memo",
       "makeCopy": "Make a copy",
+      "modified": "Modified {{date}} by",
       "notFound": "This memo doesn’t exist, or you don’t have access to it.",
       "readMore": "Read more",
       "readMoreLabel": "Read more: {{title}}",
       "refreshFailed": "Could not refresh the memo, so this may not be its latest version. {{error}}",
-      "youAreAuthor": "You’re the author",
       "yourRole": "Your role: {{role}}"
     },
     "memoForm": {

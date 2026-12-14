@@ -5,6 +5,7 @@ import {
   assignedNotice,
   assignIn,
   card,
+  createdBy,
   cardTags,
   expectNoDialog,
   gotoMemos,
@@ -69,7 +70,7 @@ test.describe('creating memos', () => {
     await expect(page.getByRole('heading', { name: 'Groceries', level: 1 })).toBeVisible();
     await gotoMemos(page);
     const groceries = card(page, 'Groceries');
-    await expect(groceries.getByText('You’re the author')).toBeVisible();
+    await expect(createdBy(groceries, 'You')).toBeVisible();
     // The author may do everything with their memo, so their role on it says nothing.
     await expect(groceries.getByText(/^Your role/)).toHaveCount(0);
     // Tags are stored in lower case and listed in order.
