@@ -238,48 +238,11 @@ describe('MemoEditorPage', () => {
     expect(entry.memo.title).toBe('Groceries');
   });
 
-  it('lets the author delete the memo after confirming, then returns to the list', async () => {
-    const entry = seedMemo({ title: 'Groceries' });
-    const { user } = await openEditor(entry);
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Delete “Groceries”?')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-
-    expect(await screen.findByText('Deleted “Groceries”')).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
-    expect(await screen.findByText('No memos yet')).toBeInTheDocument();
-    expect(mockApi.memos).toEqual([]);
-  });
-
-  it('lets an ADMIN delete someone else’s memo', async () => {
-    const entry = seedMemo({ title: 'Plan', role: 'ADMIN', ...authoredBy(bob) });
-    const { user } = await openEditor(entry);
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-
-    expect(await screen.findByText('Deleted “Plan”')).toBeInTheDocument();
-  });
-
-  it('offers a MOD no Delete on someone else’s memo', async () => {
-    const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
+  it('has no Delete, even for the author: deleting is on the memo’s page', async () => {
+    const entry = seedMemo({ title: 'Plan' });
     await openEditor(entry);
 
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-  });
-
-  it('stays on the memo when deleting is cancelled', async () => {
-    const entry = seedMemo({ title: 'Groceries' });
-    const { user } = await openEditor(entry);
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
-    expect(mockApi.memos).toHaveLength(1);
   });
 
   it('leaves who the memo is shared with to the memo page', async () => {
@@ -315,19 +278,6 @@ describe('MemoEditorPage', () => {
     await user.click(screen.getByRole('link', { name: 'Back to memo' }));
 
     expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('does not ask when deleting a memo with unsaved changes', async () => {
-    const entry = seedMemo({ title: 'Groceries' });
-    const { user } = await openEditor(entry);
-
-    await user.type(screen.getByLabelText('Title'), ' changed');
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-
-    expect(await screen.findByText('Deleted “Groceries”')).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent(/^\/memos$/);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -583,18 +533,6 @@ describe('MemoEditorPage drafts', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Discard changes' }),
     );
     await screen.findByRole('heading', { name: 'Groceries' });
-
-    expect(draftOf(entry)).toBeNull();
-  });
-
-  it('removes the draft when the memo is deleted', async () => {
-    const entry = seedMemo({ title: 'Groceries' });
-    const { user } = await openEditor(entry);
-    await user.type(screen.getByLabelText('Title'), '!');
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-    await screen.findByText('Deleted “Groceries”');
 
     expect(draftOf(entry)).toBeNull();
   });
