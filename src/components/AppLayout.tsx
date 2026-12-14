@@ -36,8 +36,10 @@ const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
 ];
 
 /**
- * The signed-in part of the app: a top bar with the logo, the date, time and battery when
- * turned on (TopBarStatus), navigation and logout, then the page. On phones the navigation and Log out are in a menu, as they don't fit next to the logo.
+ * The signed-in part of the app: a top bar with the logo, navigation, logout and, when turned
+ * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones the
+ * navigation and Log out are in a menu, as they don't fit next to the logo, and the date, time
+ * and battery stay left of its button.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
  * page with unsaved changes asks first. When turned on in Settings > Local, it keeps the
  * screen on while a signed-in page is visible.
@@ -85,7 +87,7 @@ const AppLayout: FC = () => {
               sx={{ height: 28, width: 126 }}
             />
           </Box>
-          <TopBarStatus />
+          {isPhone && <TopBarStatus />}
           {isPhone ? (
             <Box component='nav'>
               <IconButton
@@ -160,6 +162,7 @@ const AppLayout: FC = () => {
               >
                 {t('common.logOut')}
               </Button>
+              <TopBarStatus />
             </>
           )}
         </Toolbar>
