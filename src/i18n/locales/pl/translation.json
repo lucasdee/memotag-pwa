@@ -31,8 +31,8 @@
     "install": "Zainstaluj aplikację",
     "update": {
       "installing": "Trwa instalowanie nowej wersji Memotag…",
-      "ready": "Nowa wersja Memotag jest gotowa. Wczytaj aplikację ponownie, aby z niej korzystać.",
-      "reload": "Wczytaj ponownie",
+      "ready": "Nowa wersja Memotag jest gotowa. Odśwież aplikację, aby zacząć z niej korzystać.",
+      "reload": "Odśwież",
       "later": "Później"
     }
   },
@@ -180,7 +180,7 @@
     "showBatteryHelp": "Widoczny tylko na telefonach i tabletach, nad datą i godziną.",
     "batteryUnsupported": "Ta przeglądarka nie podaje poziomu baterii.",
     "keepScreenOn": "Nie wygaszaj ekranu",
-    "keepScreenOnHelp": "Gdy Memotag jest otwarty i widoczny, ekran nie gaśnie, a urządzenie nie usypia się.",
+    "keepScreenOnHelp": "Gdy Memotag jest otwarty i widoczny, ekran nie gaśnie, a urządzenie nie przechodzi w tryb uśpienia.",
     "wakeLockUnsupported": "Ta przeglądarka nie potrafi utrzymać włączonego ekranu.",
     "version": "Wersja {{commit}}, {{date}}"
   },

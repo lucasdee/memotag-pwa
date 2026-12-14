@@ -228,7 +228,7 @@ describe('SettingsPage', () => {
       expect(toggle).toBeEnabled();
       expect(toggle).not.toBeChecked();
       expect(toggle).toHaveAccessibleDescription(
-        'While Memotag is open and in view, the screen stays on and the device doesn’t go to sleep.',
+        'While Memotag is open and in view, the screen stays on and the device doesn’t go into sleep mode.',
       );
       expect(wakeLock.request).not.toHaveBeenCalled();
 

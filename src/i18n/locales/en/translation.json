@@ -174,7 +174,7 @@
     "showBatteryHelp": "Shown on phones and tablets only, above the date and time.",
     "batteryUnsupported": "This browser doesn’t report the battery level.",
     "keepScreenOn": "Keep the screen on",
-    "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go to sleep.",
+    "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go into sleep mode.",
     "wakeLockUnsupported": "This browser can’t keep the screen on.",
     "version": "Version {{commit}}, {{date}}"
   },
