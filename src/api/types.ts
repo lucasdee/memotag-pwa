@@ -21,7 +21,9 @@ export type {
   SystemSettingsUpdateRequest,
   TagCount,
   User,
+  UserRoleUpdateRequest,
   UserSummary,
+  UserWithRole,
 } from './generated/api';
 
 /** A user's global role, or their role on a memo. */
@@ -31,6 +33,9 @@ type GeneratedApi = Api<unknown>;
 
 /** Query parameters of `GET /users`. */
 export type UserSearchQuery = NonNullable<Parameters<GeneratedApi['users']['searchUsers']>[0]>;
+
+/** Query parameters of `GET /users/roles`. */
+export type UserRolesQuery = NonNullable<Parameters<GeneratedApi['users']['listUserRoles']>[0]>;
 
 /** Query parameters of `GET /memos`. */
 export type MemoListQuery = NonNullable<Parameters<GeneratedApi['memos']['listMyMemos']>[0]>;

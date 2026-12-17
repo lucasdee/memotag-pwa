@@ -16,6 +16,7 @@ const renderHome = (signedOutBy?: SignOutReason) => {
     register: async () => {},
     logout: async () => {},
     deleteAccount: async () => {},
+    refreshUser: async () => {},
   };
   return renderWithProviders(
     <AuthContext.Provider value={value}>

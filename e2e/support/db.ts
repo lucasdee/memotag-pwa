@@ -1,5 +1,5 @@
 // Direct access to the test database, for what no endpoint offers: making a test user an admin.
-// The API has no endpoint that changes a user's global role.
+// Only an admin can give a user a global role through the API, so the first one needs this.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseEnv } from 'node:util';

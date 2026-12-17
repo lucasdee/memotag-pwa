@@ -10,6 +10,7 @@ export default interface Resources {
       "INCORRECT_PASSWORD": "Incorrect password",
       "INTERNAL_ERROR": "Internal server error",
       "INVALID_CREDENTIALS": "Invalid credentials",
+      "LAST_ADMIN": "The only admin can't be given another role; make someone else an admin first",
       "MEMO_ASSIGN_FORBIDDEN": "Only users with sufficient permissions can assign memos to other users",
       "MEMO_CHANGED": "This memo was changed since you started editing it",
       "MEMO_DELETE_FORBIDDEN": "Only the memo's author and ADMINs can delete it",
@@ -23,6 +24,7 @@ export default interface Resources {
       "REFRESH_TOKEN_REUSED": "Refresh token has already been used",
       "REGISTRATION_CLOSED": "Registration is turned off",
       "RESOURCE_NOT_FOUND": "Resource not found",
+      "ROLES_ADMIN_ONLY": "Only admins can manage global roles",
       "ROLE_NOT_ASSIGNABLE": "Only the memo's ADMINs can assign the MOD and ADMIN roles",
       "ROUTE_NOT_FOUND": "Route not found",
       "SETTINGS_ADMIN_ONLY": "Only admins can change the system settings",
@@ -125,6 +127,20 @@ export default interface Resources {
       "server": "Something went wrong on the server. Please try again.",
       "tooManyAttempts": "Too many attempts. Please wait a while and try again.",
       "unknown": "Something went wrong. Please try again."
+    },
+    "globalRoles": {
+      "confirm": "Change my role",
+      "confirmText": "You will no longer be able to change the system settings or anyone's role. Only another admin can give the ADMIN role back.",
+      "confirmTitle": "Change your own role to {{role}}?",
+      "intro": "A global role applies to all of Memotag, unlike the role someone has on a memo. ADMINs can change the system settings and give users roles.",
+      "loadFailed": "Could not load the roles. {{error}}",
+      "loading": "Loading roles",
+      "more": "Only the first {{limit}} users are shown. Search to find the others.",
+      "saveFailed": "Could not change the role. {{error}}",
+      "search": "Find a user",
+      "searchHelp": "Search by username or display name. Without a search, the MODs and ADMINs are listed.",
+      "title": "Roles",
+      "yourself": "{{user}} (you)"
     },
     "home": {
       "accountDeleted": "Your account and your memos have been deleted.",

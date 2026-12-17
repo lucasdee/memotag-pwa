@@ -61,6 +61,7 @@
     "INCORRECT_PASSWORD": "Incorrect password",
     "SETTINGS_ADMIN_ONLY": "Only admins can change the system settings",
     "TOKENS_ADMIN_ONLY": "Only admins can revoke expired tokens",
+    "ROLES_ADMIN_ONLY": "Only admins can manage global roles",
     "MEMO_NO_ACCESS": "Memo not found or you do not have access to it",
     "MEMO_EDIT_FORBIDDEN": "Only the memo's author, ADMINs and MODs can edit it",
     "MEMO_DELETE_FORBIDDEN": "Only the memo's author and ADMINs can delete it",
@@ -75,6 +76,7 @@
     "USERNAME_TAKEN": "Username is already taken",
     "MEMO_CHANGED": "This memo was changed since you started editing it",
     "ALREADY_ASSIGNED": "The user is already assigned to the memo",
+    "LAST_ADMIN": "The only admin can't be given another role; make someone else an admin first",
     "DUPLICATE_VALUE": "A resource with the same unique value already exists",
     "VALUE_TOO_LONG": "A provided value is too long",
     "REFERENCE_MISSING": "A referenced resource does not exist",
@@ -186,6 +188,20 @@
     "saveFailed": "Could not save the change. {{error}}",
     "allowRegistration": "Allow new users to register",
     "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in."
+  },
+  "globalRoles": {
+    "title": "Roles",
+    "intro": "A global role applies to all of Memotag, unlike the role someone has on a memo. ADMINs can change the system settings and give users roles.",
+    "search": "Find a user",
+    "searchHelp": "Search by username or display name. Without a search, the MODs and ADMINs are listed.",
+    "loading": "Loading roles",
+    "loadFailed": "Could not load the roles. {{error}}",
+    "saveFailed": "Could not change the role. {{error}}",
+    "yourself": "{{user}} (you)",
+    "more": "Only the first {{limit}} users are shown. Search to find the others.",
+    "confirmTitle": "Change your own role to {{role}}?",
+    "confirmText": "You will no longer be able to change the system settings or anyone's role. Only another admin can give the ADMIN role back.",
+    "confirm": "Change my role"
   },
   "memos": {
     "title": "My memos",

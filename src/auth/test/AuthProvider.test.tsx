@@ -11,7 +11,8 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 
 /** Shows the auth state and offers its actions as buttons. */
 const Consumer = () => {
-  const { status, user, signedOutBy, login, register, logout, deleteAccount } = useAuth();
+  const { status, user, signedOutBy, login, register, logout, deleteAccount, refreshUser } =
+    useAuth();
   const [error, setError] = useState('');
   const run = (action: () => Promise<void>) => () =>
     action().catch((e: Error) => setError(e.message));
@@ -20,6 +21,7 @@ const Consumer = () => {
     <div>
       <p>status: {status}</p>
       <p>user: {user?.username ?? 'none'}</p>
+      <p>role: {user?.role ?? 'none'}</p>
       <p>signed out by: {signedOutBy ?? 'nothing'}</p>
       {error && <p role='alert'>{error}</p>}
       <button onClick={run(() => login({ username: 'alice', password: TEST_PASSWORD }))}>
@@ -38,6 +40,7 @@ const Consumer = () => {
       <button onClick={run(logout)}>logout</button>
       <button onClick={run(() => deleteAccount(TEST_PASSWORD))}>delete account</button>
       <button onClick={run(() => deleteAccount('wrong'))}>bad delete account</button>
+      <button onClick={run(refreshUser)}>refresh user</button>
     </div>
   );
 };
@@ -167,6 +170,39 @@ describe('AuthProvider', () => {
     await waitForStatus('anonymous');
     expect(screen.getByText('signed out by: expired')).toBeInTheDocument();
     expect(queryClient.getQueryData(['memos'])).toBeUndefined();
+  });
+
+  it('reads the user again, e.g. after their global role changed', async () => {
+    mockApi.session = true;
+    const { user } = renderConsumer();
+    await waitForStatus('authenticated');
+    expect(screen.getByText('role: USER')).toBeInTheDocument();
+
+    mockApi.user = { ...mockApi.user, role: 'MOD' };
+    await user.click(screen.getByRole('button', { name: 'refresh user' }));
+
+    expect(await screen.findByText('role: MOD')).toBeInTheDocument();
+  });
+
+  it('keeps the user, without an error, when reading them again fails', async () => {
+    mockApi.session = true;
+    const { user } = renderConsumer();
+    await waitForStatus('authenticated');
+    let asked = false;
+    server.use(
+      http.get(api('/users/me'), () => {
+        asked = true;
+        return HttpResponse.error();
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'refresh user' }));
+    await waitFor(() => expect(asked).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByText('user: alice')).toBeInTheDocument();
+    expect(screen.getByText('role: USER')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('ignores the restore result after unmounting', async () => {

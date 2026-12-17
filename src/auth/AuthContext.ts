@@ -25,6 +25,11 @@ export type AuthContextValue = {
    * signed in, if the API refuses, e.g. with a 403 for a wrong password.
    */
   deleteAccount: (password: string) => Promise<void>;
+  /**
+   * Reads the signed-in user again, e.g. after their global role changed. Keeps them as they
+   * were if that fails.
+   */
+  refreshUser: () => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

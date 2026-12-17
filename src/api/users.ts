@@ -1,11 +1,34 @@
 import { authFetch } from './session';
-import type { DeleteAccountRequest, User, UserSearchQuery, UserSummary } from './types';
+import type {
+  DeleteAccountRequest,
+  Role,
+  User,
+  UserRoleUpdateRequest,
+  UserRolesQuery,
+  UserSearchQuery,
+  UserSummary,
+  UserWithRole,
+} from './types';
 
 export const getMe = () => authFetch<User>('/users/me');
 
 /** Other users, ordered by username, optionally filtered by username or display name. */
 export const searchUsers = (query: UserSearchQuery = {}, signal?: AbortSignal) =>
   authFetch<UserSummary[]>('/users', { query, signal });
+
+/**
+ * Users with their global roles, ordered by username: the MODs and ADMINs, or with `search`
+ * anyone matching. Only admins may list them: anyone else gets a 403.
+ */
+export const listUserRoles = (query: UserRolesQuery = {}, signal?: AbortSignal) =>
+  authFetch<UserWithRole[]>('/users/roles', { query, signal });
+
+/** Gives a user another global role (admins only). The last admin's is refused with a 409. */
+export const setUserRole = (userUuid: string, role: Role) =>
+  authFetch<UserWithRole>(`/users/${userUuid}/role`, {
+    method: 'PUT',
+    body: { role } satisfies UserRoleUpdateRequest,
+  });
 
 /**
  * Deletes the signed-in user's account after checking their password, with the memos

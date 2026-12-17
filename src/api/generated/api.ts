@@ -31,7 +31,8 @@ export type HandlerErrorCode =
 export type ConflictErrorCode =
   | "USERNAME_TAKEN"
   | "MEMO_CHANGED"
-  | "ALREADY_ASSIGNED";
+  | "ALREADY_ASSIGNED"
+  | "LAST_ADMIN";
 
 /** 404 codes: something the request names doesn't exist. */
 export type NotFoundErrorCode =
@@ -45,6 +46,7 @@ export type ForbiddenErrorCode =
   | "INCORRECT_PASSWORD"
   | "SETTINGS_ADMIN_ONLY"
   | "TOKENS_ADMIN_ONLY"
+  | "ROLES_ADMIN_ONLY"
   | "MEMO_NO_ACCESS"
   | "MEMO_EDIT_FORBIDDEN"
   | "MEMO_DELETE_FORBIDDEN"
@@ -73,22 +75,16 @@ export interface UserSummary {
   displayName?: string | null;
 }
 
-export interface User {
+/** A user with their global role, as admins see users to manage roles. No email address. */
+export interface UserWithRole {
   /** @example "123e4567-e89b-12d3-a456-426614174000" */
   uuid: string;
-  /** @example "admin" */
+  /** @example "jdoe" */
   username: string;
-  /** @example "admin@example.com" */
-  email: string;
   /** @example "John Doe" */
   displayName?: string | null;
-  /** @example "USER" */
+  /** @example "MOD" */
   role: "USER" | "MOD" | "ADMIN";
-  /**
-   * @format date-time
-   * @example "2024-01-01T00:00:00.000Z"
-   */
-  createdAt: string;
 }
 
 /** Every code an error response can carry. */
@@ -125,6 +121,33 @@ export interface ErrorResponse {
   message: string;
   /** Only with `VALIDATION_FAILED`: the invalid fields, keyed like `body.title`. */
   details?: RecordStringFieldError;
+}
+
+/** Gives a user another global role. */
+export interface UserRoleUpdateRequest {
+  /**
+   * The user's new global role.
+   * @example "MOD"
+   */
+  role: "USER" | "MOD" | "ADMIN";
+}
+
+export interface User {
+  /** @example "123e4567-e89b-12d3-a456-426614174000" */
+  uuid: string;
+  /** @example "admin" */
+  username: string;
+  /** @example "admin@example.com" */
+  email: string;
+  /** @example "John Doe" */
+  displayName?: string | null;
+  /** @example "USER" */
+  role: "USER" | "MOD" | "ADMIN";
+  /**
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  createdAt: string;
 }
 
 /** Confirms deleting your own account. */
@@ -722,6 +745,70 @@ export class Api<
         method: "GET",
         query: query,
         secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Lists users with their global roles, ordered by username, for managing the roles. Without `search`, only the users whose role is MOD or ADMIN, you included. Only global ADMINs can do this.
+     *
+     * @tags Users
+     * @name ListUserRoles
+     * @request GET:/users/roles
+     * @secure
+     */
+    listUserRoles: (
+      query?: {
+        /**
+         * Any user whose username or display name contains this, ignoring case and accents.
+         * @minLength 1
+         * @maxLength 64
+         */
+        search?: string;
+        /**
+         * How many users to return, 20 by default.
+         * @format int32
+         * @min 1
+         * @max 50
+         */
+        limit?: number;
+        /**
+         * How many users to skip, for paging.
+         * @format int32
+         * @min 0
+         */
+        offset?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<UserWithRole[], ErrorResponse>({
+        path: `/users/roles`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Gives a user another global role, and returns the user with it. It takes effect at once, without logging in again. Only global ADMINs can do this, also to themselves, but the last ADMIN can't be given another role.
+     *
+     * @tags Users
+     * @name SetUserRole
+     * @request PUT:/users/{userUuid}/role
+     * @secure
+     */
+    setUserRole: (
+      userUuid: string,
+      data: UserRoleUpdateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<UserWithRole, ErrorResponse>({
+        path: `/users/${userUuid}/role`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: "application/json",
         format: "json",
         ...params,
       }),

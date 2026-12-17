@@ -61,6 +61,7 @@
     "INCORRECT_PASSWORD": "Nieprawidłowe hasło",
     "SETTINGS_ADMIN_ONLY": "Tylko administratorzy mogą zmieniać ustawienia systemowe",
     "TOKENS_ADMIN_ONLY": "Tylko administratorzy mogą unieważniać wygasłe tokeny",
+    "ROLES_ADMIN_ONLY": "Tylko administratorzy mogą zarządzać rolami globalnymi",
     "MEMO_NO_ACCESS": "Notatka nie istnieje albo nie masz do niej dostępu",
     "MEMO_EDIT_FORBIDDEN": "Notatkę mogą edytować tylko jej autor oraz osoby z rolą ADMIN lub MOD",
     "MEMO_DELETE_FORBIDDEN": "Notatkę mogą usunąć tylko jej autor oraz osoby z rolą ADMIN",
@@ -75,6 +76,7 @@
     "USERNAME_TAKEN": "Ta nazwa użytkownika jest już zajęta",
     "MEMO_CHANGED": "Notatka została zmieniona po rozpoczęciu edycji",
     "ALREADY_ASSIGNED": "Ten użytkownik ma już dostęp do notatki",
+    "LAST_ADMIN": "Jedyny administrator nie może dostać innej roli. Najpierw nadaj rolę ADMIN komuś innemu.",
     "DUPLICATE_VALUE": "Taka wartość już istnieje",
     "VALUE_TOO_LONG": "Podana wartość jest za długa",
     "REFERENCE_MISSING": "Wskazany zasób nie istnieje",
@@ -192,6 +194,20 @@
     "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
     "allowRegistration": "Zezwalaj na rejestrację nowych użytkowników",
     "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy."
+  },
+  "globalRoles": {
+    "title": "Role",
+    "intro": "Rola globalna dotyczy całego Memotag, w odróżnieniu od roli w danej notatce. Użytkownicy z rolą ADMIN mogą zmieniać ustawienia systemowe i nadawać role.",
+    "search": "Znajdź użytkownika",
+    "searchHelp": "Szukaj po nazwie użytkownika lub wyświetlanej nazwie. Bez wyszukiwania widać użytkowników z rolami MOD i ADMIN.",
+    "loading": "Wczytywanie ról",
+    "loadFailed": "Nie udało się wczytać ról. {{error}}",
+    "saveFailed": "Nie udało się zmienić roli. {{error}}",
+    "yourself": "{{user}} (Ty)",
+    "more": "Widać tylko pierwszych {{limit}} użytkowników. Wyszukaj, aby znaleźć pozostałych.",
+    "confirmTitle": "Zmienić Twoją rolę na {{role}}?",
+    "confirmText": "Stracisz możliwość zmiany ustawień systemowych i ról. Rolę ADMIN może Ci przywrócić tylko inny administrator.",
+    "confirm": "Zmień moją rolę"
   },
   "memos": {
     "title": "Moje notatki",

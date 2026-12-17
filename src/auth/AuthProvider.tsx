@@ -88,9 +88,19 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     [signOutLocally, userUuid],
   );
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const user = await getMe();
+      // Signed out meanwhile: stays signed out.
+      setState((current) => (current.status === 'authenticated' ? { ...current, user } : current));
+    } catch {
+      // The API checks the role on every request anyway, so the old user only costs a 403.
+    }
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout, deleteAccount }),
-    [state, login, register, logout, deleteAccount],
+    () => ({ ...state, login, register, logout, deleteAccount, refreshUser }),
+    [state, login, register, logout, deleteAccount, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
