@@ -4,8 +4,10 @@ import type {
   Memo,
   MemoCreateRequest,
   MemoUpdateRequest,
+  Product,
   RegisterRequest,
   Role,
+  ShoppingCategory,
   SystemSettings,
   SystemSettingsUpdateRequest,
   User,
@@ -126,6 +128,32 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
       const response = await request.patch(`${API_URL}/settings`, { headers, data: changes });
       if (!response.ok()) throw await failed('Changing the settings', response);
       return (await response.json()) as SystemSettings;
+    },
+    /** Adds a shopping category; the user must be a global MOD or ADMIN. */
+    createCategory: (name: string) =>
+      post<ShoppingCategory>('/shopping-categories', { name }, `Adding the category "${name}"`),
+    /** Every shopping category, in their order. */
+    categories: async () => {
+      const response = await request.get(`${API_URL}/shopping-categories`, { headers });
+      if (!response.ok()) throw await failed('Listing the categories', response);
+      return (await response.json()) as ShoppingCategory[];
+    },
+    /** The SYSTEM products whose name contains `search` (at most 50). */
+    systemProducts: async (search: string) => {
+      const response = await request.get(`${API_URL}/products`, {
+        headers,
+        params: { source: 'system', search, limit: 50 },
+      });
+      if (!response.ok()) throw await failed(`Searching the products for "${search}"`, response);
+      return (await response.json()) as Product[];
+    },
+    /** Deletes a category or a product; the user must be a global MOD or ADMIN for SYSTEM ones. */
+    deleteCatalogItem: async (path: `/shopping-categories/${string}` | `/products/${string}`) => {
+      const response = await request.delete(`${API_URL}${path}`, { headers });
+      // 404: the test deleted it itself.
+      if (!response.ok() && response.status() !== 404) {
+        throw await failed(`Deleting ${path}`, response);
+      }
     },
     /** Assigns the memo to another user with the role. */
     assign: async (memo: Memo, assignee: RegisteredUser, role: Role) => {

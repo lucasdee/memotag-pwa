@@ -7,7 +7,7 @@ const CI = !!process.env.CI;
 // Set by scripts/e2e-local.mjs (npm run test:e2e:local): the API uses a database in Docker.
 const DOCKER_DB = process.env.E2E_DB === 'docker';
 /** Specs that change the system settings (see the system-settings project). */
-const SYSTEM_SETTINGS_SPECS = /registration-switch\.spec\.ts$/;
+const SYSTEM_SETTINGS_SPECS = /(registration-switch|shopping-catalog)\.spec\.ts$/;
 /** Specs that build the app themselves (see the app-build project). */
 const APP_BUILD_SPECS = /app-update\.spec\.ts$/;
 

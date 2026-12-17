@@ -9,6 +9,7 @@ import {
   validateTag,
   validateTags,
   validateTitle,
+  validateCatalogName,
   copyTitle,
   MAX_TITLE_LENGTH,
   MAX_CONTENT_LENGTH,
@@ -114,6 +115,21 @@ describe('validateDisplayName', () => {
     expect(validateDisplayName('a'.repeat(64))).toBeUndefined();
     expect(validateDisplayName('a'.repeat(65))).toBe(
       'Please provide a display name that is at most 64 characters long',
+    );
+  });
+});
+
+describe('validateCatalogName', () => {
+  it('checks the name as the API stores it: trimmed, in NFC, 1 to 64 characters', () => {
+    expect(validateCatalogName(' Milk ')).toBeUndefined();
+    expect(validateCatalogName('m'.repeat(64))).toBeUndefined();
+    expect(validateCatalogName('   ')).toBe(
+      'Please provide a name that is at least 1 character long',
+    );
+    expect(validateCatalogName(`  ${'m'.repeat(64)}  `)).toBeUndefined();
+    // 64 characters as typed, 192 in NFC.
+    expect(validateCatalogName('\uFB2C'.repeat(64))).toBe(
+      'Please provide a name that is at most 64 characters long',
     );
   });
 });

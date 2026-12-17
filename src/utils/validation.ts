@@ -45,6 +45,16 @@ export const validateDisplayName = (displayName: string): string | undefined => 
   if (displayName.length > 64) return i18n.t('validation.displayNameTooLong');
 };
 
+/**
+ * A shopping category's or product's name. The API stores it trimmed and in Unicode NFC, and
+ * checks the length of that form: trimming can empty it, and NFC lengthens a few characters.
+ */
+export const validateCatalogName = (name: string): string | undefined => {
+  const { length } = name.normalize('NFC').trim();
+  if (length < 1) return i18n.t('validation.nameTooShort');
+  if (length > 64) return i18n.t('validation.nameTooLong');
+};
+
 /** Drops the fields without an error. */
 const compact = <K extends string>(errors: Record<K, string | undefined>): FieldErrors<K> =>
   Object.fromEntries(Object.entries(errors).filter(([, message]) => message)) as FieldErrors<K>;

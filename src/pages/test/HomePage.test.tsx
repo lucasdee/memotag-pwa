@@ -46,7 +46,7 @@ describe('HomePage', () => {
   });
 
   it('greys out Register, saying why, while registration is turned off', async () => {
-    mockApi.settings = { registrationEnabled: false };
+    mockApi.settings = { ...mockApi.settings, registrationEnabled: false };
     renderHome();
 
     expect(await screen.findByText('Registration is turned off.')).toBeVisible();

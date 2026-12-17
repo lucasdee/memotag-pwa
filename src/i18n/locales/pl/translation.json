@@ -62,6 +62,7 @@
     "SETTINGS_ADMIN_ONLY": "Tylko administratorzy mogą zmieniać ustawienia systemowe",
     "TOKENS_ADMIN_ONLY": "Tylko administratorzy mogą unieważniać wygasłe tokeny",
     "ROLES_ADMIN_ONLY": "Tylko administratorzy mogą zarządzać rolami globalnymi",
+    "CATALOG_MOD_ONLY": "Tylko moderatorzy i administratorzy mogą zmieniać kategorie i produkty systemowe",
     "MEMO_NO_ACCESS": "Notatka nie istnieje albo nie masz do niej dostępu",
     "MEMO_EDIT_FORBIDDEN": "Notatkę mogą edytować tylko jej autor oraz osoby z rolą ADMIN lub MOD",
     "MEMO_DELETE_FORBIDDEN": "Notatkę mogą usunąć tylko jej autor oraz osoby z rolą ADMIN",
@@ -72,11 +73,16 @@
     "ROUTE_NOT_FOUND": "Nie znaleziono adresu",
     "USER_NOT_FOUND": "Nie znaleziono użytkownika",
     "NOT_ASSIGNED": "Ten użytkownik nie ma dostępu do notatki",
+    "CATEGORY_NOT_FOUND": "Nie znaleziono kategorii",
+    "PRODUCT_NOT_FOUND": "Nie znaleziono produktu",
     "RESOURCE_NOT_FOUND": "Nie znaleziono zasobu",
     "USERNAME_TAKEN": "Ta nazwa użytkownika jest już zajęta",
     "MEMO_CHANGED": "Notatka została zmieniona po rozpoczęciu edycji",
     "ALREADY_ASSIGNED": "Ten użytkownik ma już dostęp do notatki",
     "LAST_ADMIN": "Jedyny administrator nie może dostać innej roli. Najpierw nadaj rolę ADMIN komuś innemu.",
+    "CATEGORY_NAME_TAKEN": "Kategoria o tej nazwie już istnieje",
+    "PRODUCT_NAME_TAKEN": "Produkt o tej nazwie już istnieje",
+    "CATEGORY_ORDER_CHANGED": "W międzyczasie ktoś zmienił kategorie. Ustaw ich kolejność jeszcze raz.",
     "DUPLICATE_VALUE": "Taka wartość już istnieje",
     "VALUE_TOO_LONG": "Podana wartość jest za długa",
     "REFERENCE_MISSING": "Wskazany zasób nie istnieje",
@@ -118,6 +124,8 @@
     "emailInvalid": "Podaj prawidłowy adres e-mail",
     "emailTooLong": "Adres e-mail może mieć najwyżej 128 znaków",
     "displayNameTooLong": "Wyświetlana nazwa może mieć najwyżej 64 znaki",
+    "nameTooShort": "Nazwa musi mieć co najmniej 1 znak",
+    "nameTooLong": "Nazwa może mieć najwyżej 64 znaki",
     "passwordsDiffer": "Hasła nie są takie same",
     "tagInvalid": "Tagi mogą zawierać tylko litery a–z (bez polskich znaków), cyfry, „-” i „_”, muszą zaczynać się literą lub cyfrą i mieć najwyżej 32 znaki",
     "tooManyTags_one": "Możesz dodać najwyżej {{count, number}} tag",
@@ -156,7 +164,9 @@
     "title": "Ustawienia",
     "tabs": {
       "local": "Lokalne",
-      "system": "Systemowe"
+      "system": "Systemowe",
+      "categories": "Kategorie",
+      "products": "Produkty"
     }
   },
   "localSettings": {
@@ -193,7 +203,10 @@
     "adminsOnly": "Zmieniać je mogą tylko administratorzy.",
     "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
     "allowRegistration": "Zezwalaj na rejestrację nowych użytkowników",
-    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy."
+    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy.",
+    "currency": "Waluta",
+    "currencyHelp": "Waluta cen na listach zakupów.",
+    "currencyOption": "{{code}} – {{name}}"
   },
   "globalRoles": {
     "title": "Role",
@@ -208,6 +221,53 @@
     "confirmTitle": "Zmienić Twoją rolę na {{role}}?",
     "confirmText": "Stracisz możliwość zmiany ustawień systemowych i ról. Rolę ADMIN może Ci przywrócić tylko inny administrator.",
     "confirm": "Zmień moją rolę"
+  },
+  "catalog": {
+    "modsOnly": "Zmieniać je mogą tylko moderatorzy i administratorzy.",
+    "name": "Nazwa",
+    "category": "Kategoria",
+    "noCategory": "Bez kategorii",
+    "save": "Zapisz"
+  },
+  "categorySettings": {
+    "loading": "Wczytywanie kategorii",
+    "loadFailed": "Nie udało się wczytać kategorii. {{error}}",
+    "intro": "Listy zakupów grupują produkty według tych kategorii, w tej kolejności, jak alejki w sklepie.",
+    "empty": "Nie ma jeszcze kategorii.",
+    "list": "Kategorie",
+    "dragInstructions": "Aby przesunąć kategorię, naciśnij Spację lub Enter na jej uchwycie, przesuń ją strzałkami i naciśnij Spację lub Enter ponownie, aby ją upuścić, albo Escape, aby anulować.",
+    "picked": "Podniesiono „{{name}}”.",
+    "over": "„{{name}}” jest nad pozycją {{position}} z {{total}}.",
+    "dropped": "Upuszczono „{{name}}” na pozycji {{position}} z {{total}}.",
+    "cancelled": "Anulowano przesuwanie „{{name}}”.",
+    "roleDescription": "kategoria do przesunięcia",
+    "drag": "Przeciągnij „{{name}}”",
+    "moveUp": "Przesuń „{{name}}” w górę",
+    "moveDown": "Przesuń „{{name}}” w dół",
+    "rename": "Zmień nazwę „{{name}}”",
+    "delete": "Usuń „{{name}}”",
+    "newName": "Nowa kategoria",
+    "add": "Dodaj",
+    "renameTitle": "Zmień nazwę „{{name}}”",
+    "deleteTitle": "Usunąć „{{name}}”?",
+    "deleteText": "Jej produkty zostaną, ale bez kategorii."
+  },
+  "productSettings": {
+    "intro": "Produkty, które każdy może wybrać na listę zakupów, każdy z kategorią, do której domyślnie trafia.",
+    "loading": "Wczytywanie produktów",
+    "loadFailed": "Nie udało się wczytać produktów. {{error}}",
+    "empty": "Nie ma jeszcze produktów.",
+    "noMatches": "Nie znaleziono produktów",
+    "search": "Znajdź produkt",
+    "more": "Widać tylko pierwszych {{limit}} produktów. Wyszukaj, aby znaleźć pozostałe.",
+    "add": "Dodaj produkt",
+    "addTitle": "Dodaj produkt",
+    "editTitle": "Edytuj „{{name}}”",
+    "edit": "Edytuj „{{name}}”",
+    "delete": "Usuń „{{name}}”",
+    "categoryHelp": "Gdzie produkt trafia na liście zakupów, jeśli nie zmienisz tego na liście.",
+    "deleteTitle": "Usunąć „{{name}}”?",
+    "deleteText": "Nie da się go już wybrać na listę zakupów."
   },
   "memos": {
     "title": "Moje notatki",

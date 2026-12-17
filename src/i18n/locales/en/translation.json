@@ -62,6 +62,7 @@
     "SETTINGS_ADMIN_ONLY": "Only admins can change the system settings",
     "TOKENS_ADMIN_ONLY": "Only admins can revoke expired tokens",
     "ROLES_ADMIN_ONLY": "Only admins can manage global roles",
+    "CATALOG_MOD_ONLY": "Only MODs and admins can change the shopping categories and system products",
     "MEMO_NO_ACCESS": "Memo not found or you do not have access to it",
     "MEMO_EDIT_FORBIDDEN": "Only the memo's author, ADMINs and MODs can edit it",
     "MEMO_DELETE_FORBIDDEN": "Only the memo's author and ADMINs can delete it",
@@ -72,11 +73,16 @@
     "ROUTE_NOT_FOUND": "Route not found",
     "USER_NOT_FOUND": "User not found",
     "NOT_ASSIGNED": "The user is not assigned to the memo",
+    "CATEGORY_NOT_FOUND": "Category not found",
+    "PRODUCT_NOT_FOUND": "Product not found",
     "RESOURCE_NOT_FOUND": "Resource not found",
     "USERNAME_TAKEN": "Username is already taken",
     "MEMO_CHANGED": "This memo was changed since you started editing it",
     "ALREADY_ASSIGNED": "The user is already assigned to the memo",
     "LAST_ADMIN": "The only admin can't be given another role; make someone else an admin first",
+    "CATEGORY_NAME_TAKEN": "A category with this name already exists",
+    "PRODUCT_NAME_TAKEN": "A product with this name already exists",
+    "CATEGORY_ORDER_CHANGED": "The categories were changed meanwhile; load them again to order them",
     "DUPLICATE_VALUE": "A resource with the same unique value already exists",
     "VALUE_TOO_LONG": "A provided value is too long",
     "REFERENCE_MISSING": "A referenced resource does not exist",
@@ -118,6 +124,8 @@
     "emailInvalid": "Please provide a valid email address",
     "emailTooLong": "Please provide an email address that is at most 128 characters long",
     "displayNameTooLong": "Please provide a display name that is at most 64 characters long",
+    "nameTooShort": "Please provide a name that is at least 1 character long",
+    "nameTooLong": "Please provide a name that is at most 64 characters long",
     "passwordsDiffer": "The passwords do not match",
     "tagInvalid": "Tags may only contain letters, digits, \"-\" and \"_\", start with a letter or digit, and be at most 32 characters long",
     "tooManyTags_one": "Please provide at most {{count}} tag",
@@ -150,7 +158,9 @@
     "title": "Settings",
     "tabs": {
       "local": "Local",
-      "system": "System"
+      "system": "System",
+      "categories": "Categories",
+      "products": "Products"
     }
   },
   "localSettings": {
@@ -187,7 +197,10 @@
     "adminsOnly": "Only administrators can change them.",
     "saveFailed": "Could not save the change. {{error}}",
     "allowRegistration": "Allow new users to register",
-    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in."
+    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in.",
+    "currency": "Currency",
+    "currencyHelp": "The currency of prices on shopping lists.",
+    "currencyOption": "{{code}} – {{name}}"
   },
   "globalRoles": {
     "title": "Roles",
@@ -202,6 +215,53 @@
     "confirmTitle": "Change your own role to {{role}}?",
     "confirmText": "You will no longer be able to change the system settings or anyone's role. Only another admin can give the ADMIN role back.",
     "confirm": "Change my role"
+  },
+  "catalog": {
+    "modsOnly": "Only MODs and administrators can change them.",
+    "name": "Name",
+    "category": "Category",
+    "noCategory": "No category",
+    "save": "Save"
+  },
+  "categorySettings": {
+    "loading": "Loading categories",
+    "loadFailed": "Could not load the categories. {{error}}",
+    "intro": "Shopping lists group products by these categories, in this order, like the aisles of a shop.",
+    "empty": "No categories yet.",
+    "list": "Categories",
+    "dragInstructions": "To move a category, press Space or Enter on its handle, move it with the arrow keys, and press Space or Enter again to drop it, or Escape to cancel.",
+    "picked": "Picked up {{name}}.",
+    "over": "{{name}} is over position {{position}} of {{total}}.",
+    "dropped": "{{name}} was dropped at position {{position}} of {{total}}.",
+    "cancelled": "Moving {{name}} was cancelled.",
+    "roleDescription": "movable category",
+    "drag": "Drag {{name}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "rename": "Rename {{name}}",
+    "delete": "Delete {{name}}",
+    "newName": "New category",
+    "add": "Add",
+    "renameTitle": "Rename “{{name}}”",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "Its products stay, without a category."
+  },
+  "productSettings": {
+    "intro": "Products everyone can pick for a shopping list, each with the category it goes in by default.",
+    "loading": "Loading products",
+    "loadFailed": "Could not load the products. {{error}}",
+    "empty": "No products yet.",
+    "noMatches": "No products found",
+    "search": "Find a product",
+    "more": "Only the first {{limit}} products are shown. Search to find the others.",
+    "add": "Add product",
+    "addTitle": "Add a product",
+    "editTitle": "Edit “{{name}}”",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "categoryHelp": "Where the product goes on a shopping list, unless it is changed there.",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteText": "It can no longer be picked for a shopping list."
   },
   "memos": {
     "title": "My memos",

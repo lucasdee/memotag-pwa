@@ -7,11 +7,14 @@ import type { LabelKey } from '../i18n/i18n';
 const tabs: { path: string; labelKey: LabelKey }[] = [
   { path: '/settings/local', labelKey: 'settings.tabs.local' },
   { path: '/settings/system', labelKey: 'settings.tabs.system' },
+  { path: '/settings/categories', labelKey: 'settings.tabs.categories' },
+  { path: '/settings/products', labelKey: 'settings.tabs.products' },
 ];
 
 /**
- * The settings, one tab per sub-page: Local (this device's settings) and System. Each tab is
- * its own route, rendered in the panel below the tabs, so a tab can be linked to and reloaded.
+ * The settings, one tab per sub-page: Local (this device's settings), System, and the shopping
+ * catalog's Categories and Products. Each tab is its own route, rendered in the panel below the
+ * tabs, so a tab can be linked to and reloaded. On narrow screens the tabs scroll.
  */
 const SettingsPage: FC = () => {
   const { pathname } = useLocation();
@@ -29,7 +32,12 @@ const SettingsPage: FC = () => {
         </Typography>
         {/* MUI logs an error for a value no tab has, which fails the E2E tests, so no match
             (/settings before its index route redirects) selects no tab instead. */}
-        <Tabs value={active?.path ?? false} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs
+          value={active?.path ?? false}
+          variant='scrollable'
+          allowScrollButtonsMobile
+          sx={{ borderBottom: 1, borderColor: 'divider' }}
+        >
           {tabs.map(({ path, labelKey }) => (
             <Tab
               key={path}
