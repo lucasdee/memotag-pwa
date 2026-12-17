@@ -35,10 +35,11 @@ export const useUpdateSystemSettings = () => {
 export const useRegistrationRefused = () => {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.setQueryData<SystemSettings>(systemSettingsKey, (settings) => ({
-      ...settings,
-      registrationEnabled: false,
-    }));
+    // Settings that never loaded stay unloaded: the refetch below brings them.
+    queryClient.setQueryData<SystemSettings>(
+      systemSettingsKey,
+      (settings) => settings && { ...settings, registrationEnabled: false },
+    );
     void queryClient.invalidateQueries({ queryKey: systemSettingsKey });
   };
 };

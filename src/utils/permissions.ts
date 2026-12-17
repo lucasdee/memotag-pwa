@@ -64,3 +64,10 @@ export const canRemoveAssignment = ({ assignment, memo, userUuid, role }: Remove
   if (role === 'ADMIN') return true;
   return role === 'MOD' && assignment.role === 'USER';
 };
+
+/**
+ * Whether a user's global role lets them change the shopping categories and SYSTEM products:
+ * MOD or ADMIN, as the API's `requireGlobalRole(…, MOD)` allows.
+ */
+export const canManageCatalog = (globalRole: Role | undefined): boolean =>
+  globalRole === 'MOD' || globalRole === 'ADMIN';

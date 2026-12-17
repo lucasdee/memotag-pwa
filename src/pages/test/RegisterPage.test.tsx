@@ -174,7 +174,7 @@ describe('RegisterPage', () => {
   });
 
   it('greys out the form while registration is turned off', async () => {
-    mockApi.settings = { registrationEnabled: false };
+    mockApi.settings = { ...mockApi.settings, registrationEnabled: false };
     await renderRegister();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -196,7 +196,7 @@ describe('RegisterPage', () => {
       http.post(
         api('/auth/register'),
         () => {
-          mockApi.settings = { registrationEnabled: false };
+          mockApi.settings = { ...mockApi.settings, registrationEnabled: false };
         },
         { once: true },
       ),

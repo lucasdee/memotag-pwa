@@ -32,13 +32,18 @@ export type ConflictErrorCode =
   | "USERNAME_TAKEN"
   | "MEMO_CHANGED"
   | "ALREADY_ASSIGNED"
-  | "LAST_ADMIN";
+  | "LAST_ADMIN"
+  | "CATEGORY_NAME_TAKEN"
+  | "PRODUCT_NAME_TAKEN"
+  | "CATEGORY_ORDER_CHANGED";
 
 /** 404 codes: something the request names doesn't exist. */
 export type NotFoundErrorCode =
   | "ROUTE_NOT_FOUND"
   | "USER_NOT_FOUND"
-  | "NOT_ASSIGNED";
+  | "NOT_ASSIGNED"
+  | "CATEGORY_NOT_FOUND"
+  | "PRODUCT_NOT_FOUND";
 
 /** 403 codes: the caller may not do this. */
 export type ForbiddenErrorCode =
@@ -47,6 +52,7 @@ export type ForbiddenErrorCode =
   | "SETTINGS_ADMIN_ONLY"
   | "TOKENS_ADMIN_ONLY"
   | "ROLES_ADMIN_ONLY"
+  | "CATALOG_MOD_ONLY"
   | "MEMO_NO_ACCESS"
   | "MEMO_EDIT_FORBIDDEN"
   | "MEMO_DELETE_FORBIDDEN"
@@ -172,6 +178,34 @@ export interface TagCount {
   memoCount: number;
 }
 
+/** A category that products, and later shopping list items, are grouped by, such as Dairy. */
+export interface ShoppingCategory {
+  /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
+  uuid: string;
+  /** @example "Dairy" */
+  name: string;
+}
+
+/** A new category, or a category's new name. */
+export interface ShoppingCategoryRequest {
+  /**
+   * Stored trimmed. Unique ignoring case and accents.
+   * @minLength 1
+   * @maxLength 64
+   * @example "Dairy"
+   */
+  name: string;
+}
+
+/** The categories' new order. */
+export interface ShoppingCategoryOrderRequest {
+  /**
+   * The uuid of every category, each once, in the order lists should show them.
+   * @example ["7c9e6679-7425-40de-944b-e07fc1f90ae7","16fd2706-8baf-433b-82eb-8c7fada847da"]
+   */
+  uuids: string[];
+}
+
 /** The settings of the whole system. Anyone may read them; only admins change them. */
 export interface SystemSettings {
   /**
@@ -179,6 +213,11 @@ export interface SystemSettings {
    * @example true
    */
   registrationEnabled: boolean;
+  /**
+   * The ISO 4217 code of the currency prices are in.
+   * @example "PLN"
+   */
+  currency: string;
 }
 
 /** Changes system settings. Settings left out stay as they are. */
@@ -188,6 +227,64 @@ export interface SystemSettingsUpdateRequest {
    * @example false
    */
   registrationEnabled?: boolean;
+  /**
+   * The ISO 4217 code of the currency prices are in, in capitals.
+   * @pattern ^[A-Z]{3}$
+   * @example "EUR"
+   */
+  currency?: string;
+}
+
+/** A product to pick for a shopping list: one everyone has (SYSTEM), or one of your own (CUSTOM). */
+export interface Product {
+  /** @example "550e8400-e29b-41d4-a716-446655440000" */
+  uuid: string;
+  /** @example "Milk" */
+  name: string;
+  /**
+   * The category the product goes in by default; null if it has none.
+   * @example "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+   */
+  categoryUuid: string | null;
+  /** @example "SYSTEM" */
+  source: "SYSTEM" | "CUSTOM";
+}
+
+/** A new product. */
+export interface ProductCreateRequest {
+  /**
+   * Stored trimmed. Unique ignoring case and accents: among the SYSTEM products, or among yours.
+   * @minLength 1
+   * @maxLength 64
+   * @example "Oat milk"
+   */
+  name: string;
+  /**
+   * The category the product goes in by default. Left out, it has none.
+   * @example "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+   */
+  categoryUuid?: string;
+  /**
+   * SYSTEM for everyone, which needs the global role MOD or ADMIN; CUSTOM for only you.
+   * @example "CUSTOM"
+   */
+  source: "SYSTEM" | "CUSTOM";
+}
+
+/** Changes to a product. Fields left out stay as they are. */
+export interface ProductUpdateRequest {
+  /**
+   * Stored trimmed. Unique ignoring case and accents: among the SYSTEM products, or among yours.
+   * @minLength 1
+   * @maxLength 64
+   * @example "Oat drink"
+   */
+  name?: string;
+  /**
+   * The category the product goes in by default; null for none.
+   * @example null
+   */
+  categoryUuid?: string | null;
 }
 
 export interface Memo {
@@ -866,6 +963,107 @@ export class Api<
         ...params,
       }),
   };
+  shoppingCategories = {
+    /**
+     * @description Lists every category, in the order MODs gave them. Any signed-in user can do this.
+     *
+     * @tags Shopping catalog
+     * @name ListCategories
+     * @request GET:/shopping-categories
+     * @secure
+     */
+    listCategories: (params: RequestParams = {}) =>
+      this.request<ShoppingCategory[], any>({
+        path: `/shopping-categories`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Adds a category after all the others. Only global MODs and ADMINs can do this.
+     *
+     * @tags Shopping catalog
+     * @name CreateCategory
+     * @request POST:/shopping-categories
+     * @secure
+     */
+    createCategory: (
+      data: ShoppingCategoryRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingCategory, ErrorResponse>({
+        path: `/shopping-categories`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Puts the categories in a new order and returns them in it. `uuids` must name every category once; if one was added or deleted meanwhile, nothing changes (409). Only global MODs and ADMINs can do this.
+     *
+     * @tags Shopping catalog
+     * @name ReorderCategories
+     * @request PUT:/shopping-categories/order
+     * @secure
+     */
+    reorderCategories: (
+      data: ShoppingCategoryOrderRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingCategory[], ErrorResponse>({
+        path: `/shopping-categories/order`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Renames a category. Only global MODs and ADMINs can do this.
+     *
+     * @tags Shopping catalog
+     * @name RenameCategory
+     * @request PATCH:/shopping-categories/{categoryUuid}
+     * @secure
+     */
+    renameCategory: (
+      categoryUuid: string,
+      data: ShoppingCategoryRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingCategory, ErrorResponse>({
+        path: `/shopping-categories/${categoryUuid}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Deletes a category. Its products stay, without a category. Only global MODs and ADMINs can do this.
+     *
+     * @tags Shopping catalog
+     * @name DeleteCategory
+     * @request DELETE:/shopping-categories/{categoryUuid}
+     * @secure
+     */
+    deleteCategory: (categoryUuid: string, params: RequestParams = {}) =>
+      this.request<void, ErrorResponse>({
+        path: `/shopping-categories/${categoryUuid}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+  };
   settings = {
     /**
      * @description Returns the system settings. Needs no access token, so that clients can tell before anyone logs in whether registration is open.
@@ -901,6 +1099,108 @@ export class Api<
         secure: true,
         type: "application/json",
         format: "json",
+        ...params,
+      }),
+  };
+  products = {
+    /**
+     * @description Lists products by name, SYSTEM before CUSTOM for equal names: the SYSTEM products and your own, or only one of them. Nobody else's CUSTOM products are ever listed.
+     *
+     * @tags Shopping catalog
+     * @name SearchProducts
+     * @request GET:/products
+     * @secure
+     */
+    searchProducts: (
+      query?: {
+        /**
+         * Only products whose name contains this, ignoring case and accents.
+         * @minLength 1
+         * @maxLength 64
+         */
+        search?: string;
+        /** `all` (the default), `system` or `mine`. */
+        source?: "all" | "system" | "mine";
+        /**
+         * How many products to return, 20 by default.
+         * @format int32
+         * @min 1
+         * @max 50
+         */
+        limit?: number;
+        /**
+         * How many products to skip, for paging.
+         * @format int32
+         * @min 0
+         */
+        offset?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<Product[], any>({
+        path: `/products`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Adds a product: SYSTEM for everyone, which only global MODs and ADMINs can do, or CUSTOM for only you.
+     *
+     * @tags Shopping catalog
+     * @name CreateProduct
+     * @request POST:/products
+     * @secure
+     */
+    createProduct: (data: ProductCreateRequest, params: RequestParams = {}) =>
+      this.request<Product, ErrorResponse>({
+        path: `/products`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Changes a product's name or category: a SYSTEM product if you are a global MOD or ADMIN, or one of your own. Anyone else's CUSTOM product is answered like one that doesn't exist (404).
+     *
+     * @tags Shopping catalog
+     * @name UpdateProduct
+     * @request PATCH:/products/{productUuid}
+     * @secure
+     */
+    updateProduct: (
+      productUuid: string,
+      data: ProductUpdateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<Product, ErrorResponse>({
+        path: `/products/${productUuid}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Deletes a product, with the same rights as changing it.
+     *
+     * @tags Shopping catalog
+     * @name DeleteProduct
+     * @request DELETE:/products/{productUuid}
+     * @secure
+     */
+    deleteProduct: (productUuid: string, params: RequestParams = {}) =>
+      this.request<void, ErrorResponse>({
+        path: `/products/${productUuid}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };

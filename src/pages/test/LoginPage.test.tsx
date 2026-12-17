@@ -98,7 +98,7 @@ describe('LoginPage', () => {
   });
 
   it('greys out the Register link while registration is turned off', async () => {
-    mockApi.settings = { registrationEnabled: false };
+    mockApi.settings = { ...mockApi.settings, registrationEnabled: false };
     await renderLogin();
 
     expect(await screen.findByText(/registration is turned off/)).toBeVisible();

@@ -41,7 +41,12 @@ describe('SettingsPage', () => {
 
     const panel = await screen.findByRole('tabpanel', { name: 'Local' });
     expect(currentLocation()).toHaveTextContent(/^\/settings\/local$/);
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Local', 'System']);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Local',
+      'System',
+      'Categories',
+      'Products',
+    ]);
     expect(selectedTabs()).toEqual(['Local']);
     expect(within(panel).getByRole('group', { name: 'Theme' })).toBeInTheDocument();
     expect(within(panel).getByText('These settings apply to this device only.')).toBeVisible();
@@ -115,6 +120,8 @@ describe('SettingsPage', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Lokalne',
       'Systemowe',
+      'Kategorie',
+      'Produkty',
     ]);
     const języki = screen.getByRole('group', { name: 'Język' });
     expect(within(języki).getByRole('button', { name: 'Polski' })).toHaveAttribute(

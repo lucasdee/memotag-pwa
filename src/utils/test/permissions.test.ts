@@ -3,6 +3,7 @@ import {
   assignableRoles,
   canAssign,
   canDeleteMemo,
+  canManageCatalog,
   canEditMemo,
   canRemoveAssignment,
   isAuthor,
@@ -105,5 +106,14 @@ describe('memo permissions', () => {
         false,
       );
     });
+  });
+});
+
+describe('canManageCatalog', () => {
+  it('lets global MODs and ADMINs change the shopping catalog', () => {
+    expect(canManageCatalog('MOD')).toBe(true);
+    expect(canManageCatalog('ADMIN')).toBe(true);
+    expect(canManageCatalog('USER')).toBe(false);
+    expect(canManageCatalog(undefined)).toBe(false);
   });
 });

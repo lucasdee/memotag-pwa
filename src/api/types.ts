@@ -16,7 +16,11 @@ export type {
   MemoOnUserCreateRequest,
   MemoPage,
   MemoUpdateRequest,
+  Product,
+  ProductCreateRequest,
+  ProductUpdateRequest,
   RegisterRequest,
+  ShoppingCategory,
   SystemSettings,
   SystemSettingsUpdateRequest,
   TagCount,
@@ -33,6 +37,11 @@ type GeneratedApi = Api<unknown>;
 
 /** Query parameters of `GET /users`. */
 export type UserSearchQuery = NonNullable<Parameters<GeneratedApi['users']['searchUsers']>[0]>;
+
+/** Query parameters of `GET /products`. */
+export type ProductSearchQuery = NonNullable<
+  Parameters<GeneratedApi['products']['searchProducts']>[0]
+>;
 
 /** Query parameters of `GET /users/roles`. */
 export type UserRolesQuery = NonNullable<Parameters<GeneratedApi['users']['listUserRoles']>[0]>;

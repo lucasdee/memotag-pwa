@@ -12,8 +12,12 @@ import type {
   MemoOnUser,
   MemoOnUserCreateRequest,
   MemoUpdateRequest,
+  Product,
+  ProductCreateRequest,
+  ProductUpdateRequest,
   RegisterRequest,
   Role,
+  ShoppingCategory,
   SystemSettings,
   SystemSettingsUpdateRequest,
   User,
@@ -90,10 +94,17 @@ export const mockApi = {
   /** Set once `DELETE /users/me` succeeded. */
   accountDeleted: false,
   /** The system settings, which only a user with the global role ADMIN may change. */
-  settings: { registrationEnabled: true } as SystemSettings,
+  settings: { registrationEnabled: true, currency: 'PLN' } as SystemSettings,
   /** The global roles of `otherUsers`, by uuid; USER when missing. */
   globalRoles: {} as Record<string, Role>,
+  /** The shopping categories, in their order. */
+  categories: [] as ShoppingCategory[],
+  /** The products: SYSTEM ones, and CUSTOM ones with their owner's uuid. */
+  products: [] as MockProduct[],
 };
+
+/** A product in the fake API; a CUSTOM one's `ownerUuid` is whose it is. */
+export type MockProduct = Product & { ownerUuid?: string };
 
 let memoCount = 0;
 
@@ -179,10 +190,59 @@ export const resetMockApi = () => {
   mockApi.validTokens.clear();
   mockApi.memos = [];
   mockApi.accountDeleted = false;
-  mockApi.settings = { registrationEnabled: true };
+  mockApi.settings = { registrationEnabled: true, currency: 'PLN' };
   mockApi.globalRoles = {};
+  mockApi.categories = [];
+  mockApi.products = [];
   memoCount = 0;
 };
+
+/** Adds a shopping category at the end, as a MOD would, and returns it. */
+export const seedCategory = (name: string): ShoppingCategory => {
+  const category = { uuid: crypto.randomUUID(), name };
+  mockApi.categories.push(category);
+  return category;
+};
+
+/** Adds a product: SYSTEM by default, or the signed-in user's own with `source: 'CUSTOM'`. */
+export const seedProduct = (name: string, overrides: Partial<MockProduct> = {}): MockProduct => {
+  const product: MockProduct = {
+    uuid: crypto.randomUUID(),
+    name,
+    categoryUuid: null,
+    source: 'SYSTEM',
+    ...overrides,
+  };
+  if (product.source === 'CUSTOM') product.ownerUuid ??= mockApi.user.uuid;
+  mockApi.products.push(product);
+  return product;
+};
+
+/** Like the API: global MODs and ADMINs manage the categories and SYSTEM products. */
+const isCatalogMod = () => mockApi.user.role === 'MOD' || mockApi.user.role === 'ADMIN';
+
+const CATALOG_MOD_ONLY =
+  'Only MODs and admins can change the shopping categories and system products';
+
+/** A name as the API stores it: trimmed and in NFC. */
+const catalogName = (name: string) => name.normalize('NFC').trim();
+
+/** Like the API's utf8mb4_unicode_ci unique indexes: names clash ignoring case and accents. */
+const sameName = (a: string, b: string) => foldText(a) === foldText(b);
+
+/** The products the signed-in user sees: the SYSTEM ones and their own. */
+const visibleProducts = () =>
+  mockApi.products.filter(
+    ({ source, ownerUuid }) => source === 'SYSTEM' || ownerUuid === mockApi.user.uuid,
+  );
+
+/** A product without the fake's owner, as the API sends it. */
+const publicProduct = ({ uuid, name, categoryUuid, source }: MockProduct): Product => ({
+  uuid,
+  name,
+  categoryUuid,
+  source,
+});
 
 /** Every user of the fake API with their global role: the signed-in one, then the others. */
 const usersWithRoles = (): UserWithRole[] => [
@@ -329,8 +389,152 @@ export const handlers = [
       return forbidden('SETTINGS_ADMIN_ONLY', 'Only admins can change the system settings');
     }
     const changes = (await request.json()) as SystemSettingsUpdateRequest;
+    if (changes.currency && !Intl.supportedValuesOf('currency').includes(changes.currency)) {
+      const message = 'Please provide a currency as a three-letter ISO 4217 code, such as PLN';
+      return errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+        'body.currency': { message },
+      });
+    }
     mockApi.settings = { ...mockApi.settings, ...changes };
     return HttpResponse.json(mockApi.settings);
+  }),
+
+  // Like the API: anyone signed in lists the categories; global MODs and ADMINs change them.
+  http.get(api('/shopping-categories'), ({ request }) =>
+    isAuthorized(request) ? HttpResponse.json(mockApi.categories) : unauthorized(),
+  ),
+
+  http.post(api('/shopping-categories'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (!isCatalogMod()) return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    const name = catalogName(((await request.json()) as { name: string }).name);
+    if (mockApi.categories.some((category) => sameName(category.name, name))) {
+      return errorResponse(409, 'CATEGORY_NAME_TAKEN', 'A category with this name already exists');
+    }
+    return HttpResponse.json(seedCategory(name), { status: 201 });
+  }),
+
+  // Like the API: every category once, or 409 and nothing changes.
+  http.put(api('/shopping-categories/order'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (!isCatalogMod()) return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    const { uuids } = (await request.json()) as { uuids: string[] };
+    const ordered = uuids.map((uuid) => mockApi.categories.find((c) => c.uuid === uuid));
+    if (uuids.length !== mockApi.categories.length || ordered.includes(undefined)) {
+      return errorResponse(
+        409,
+        'CATEGORY_ORDER_CHANGED',
+        'The categories were changed meanwhile; load them again to order them',
+      );
+    }
+    mockApi.categories = ordered as ShoppingCategory[];
+    return HttpResponse.json(mockApi.categories);
+  }),
+
+  http.patch(api('/shopping-categories/:uuid'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (!isCatalogMod()) return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    const category = mockApi.categories.find(({ uuid }) => uuid === params.uuid);
+    if (!category) return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    const name = catalogName(((await request.json()) as { name: string }).name);
+    if (mockApi.categories.some((c) => c !== category && sameName(c.name, name))) {
+      return errorResponse(409, 'CATEGORY_NAME_TAKEN', 'A category with this name already exists');
+    }
+    category.name = name;
+    return HttpResponse.json(category);
+  }),
+
+  // Like the API: a deleted category's products stay, without one.
+  http.delete(api('/shopping-categories/:uuid'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (!isCatalogMod()) return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    if (!mockApi.categories.some(({ uuid }) => uuid === params.uuid)) {
+      return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+    mockApi.categories = mockApi.categories.filter(({ uuid }) => uuid !== params.uuid);
+    for (const product of mockApi.products) {
+      if (product.categoryUuid === params.uuid) product.categoryUuid = null;
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Like the API: the SYSTEM products and the user's own, by name with SYSTEM first, filtered
+  // by `source` and `search` (ignoring case and accents), `limit` (20 by default) after `offset`.
+  http.get(api('/products'), ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const query = new URL(request.url).searchParams;
+    const source = query.get('source') ?? 'all';
+    const search = foldText(query.get('search') ?? '');
+    const offset = Number(query.get('offset') ?? 0);
+    return HttpResponse.json(
+      visibleProducts()
+        .filter(
+          (product) =>
+            (source === 'all' || (source === 'system') === (product.source === 'SYSTEM')) &&
+            foldText(product.name).includes(search),
+        )
+        .sort(
+          (a, b) =>
+            foldText(a.name).localeCompare(foldText(b.name)) || b.source.localeCompare(a.source),
+        )
+        .slice(offset, offset + Number(query.get('limit') ?? 20))
+        .map(publicProduct),
+    );
+  }),
+
+  http.post(api('/products'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const body = (await request.json()) as ProductCreateRequest;
+    if (body.source === 'SYSTEM' && !isCatalogMod()) {
+      return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    }
+    const name = catalogName(body.name);
+    const categoryUuid = body.categoryUuid ?? null;
+    if (categoryUuid && !mockApi.categories.some(({ uuid }) => uuid === categoryUuid)) {
+      return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+    // Unique among the SYSTEM products, or among the user's own.
+    if (visibleProducts().some((p) => p.source === body.source && sameName(p.name, name))) {
+      return errorResponse(409, 'PRODUCT_NAME_TAKEN', 'A product with this name already exists');
+    }
+    const product = seedProduct(name, { categoryUuid, source: body.source });
+    return HttpResponse.json(publicProduct(product), { status: 201 });
+  }),
+
+  // Like the API: a SYSTEM product for MODs and ADMINs, a CUSTOM one for its owner only.
+  http.patch(api('/products/:uuid'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const product = visibleProducts().find(({ uuid }) => uuid === params.uuid);
+    if (!product) return errorResponse(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+    if (product.source === 'SYSTEM' && !isCatalogMod()) {
+      return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    }
+    const changes = (await request.json()) as ProductUpdateRequest;
+    const { categoryUuid } = changes;
+    if (categoryUuid && !mockApi.categories.some(({ uuid }) => uuid === categoryUuid)) {
+      return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+    const name = changes.name === undefined ? product.name : catalogName(changes.name);
+    const taken = visibleProducts().some(
+      (p) => p !== product && p.source === product.source && sameName(p.name, name),
+    );
+    if (taken) {
+      return errorResponse(409, 'PRODUCT_NAME_TAKEN', 'A product with this name already exists');
+    }
+    product.name = name;
+    if (categoryUuid !== undefined) product.categoryUuid = categoryUuid;
+    return HttpResponse.json(publicProduct(product));
+  }),
+
+  http.delete(api('/products/:uuid'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const product = visibleProducts().find(({ uuid }) => uuid === params.uuid);
+    if (!product) return errorResponse(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+    if (product.source === 'SYSTEM' && !isCatalogMod()) {
+      return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
+    }
+    mockApi.products = mockApi.products.filter((p) => p !== product);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get(api('/users/me'), ({ request }) =>

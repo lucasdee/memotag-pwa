@@ -18,6 +18,8 @@ import MemoEditorPage from './pages/MemoEditorPage';
 import SettingsPage from './pages/SettingsPage';
 import LocalSettingsPage from './pages/LocalSettingsPage';
 import SystemSettingsPage from './pages/SystemSettingsPage';
+import CategorySettingsPage from './pages/CategorySettingsPage';
+import ProductSettingsPage from './pages/ProductSettingsPage';
 
 export const AppRoutes: FC = () => (
   <Routes>
@@ -37,6 +39,8 @@ export const AppRoutes: FC = () => (
           <Route index element={<Navigate to='local' replace />} />
           <Route path='local' element={<LocalSettingsPage />} />
           <Route path='system' element={<SystemSettingsPage />} />
+          <Route path='categories' element={<CategorySettingsPage />} />
+          <Route path='products' element={<ProductSettingsPage />} />
         </Route>
       </Route>
     </Route>
