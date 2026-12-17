@@ -17,7 +17,9 @@ import type {
   SystemSettings,
   SystemSettingsUpdateRequest,
   User,
+  UserRoleUpdateRequest,
   UserSummary,
+  UserWithRole,
 } from '../api/types';
 
 /** The full URL of an API path, for `http.get(api('/users/me'), ...)`. */
@@ -89,6 +91,8 @@ export const mockApi = {
   accountDeleted: false,
   /** The system settings, which only a user with the global role ADMIN may change. */
   settings: { registrationEnabled: true } as SystemSettings,
+  /** The global roles of `otherUsers`, by uuid; USER when missing. */
+  globalRoles: {} as Record<string, Role>,
 };
 
 let memoCount = 0;
@@ -176,8 +180,22 @@ export const resetMockApi = () => {
   mockApi.memos = [];
   mockApi.accountDeleted = false;
   mockApi.settings = { registrationEnabled: true };
+  mockApi.globalRoles = {};
   memoCount = 0;
 };
+
+/** Every user of the fake API with their global role: the signed-in one, then the others. */
+const usersWithRoles = (): UserWithRole[] => [
+  {
+    uuid: mockApi.user.uuid,
+    username: mockApi.user.username,
+    displayName: mockApi.user.displayName,
+    role: mockApi.user.role,
+  },
+  ...otherUsers.map((user) => ({ ...user, role: mockApi.globalRoles[user.uuid] ?? 'USER' })),
+];
+
+const ROLES_ADMIN_ONLY = 'Only admins can manage global roles';
 
 const issueTokens = () => {
   mockApi.session = true;
@@ -318,6 +336,46 @@ export const handlers = [
   http.get(api('/users/me'), ({ request }) =>
     isAuthorized(request) ? HttpResponse.json(mockApi.user) : unauthorized(),
   ),
+
+  // Like the API: admins only. Without `search` the MODs and ADMINs, with it anyone whose
+  // username or display name contains it, ignoring case and accents; by username, `limit` of them.
+  http.get(api('/users/roles'), ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (mockApi.user.role !== 'ADMIN') return forbidden('ROLES_ADMIN_ONLY', ROLES_ADMIN_ONLY);
+    const query = new URL(request.url).searchParams;
+    const search = foldText(query.get('search') ?? '');
+    const matches = ({ username, displayName, role }: UserWithRole) =>
+      search
+        ? foldText(username).includes(search) || foldText(displayName ?? '').includes(search)
+        : role !== 'USER';
+    return HttpResponse.json(
+      usersWithRoles()
+        .filter(matches)
+        .sort((a, b) => foldText(a.username).localeCompare(foldText(b.username)))
+        .slice(0, Number(query.get('limit') ?? 20)),
+    );
+  }),
+
+  // Like the API: admins only, and the only admin keeps the role.
+  http.put(api('/users/:userUuid/role'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    if (mockApi.user.role !== 'ADMIN') return forbidden('ROLES_ADMIN_ONLY', ROLES_ADMIN_ONLY);
+    const { role } = (await request.json()) as UserRoleUpdateRequest;
+    const users = usersWithRoles();
+    const target = users.find(({ uuid }) => uuid === String(params.userUuid).toLowerCase());
+    if (!target) return errorResponse(404, 'USER_NOT_FOUND', 'User not found');
+    const admins = users.filter((user) => user.role === 'ADMIN');
+    if (role !== 'ADMIN' && admins.length === 1 && admins[0].uuid === target.uuid) {
+      return errorResponse(
+        409,
+        'LAST_ADMIN',
+        "The only admin can't be given another role; make someone else an admin first",
+      );
+    }
+    if (target.uuid === mockApi.user.uuid) mockApi.user = { ...mockApi.user, role };
+    else mockApi.globalRoles[target.uuid] = role;
+    return HttpResponse.json({ ...target, role });
+  }),
 
   // Like the API: checks the password, then deletes the account and all its sessions.
   http.delete(api('/users/me'), async ({ request }) => {

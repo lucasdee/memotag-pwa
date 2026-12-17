@@ -1,7 +1,8 @@
 import { useState, type FC } from 'react';
-import { Alert, Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
+import GlobalRoles from '../components/GlobalRoles';
 import RetryButton from '../components/RetryButton';
 import SwitchSetting from '../components/SwitchSetting';
 import { errorMessage } from '../api/errors';
@@ -10,7 +11,8 @@ import type { SystemSettings } from '../api/types';
 
 /**
  * The Settings page's System tab: settings for everyone, such as whether new users may
- * register. Every user sees them; only admins (global role ADMIN) can change them.
+ * register. Every user sees them; only admins (global role ADMIN) can change them, and only
+ * admins see the users' global roles below them.
  */
 const SystemSettingsPage: FC = () => {
   const { user } = useAuth();
@@ -66,6 +68,12 @@ const SystemSettingsPage: FC = () => {
         onChange={changeRegistration}
         disabled={!isAdmin || update.isPending}
       />
+      {isAdmin && (
+        <>
+          <Divider />
+          <GlobalRoles />
+        </>
+      )}
     </Stack>
   );
 };

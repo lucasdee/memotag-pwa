@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { searchUsers } from '../api/users';
 import { useDebouncedValue } from './useDebouncedValue';
 
-const USER_SEARCH_DEBOUNCE_MS = 300;
+/** How long typing must pause before users are searched. */
+export const USER_SEARCH_DEBOUNCE_MS = 300;
 export const USER_SEARCH_LIMIT = 10;
 
 /**

@@ -15,6 +15,7 @@ const renderProfile = (user: User | null) => {
     register: async () => {},
     logout: async () => {},
     deleteAccount,
+    refreshUser: async () => {},
   };
   return { ...renderWithProviders(<ProfilePage />, { auth }), deleteAccount };
 };
