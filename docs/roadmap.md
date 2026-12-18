@@ -6,7 +6,7 @@ Suggested next steps for the app, from what the code, its `shortcut:` comments a
 
 Shops often have poor signal, and checking an item off is the one thing people do there. Today every mutation runs even offline and fails at once (`networkMode: 'always'` in `queryClient.ts`), on purpose: a paused form save would later send old values and navigate away from newer typing (see [editing.md](editing.md#findings)). Item checks don't have that problem, so they could be the exception:
 
-- Give `useCheckItem` (in `hooks/useShoppingLists.ts`) `networkMode: 'online'`. React Query then pauses checks while offline and sends them when the connection returns. A paused mutation still counts as pending, so `usePendingChanges` already shows it checked, and the list's shared mutation scope already sends them in order.
+- Give `useCheckItem` (in `hooks/useShoppingLists.ts`) `networkMode: 'online'`. React Query then pauses checks while offline and sends them when the connection returns. A paused mutation still counts as pending, so `usePendingChanges` already shows it checked, and the list's shared mutation scope already sends them in order. That scope runs its mutations one after another, though, so an item edit made after a paused check would wait behind it instead of failing: checks need a scope of their own (`useCheckItem` apart from `useUpdateItem`).
 - Without more, queued checks are lost if the tab is closed or reloaded while offline. Keeping them needs `@tanstack/react-query-persist-client` and the check's `mutationFn` registered with `setMutationDefaults`, so a restored mutation knows what to run.
 - The offline notice should then say that checks will be sent later, and editing items stays online-only.
 

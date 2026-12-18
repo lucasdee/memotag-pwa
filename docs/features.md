@@ -145,7 +145,6 @@ Memo content and list descriptions are markdown (CommonMark with GitHub's tables
 How it works: [pwa.md](pwa.md).
 
 - **Install App,** a button at the bottom right in the theme's colours, once the browser offers to install the app. Elsewhere, the browser's menu installs it.
-- **Offline,** a notice shows over the current page, which stays, with any unsaved changes.
 - **A new version** is never forced: a notice says it is installing, then asks to reload now or later.
 
 ## Browser support

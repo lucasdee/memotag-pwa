@@ -8,7 +8,7 @@ How to work on the app: running it against the API, building, testing, linting a
 2. Start it as its README says, with `CORS_ORIGIN=http://localhost:5173` in its `.env`. For heavy manual testing, `RATE_LIMIT_ENABLED=false` there keeps its per-IP limits on login and register out of the way.
 3. Start the app with `npm run dev`. It calls `VITE_API_URL`, `http://localhost:3000` unless `.env` says otherwise.
 4. Open `http://localhost:5173`, not `127.0.0.1`: the refresh cookie is only sent within the same site (see [architecture.md](architecture.md#connecting-to-the-api)).
-5. Register a user. To see the admin settings, make it the first admin in the API's database ([memotag-api's deployment.md](https://github.com/lucasdee/memotag-api/blob/main/docs/deployment.md#first-deployment)).
+5. Register a user. To use the admin-only settings (registration, Roles), make it the first admin in the API's database ([memotag-api's deployment.md](https://github.com/lucasdee/memotag-api/blob/main/docs/deployment.md#first-deployment)).
 
 ## Scripts
 
