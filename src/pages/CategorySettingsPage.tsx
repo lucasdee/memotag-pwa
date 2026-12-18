@@ -404,8 +404,14 @@ const EditCategoryForm: FC<{ category: ShoppingCategory; onDone: () => void }> =
       setError(invalid);
       return;
     }
+    // Only what changed: the API keeps what is left out, so another MOD's change to the other
+    // field meanwhile isn't undone.
+    const changes = {
+      ...(name !== category.name && { name }),
+      ...(icon !== category.icon && { icon }),
+    };
     update.mutate(
-      { uuid: category.uuid, changes: { name, icon } },
+      { uuid: category.uuid, changes },
       { onSuccess: onDone, onError: (failure) => setError(nameError(failure)) },
     );
   };

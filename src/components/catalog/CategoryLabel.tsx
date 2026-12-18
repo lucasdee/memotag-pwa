@@ -13,8 +13,12 @@ type Props = {
  * all, and is painted in the colour of the text around it: its drawing is only a mask, so it
  * suits every theme. `data-icon` lets tests find it.
  */
-const CategoryLabel: FC<Props> = ({ name, icon }) =>
-  icon ? (
+const CategoryLabel: FC<Props> = ({ name, icon }) => {
+  // An icon the API added after this version of the app was loaded has no drawing here yet: it
+  // shows only the name until the app is reloaded, rather than a gap and a request for "undefined".
+  const src = icon ? (ICON_FILES as Partial<Record<string, string>>)[icon] : undefined;
+  if (!src) return name;
+  return (
     <Box
       component='span'
       sx={{
@@ -35,13 +39,12 @@ const CategoryLabel: FC<Props> = ({ name, icon }) =>
           width: '1.25em',
           height: '1.25em',
           bgcolor: 'currentColor',
-          mask: `url("${ICON_FILES[icon]}") center / contain no-repeat`,
+          mask: `url("${src}") center / contain no-repeat`,
         }}
       />
       {name}
     </Box>
-  ) : (
-    name
   );
+};
 
 export default CategoryLabel;

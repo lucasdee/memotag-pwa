@@ -6,7 +6,7 @@ import i18n from '../../i18n/i18n';
 import { server } from '../../test/server';
 import { api, errorResponse, mockApi, seedCategory, seedProduct } from '../../test/handlers';
 import { renderWithProviders, waitForNoDialog } from '../../test/renderWithProviders';
-import type { Role } from '../../api/types';
+import type { CategoryIcon, Role } from '../../api/types';
 
 const renderCategories = async (role: Role = 'MOD') => {
   mockApi.session = true;
@@ -48,6 +48,14 @@ describe('CategorySettingsPage', () => {
     expect(screen.queryByRole('button', { name: /Drag|Move|Edit|Delete/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'New category' })).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Icon' })).not.toBeInTheDocument();
+  });
+
+  it('shows only the name for an icon the API added after this version of the app', async () => {
+    seedCategory('Hardware', 'TOOLS' as CategoryIcon);
+    await renderCategories('USER');
+
+    expect(await shownNames()).toEqual(['Hardware']);
+    expect(await shownIcon('Hardware')).toBeNull();
   });
 
   it.each(['USER', 'MOD'] as const)('says when there are no categories, to a %s', async (role) => {
@@ -161,19 +169,20 @@ describe('CategorySettingsPage', () => {
     expect(await shownIcon('Milk & eggs')).toBe('DAIRY');
   });
 
-  it('takes a category’s icon away', async () => {
-    seedCategory('Dairy', 'DAIRY');
+  it('takes a category’s icon away, keeping a name another MOD gave it meanwhile', async () => {
+    const dairy = seedCategory('Dairy', 'DAIRY');
     const { user } = await renderCategories();
 
     await user.click(await screen.findByRole('button', { name: 'Edit Dairy' }));
     const dialog = await screen.findByRole('dialog', { name: 'Edit “Dairy”' });
+    dairy.name = 'Milk';
     await user.click(within(dialog).getByRole('combobox', { name: 'Icon' }));
     await user.click(screen.getByRole('option', { name: 'No icon' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitForNoDialog();
-    expect(mockApi.categories[0]).toEqual(expect.objectContaining({ name: 'Dairy', icon: null }));
-    expect(await shownIcon('Dairy')).toBeNull();
+    expect(mockApi.categories[0]).toEqual(expect.objectContaining({ name: 'Milk', icon: null }));
+    expect(await shownIcon('Milk')).toBeNull();
   });
 
   it('names the icons in the app’s language', async () => {
