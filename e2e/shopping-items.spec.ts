@@ -120,22 +120,29 @@ test('a USER checks items off, and the author sees it without reloading', async 
   await api.addItem(list, { name: 'Bread' });
   await api.assignList(list, bob, 'USER');
   const alicePage = await pageFor(alice);
+  // Fast-forwarded below to the next refetch, instead of waiting for it.
+  await alicePage.clock.install();
   await alicePage.goto(`/shopping-lists/${list.uuid}`);
   await expect(items(alicePage).getByRole('checkbox', { name: 'Milk' })).not.toBeChecked();
   const bobPage = await pageFor(bob);
   await bobPage.goto(`/shopping-lists/${list.uuid}`);
 
   // The check shows a moment after the click, once React Query has the change: check() would
-  // look at once.
+  // look at once. It shows before the API has it, so the save is awaited too.
+  const saved = bobPage.waitForResponse(
+    (response) => response.request().method() === 'PUT' && response.url().endsWith('/checked'),
+  );
   await items(bobPage).getByRole('checkbox', { name: 'Milk' }).click();
   await expect(items(bobPage).getByRole('checkbox', { name: 'Milk' })).toBeChecked();
+  expect((await saved).ok()).toBe(true);
 
   await expect(items(bobPage).getByText('1 of 2 checked')).toBeVisible();
   await expect(addField(bobPage)).toHaveCount(0);
   await expect(bobPage.getByRole('button', { name: /^More actions/ })).toHaveCount(0);
-  // The author's page refetches the items every 15 s.
+  // The author's page refetches the items every 15 s (LIST_POLL_MS).
+  await alicePage.clock.fastForward('00:15');
   const milk = items(alicePage).getByRole('checkbox', { name: 'Milk' });
-  await expect(milk).toBeChecked({ timeout: 20_000 });
+  await expect(milk).toBeChecked();
   await expect(milk).toHaveAccessibleDescription(/^checked by .*\(@e2e_/);
   // Checked items sink to the bottom.
   await expect

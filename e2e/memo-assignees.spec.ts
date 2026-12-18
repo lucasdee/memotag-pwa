@@ -39,12 +39,13 @@ const test = base.extend<{ shared: Shared }>({
   },
 });
 
-test.describe('the Shared with list', () => {
-  test('the author sees everyone, oldest first, with roles and who assigned them', async ({
-    shared: { memo, alice, bob, carol, dave },
-    pageFor,
-  }) => {
-    const page = await pageFor(alice);
+// These two only look at the shared memo, so each covers every viewer with one setup.
+test('the Shared with list shows everyone, oldest first, with roles and who assigned them', async ({
+  shared: { memo, alice, bob, carol, dave },
+  pageFor,
+}) => {
+  await test.step('the author', async () => {
+    const page = await pageFor(alice, 'alice');
     const list = await openMemoPage(page, memo.uuid);
 
     await expect(page.getByRole('region', { name: 'Shared with' })).toBeVisible();
@@ -65,8 +66,8 @@ test.describe('the Shared with list', () => {
     }
   });
 
-  test('others see who assigned them', async ({ shared: { memo, alice, dave }, pageFor }) => {
-    const page = await pageFor(dave);
+  await test.step('an assignee, who sees who assigned them', async () => {
+    const page = await pageFor(dave, 'dave');
     const list = await openMemoPage(page, memo.uuid);
 
     await expect(list.getByRole('listitem')).toHaveCount(4);
@@ -76,7 +77,7 @@ test.describe('the Shared with list', () => {
   });
 });
 
-test.describe('Remove and Leave buttons', () => {
+test('Remove and Leave buttons follow the viewer’s role', async ({ shared, pageFor }) => {
   // Nobody may remove the author. ADMINs may remove anyone else, MODs only USERs, and
   // everyone but the author may leave.
   const cases = [
@@ -87,20 +88,18 @@ test.describe('Remove and Leave buttons', () => {
   ] as const;
 
   for (const { viewer, role, removable, leave } of cases) {
-    test(`${role} may remove ${removable.join(', ') || 'nobody'}${leave ? ' and leave' : ', and not leave'}`, async ({
-      shared,
-      pageFor,
-    }) => {
+    await test.step(`${role} may remove ${removable.join(', ') || 'nobody'}${leave ? ' and leave' : ', and not leave'}`, async () => {
       const page = await pageFor(shared[viewer], viewer);
       await openMemoPage(page, shared.memo.uuid);
 
       for (const other of ['alice', 'bob', 'carol', 'dave'] as const) {
         if (other === viewer) continue;
-        await expect(removeButton(page, shared[other]), `Remove on ${other}`).toHaveCount(
-          (removable as readonly string[]).includes(other) ? 1 : 0,
-        );
+        await expect(
+          removeButton(page, shared[other]),
+          `Remove on ${other}, seen by ${viewer}`,
+        ).toHaveCount((removable as readonly string[]).includes(other) ? 1 : 0);
       }
-      await expect(leaveButton(page)).toHaveCount(leave ? 1 : 0);
+      await expect(leaveButton(page), `Leave, seen by ${viewer}`).toHaveCount(leave ? 1 : 0);
     });
   }
 });
