@@ -49,7 +49,7 @@ src/
                          locales/<lang>/translation.json (the texts: en, pl), languagePreference.ts and
                          useLanguagePreference.ts (System, English or Polski, in localStorage),
                          generated/ (key types from `npm run i18n:types`: never edit resources.d.ts)
-  utils/                 permissions.ts, validation.ts, memoDrafts.ts, storage.ts, paths.ts, format.ts
+  utils/                 permissions.ts, validation.ts, items.ts, memoDrafts.ts, storage.ts, paths.ts, format.ts
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
 e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
@@ -81,6 +81,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 **Rules mirrored from the API**
 
 - `utils/permissions.ts` mirrors the API's memo permission rules (author vs. per-memo role; who may edit, delete, assign which roles, remove whom; the author's assignment can't be removed), and `utils/validation.ts` its validation rules and messages (lengths after NFC normalization, emails lowercased, password ≤ 72 bytes, tag pattern, tags trimmed, lowercased and de-duplicated). They only decide what the UI offers; the API still enforces everything. When the API's rules change, change these, the MSW handlers in `src/test/handlers.ts`, and the README together.
+- An item costs its quantity times its unit price, rounded half up to the minor unit per item, and a list's total adds these up: `utils/items.ts` (`itemTotalMinor`, `listSummary`) mirrors the API's `countsByList`, and `recount` in `src/test/handlers.ts` computes it on its own, so a mistake in one shows. Quantities are 0.01–9999.99 with at most 2 decimals (`parseQuantity`, `validateItem`). The API reports a list's `totalMinor`; the items' summary computes its own, as it must follow checks and edits still being saved.
 - The API answers 403 for memos that don't exist as well as for ones the user can't see, so uuids can't be probed. `SharedLoader` shows one message for 403 and 404; don't distinguish them in the UI.
 - The memo list is paged, so its search runs in the API (`q`, `tags` and `match` on `GET /memos`), never over the memos loaded. `src/test/handlers.ts` filters before paging the way the API does: titles without case or accents, as `utf8mb4_unicode_ci` compares them (`foldText`; letters that don't decompose, such as `ł`, only match themselves), and all or any of the tags.
 - Once `SharedLoader` has loaded a memo, it keeps rendering it when a refetch fails and only adds a warning above it (with Retry, or saying the memo is gone for a 403). Replacing the page would unmount an open edit, and `SharedForm` deletes its draft on unmount. For the same reason `MemoEditorPage` keeps the form, `locked`, when the memo is gone or the role no longer allows editing, as long as there are changes or a kept draft; don't redirect it away.

@@ -221,6 +221,7 @@ export const seedList = (
       itemCount: 0,
       checkedCount: 0,
       completed: false,
+      totalMinor: null,
       ...list,
     },
     role,
@@ -231,11 +232,18 @@ export const seedList = (
   return entry;
 };
 
-/** Sets a list's counts from its items, as the API counts them. */
+/** Sets a list's counts and total from its items, as the API counts them. */
 const recount = ({ list, items }: MockList) => {
   list.itemCount = items.length;
   list.checkedCount = items.filter((item) => item.checked).length;
   list.completed = list.itemCount > 0 && list.checkedCount === list.itemCount;
+  // Each priced item rounded half up, like MariaDB's ROUND on the API's exact DECIMAL product.
+  const costs = items.flatMap(({ quantity, unitPriceMinor }) =>
+    unitPriceMinor === null
+      ? []
+      : [Math.round((Math.round(quantity * 100) * unitPriceMinor) / 100)],
+  );
+  list.totalMinor = costs.length > 0 ? costs.reduce((sum, cost) => sum + cost, 0) : null;
 };
 
 let itemCount = 0;
@@ -247,8 +255,9 @@ export const seedItem = (entry: MockList, overrides: Partial<ShoppingListItem> =
     uuid: `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`,
     name: `Item ${n}`,
     description: null,
-    quantity: null,
-    priceMinor: null,
+    quantity: 1,
+    unit: 'PIECE',
+    unitPriceMinor: null,
     categoryUuid: null,
     productUuid: null,
     source: null,
@@ -305,6 +314,7 @@ export const seedProduct = (name: string, overrides: Partial<MockProduct> = {}):
     uuid: crypto.randomUUID(),
     name,
     categoryUuid: null,
+    unit: 'PIECE',
     source: 'SYSTEM',
     ...overrides,
   };
@@ -332,10 +342,11 @@ const visibleProducts = () =>
   );
 
 /** A product without the fake's owner, as the API sends it. */
-const publicProduct = ({ uuid, name, categoryUuid, source }: MockProduct): Product => ({
+const publicProduct = ({ uuid, name, categoryUuid, unit, source }: MockProduct): Product => ({
   uuid,
   name,
   categoryUuid,
+  unit,
   source,
 });
 
@@ -668,7 +679,11 @@ export const handlers = [
     if (visibleProducts().some((p) => p.source === body.source && sameName(p.name, name))) {
       return errorResponse(409, 'PRODUCT_NAME_TAKEN', 'A product with this name already exists');
     }
-    const product = seedProduct(name, { categoryUuid, source: body.source });
+    const product = seedProduct(name, {
+      categoryUuid,
+      unit: body.unit ?? 'PIECE',
+      source: body.source,
+    });
     return HttpResponse.json(publicProduct(product), { status: 201 });
   }),
 
@@ -694,6 +709,7 @@ export const handlers = [
     }
     product.name = name;
     if (categoryUuid !== undefined) product.categoryUuid = categoryUuid;
+    product.unit = changes.unit ?? product.unit;
     return HttpResponse.json(publicProduct(product));
   }),
 
@@ -1051,8 +1067,9 @@ export const handlers = [
     const item = seedItem(entry, {
       name: catalogName(body.name),
       description: body.description?.trim() || null,
-      quantity: body.quantity?.trim() || null,
-      priceMinor: body.priceMinor ?? null,
+      quantity: body.quantity ?? 1,
+      unit: body.unit ?? 'PIECE',
+      unitPriceMinor: body.unitPriceMinor ?? null,
       categoryUuid: body.categoryUuid ?? null,
       productUuid: product?.uuid ?? null,
       source: product?.source ?? null,
@@ -1079,10 +1096,13 @@ export const handlers = [
     Object.assign(item, {
       name: changes.name === undefined ? item.name : catalogName(changes.name),
       description: text(changes.description, item.description),
-      quantity: text(changes.quantity, item.quantity),
-      priceMinor: changes.priceMinor === undefined ? item.priceMinor : changes.priceMinor,
+      quantity: changes.quantity ?? item.quantity,
+      unit: changes.unit ?? item.unit,
+      unitPriceMinor:
+        changes.unitPriceMinor === undefined ? item.unitPriceMinor : changes.unitPriceMinor,
       categoryUuid: categoryUuid === undefined ? item.categoryUuid : categoryUuid,
     });
+    recount(entry);
     return HttpResponse.json(item);
   }),
 

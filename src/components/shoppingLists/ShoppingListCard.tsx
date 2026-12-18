@@ -5,6 +5,8 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlin
 import { useTranslation } from 'react-i18next';
 import MemoTags from '../memos/MemoTags';
 import SharedMeta from '../shared/SharedMeta';
+import { useCurrency } from '../../hooks/useSystemSettings';
+import { formatPrice } from '../../utils/format';
 import { listPath } from '../../utils/paths';
 import type { ShoppingListEntry } from '../../api/types';
 
@@ -16,11 +18,12 @@ type Props = {
 
 /**
  * One shopping list in the lists: its title, which opens it, who wrote it, how many of its
- * items are checked (Completed once all are), and its tags.
+ * items are checked (Completed once all are), what its priced items cost, and its tags.
  */
 const ShoppingListCard: FC<Props> = ({ entry: { list, role }, currentUserUuid }) => {
   const { t } = useTranslation();
   const titleId = `list-title-${list.uuid}`;
+  const currency = useCurrency();
 
   return (
     <Card component='article' aria-labelledby={titleId} variant='outlined'>
@@ -34,24 +37,33 @@ const ShoppingListCard: FC<Props> = ({ entry: { list, role }, currentUserUuid })
               {list.title}
             </Link>
           </Typography>
-          {list.completed ? (
-            <Chip
-              icon={<CheckCircleOutlineIcon />}
-              label={t('shoppingLists.completed')}
-              size='small'
-              color='success'
-            />
-          ) : (
-            list.itemCount > 0 && (
+          <Stack direction='row' sx={{ gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {list.totalMinor !== null && (
               <Chip
-                label={t('shoppingLists.progress', {
-                  checked: list.checkedCount,
-                  total: list.itemCount,
-                })}
+                label={t('items.total', { total: formatPrice(list.totalMinor, currency) })}
                 size='small'
+                variant='outlined'
               />
-            )
-          )}
+            )}
+            {list.completed ? (
+              <Chip
+                icon={<CheckCircleOutlineIcon />}
+                label={t('shoppingLists.completed')}
+                size='small'
+                color='success'
+              />
+            ) : (
+              list.itemCount > 0 && (
+                <Chip
+                  label={t('shoppingLists.progress', {
+                    checked: list.checkedCount,
+                    total: list.itemCount,
+                  })}
+                  size='small'
+                />
+              )
+            )}
+          </Stack>
         </Stack>
         <SharedMeta item={list} role={role} currentUserUuid={currentUserUuid} />
         <MemoTags tags={list.tags} />

@@ -55,12 +55,13 @@ const seedGroceries = (overrides: Parameters<typeof seedList>[0] = {}) => {
   const dairy = seedCategory('Dairy');
   const bakery = seedCategory('Bakery');
   const entry = seedList({ title: 'Groceries', ...overrides });
-  seedItem(entry, { name: 'Bread', categoryUuid: bakery.uuid, priceMinor: 450 });
+  seedItem(entry, { name: 'Bread', categoryUuid: bakery.uuid, unitPriceMinor: 450 });
   seedItem(entry, {
     name: 'Milk',
     categoryUuid: dairy.uuid,
-    quantity: '2 l',
-    priceMinor: 799,
+    quantity: 2,
+    unit: 'L',
+    unitPriceMinor: 399,
     checked: true,
   });
   seedItem(entry, { name: 'Butter', categoryUuid: dairy.uuid });
@@ -83,9 +84,38 @@ describe('the items of a list', () => {
       ['Bakery', ['Bread']],
       ['No category', ['Batteries']],
     ]);
-    expect(within(section).getByText(/^1 of 4 checked · Total: PLN\s12\.49$/)).toBeVisible();
+    // Milk costs 2 × 3.99 and is in the cart; Bread is left; Butter and Batteries have no price.
+    expect(
+      within(section).getByText(
+        /^1 of 4 checked · Total: PLN\s12\.48 \(in cart PLN\s7\.98, left PLN\s4\.50\) · 2 items without a price$/,
+      ),
+    ).toBeVisible();
     expect(screen.getByRole('checkbox', { name: 'Milk' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Milk' })).toHaveAccessibleDescription('2 l');
+    expect(screen.getByRole('checkbox', { name: 'Milk' })).toHaveAccessibleDescription(
+      /^2 l · PLN\s3\.99\/l$/,
+    );
+    expect(within(section).getByText(/^PLN\s7\.98$/)).toBeVisible();
+    // One piece is left unsaid, and so is the price of one unit, which is what it costs.
+    expect(screen.getByRole('checkbox', { name: 'Bread' })).not.toHaveAccessibleDescription();
+  });
+
+  it('totals the list without a split until something is checked, and not at all unpriced', async () => {
+    const entry = seedList();
+    seedItem(entry, { name: 'Ham', quantity: 0.33, unit: 'KG', unitPriceMinor: 1999 });
+    seedItem(entry, { name: 'Nails', quantity: 0.5, unitPriceMinor: 1 });
+    const unpriced = seedList();
+    seedItem(unpriced, { name: 'Milk' });
+
+    const { section, unmount } = await openList(entry);
+    // 659.67 rounds to 660 and half a grosz to 1, as the API rounds them.
+    expect(within(section).getByText(/^0 of 2 checked · Total: PLN\s6\.61$/)).toBeVisible();
+    expect(within(section).getByRole('checkbox', { name: 'Ham' })).toHaveAccessibleDescription(
+      /^0\.33 kg · PLN\s19\.99\/kg$/,
+    );
+    unmount();
+
+    const other = await openList(unpriced);
+    expect(within(other.section).getByText('0 of 1 checked')).toBeVisible();
   });
 
   it('lists them in one list when grouping is switched off, which the device remembers', async () => {
@@ -211,10 +241,10 @@ describe('adding items', () => {
 
   const field = () => screen.getByRole('combobox', { name: 'Add an item' });
 
-  it('adds a product picked with its category, marking those already on the list', async () => {
+  it('adds a product picked with its category and unit, marking those already on the list', async () => {
     const bodies = captureAdds();
     const dairy = seedCategory('Dairy');
-    const milk = seedProduct('Milk', { categoryUuid: dairy.uuid });
+    const milk = seedProduct('Milk', { categoryUuid: dairy.uuid, unit: 'L' });
     seedProduct('Oat milk', { source: 'CUSTOM' });
     const entry = seedList();
     seedItem(entry, { name: 'oat milk' });
@@ -233,7 +263,12 @@ describe('adding items', () => {
     await user.click(picked);
 
     await waitFor(() => expect(groups(section)[0]).toEqual(['Dairy', ['Milk']]));
-    expect(bodies).toEqual([{ name: 'Milk', categoryUuid: dairy.uuid, productUuid: milk.uuid }]);
+    expect(bodies).toEqual([
+      { name: 'Milk', categoryUuid: dairy.uuid, unit: 'L', productUuid: milk.uuid },
+    ]);
+    expect(within(section).getByRole('checkbox', { name: 'Milk' })).toHaveAccessibleDescription(
+      '1 l',
+    );
     expect(field()).toHaveValue('');
   });
 
@@ -264,7 +299,9 @@ describe('adding items', () => {
     await user.type(field(), 'milk{Enter}');
 
     await waitFor(() => expect(groups(section)).toEqual([['Dairy', ['Milk']]]));
-    expect(bodies).toEqual([{ name: 'Milk', categoryUuid: dairy.uuid, productUuid: milk.uuid }]);
+    expect(bodies).toEqual([
+      { name: 'Milk', categoryUuid: dairy.uuid, unit: 'PIECE', productUuid: milk.uuid },
+    ]);
   });
 
   it('adds the next item while the counts of the last one are still being refetched', async () => {
@@ -295,7 +332,7 @@ describe('adding items', () => {
     expect(await within(section).findByRole('checkbox', { name: 'Tofu' })).toBeInTheDocument();
     const tofu = mockApi.products.find(({ name }) => name === 'Tofu');
     expect(tofu).toMatchObject({ source: 'CUSTOM', ownerUuid: mockApi.user.uuid });
-    expect(bodies).toEqual([{ name: 'Tofu', productUuid: tofu?.uuid }]);
+    expect(bodies).toEqual([{ name: 'Tofu', unit: 'PIECE', productUuid: tofu?.uuid }]);
   });
 
   it('says why an item can’t be added, keeping what was typed', async () => {
@@ -316,38 +353,74 @@ describe('adding items', () => {
 });
 
 describe('changing items', () => {
-  it('edits an item’s details in a dialog, checking the price as typed', async () => {
+  it('edits an item’s details in a dialog, checking what is typed and showing its cost', async () => {
     const dairy = seedCategory('Dairy');
     const entry = seedList();
-    seedItem(entry, { name: 'Milk' });
+    seedItem(entry, { name: 'Ham' });
     const { user, section } = await openList(entry);
 
-    await user.click(within(await menuFor(user, 'Milk')).getByRole('menuitem', { name: 'Edit' }));
-    const dialog = screen.getByRole('dialog', { name: 'Edit “Milk”' });
-    await user.type(within(dialog).getByLabelText('Quantity'), '2 l');
-    await user.type(within(dialog).getByLabelText('Price'), '3.495');
-    await user.type(within(dialog).getByLabelText('Note'), 'Organic');
+    await user.click(within(await menuFor(user, 'Ham')).getByRole('menuitem', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit “Ham”' });
+    const quantity = within(dialog).getByLabelText('Quantity');
+    const price = within(dialog).getByLabelText('Price per unit');
+    expect(quantity).toHaveValue('1');
+    await user.clear(quantity);
+    await user.type(quantity, '2 kg');
+    await user.type(price, '24.995');
+    await user.type(within(dialog).getByLabelText('Note'), 'Sliced');
     await user.click(within(dialog).getByRole('combobox', { name: 'Category' }));
     await user.click(screen.getByRole('option', { name: 'Dairy' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
+    expect(within(dialog).getByText('Please provide a quantity such as 1.5')).toBeVisible();
     expect(within(dialog).getByText('Please provide a price such as 12.50')).toBeVisible();
-    await user.clear(within(dialog).getByLabelText('Price'));
-    await user.type(within(dialog).getByLabelText('Price'), '3,49');
+    await user.clear(quantity);
+    await user.type(quantity, '0,5');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Unit' }));
+    await user.click(screen.getByRole('option', { name: 'kg' }));
+    await user.clear(price);
+    await user.type(price, '24,99');
+    // Half a grosz rounds up: 0.5 × 24.99 = 12.495.
+    expect(within(dialog).getByText(/^Total: PLN\s12\.50$/)).toBeVisible();
+    expect(within(dialog).getByText('PLN/kg')).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitForNoDialog();
     expect(entry.items[0]).toMatchObject({
-      quantity: '2 l',
-      description: 'Organic',
-      priceMinor: 349,
+      quantity: 0.5,
+      unit: 'KG',
+      description: 'Sliced',
+      unitPriceMinor: 2499,
       categoryUuid: dairy.uuid,
     });
-    expect(groups(section)).toEqual([['Dairy', ['Milk']]]);
-    expect(within(section).getByRole('checkbox', { name: 'Milk' })).toHaveAccessibleDescription(
-      '2 l · Organic',
+    expect(groups(section)).toEqual([['Dairy', ['Ham']]]);
+    expect(within(section).getByRole('checkbox', { name: 'Ham' })).toHaveAccessibleDescription(
+      /^0\.5 kg · PLN\s24\.99\/kg · Sliced$/,
     );
-    expect(within(section).getByText(/^PLN\s3\.49$/)).toBeVisible();
+    expect(within(section).getByText(/^PLN\s12\.50$/)).toBeVisible();
+  });
+
+  it('shows the API’s refusal of a price on the price field', async () => {
+    server.use(
+      http.patch(api('/shopping-lists/:listUuid/items/:itemUuid'), () =>
+        errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+          'body.unitPriceMinor': { message: 'Please provide a price of at most 999999999' },
+        }),
+      ),
+    );
+    const entry = seedList();
+    seedItem(entry, { name: 'Ham' });
+    const { user } = await openList(entry);
+
+    await user.click(within(await menuFor(user, 'Ham')).getByRole('menuitem', { name: 'Edit' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit “Ham”' });
+    await user.type(within(dialog).getByLabelText('Price per unit'), '5');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(
+      await within(dialog).findByText('Please provide a price of at most 999999999'),
+    ).toBeVisible();
+    expect(within(dialog).getByLabelText('Price per unit')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('moves an item to another category from its menu', async () => {

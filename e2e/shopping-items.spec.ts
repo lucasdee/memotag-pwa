@@ -39,15 +39,25 @@ test('an editor adds items, prices them for a total, and deletes one', async ({
   await fromMenu(page, 'Eggs', 'Edit');
   const dialog = page.getByRole('dialog', { name: 'Edit “Eggs”' });
   await dialog.getByLabel('Quantity').fill('10');
-  await dialog.getByLabel('Price').fill('12,5');
+  await dialog.getByLabel('Price per unit').fill('1,25');
+  await expect(dialog.getByText(`Total: ${price(12.5, currency)}`)).toBeVisible();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expectNoDialog(page);
 
   await expect(items(page).getByRole('checkbox', { name: 'Eggs' })).toHaveAccessibleDescription(
-    '10',
+    `10 pcs · ${price(1.25, currency)}/pc`,
   );
   await expect(
-    items(page).getByText(`0 of 2 checked · Total: ${price(12.5, currency)}`),
+    items(page).getByText(
+      `0 of 2 checked · Total: ${price(12.5, currency)} · 1 item without a price`,
+    ),
+  ).toBeVisible();
+  // Once shopping has started, the total is split into what is in the cart and what is left.
+  await items(page).getByRole('checkbox', { name: 'Eggs' }).click();
+  await expect(
+    items(page).getByText(
+      `1 of 2 checked · Total: ${price(12.5, currency)} (in cart ${price(12.5, currency)}, left ${price(0, currency)})`,
+    ),
   ).toBeVisible();
 
   await fromMenu(page, 'Tofu', 'Delete');
@@ -58,6 +68,43 @@ test('an editor adds items, prices them for a total, and deletes one', async ({
   // The product saved from the list stays among the user's own.
   await page.goto('/shopping-lists/products');
   await expect(page.getByRole('list', { name: 'My products' })).toContainText('Tofu');
+});
+
+test('a product brings its unit, and an item costs its quantity times its unit price', async ({
+  request,
+  createUser,
+  pageFor,
+}) => {
+  const { currency } = await getSettings(request);
+  const alice = await createUser('alice');
+  const api = await apiAs(request, alice);
+  // The user's own product, so the test changes nothing others see.
+  await api.createProduct({ name: 'Smoked ham', unit: 'KG', source: 'CUSTOM' });
+  const list = await api.createList({ title: 'Deli' });
+  const page = await pageFor(alice);
+  await page.goto(`/shopping-lists/${list.uuid}`);
+
+  await addField(page).fill('Smoked');
+  await page.getByRole('option', { name: /^Smoked ham/ }).click();
+  const ham = items(page).getByRole('checkbox', { name: 'Smoked ham' });
+  await expect(ham).toHaveAccessibleDescription('1 kg');
+
+  await fromMenu(page, 'Smoked ham', 'Edit');
+  const dialog = page.getByRole('dialog', { name: 'Edit “Smoked ham”' });
+  await expect(dialog.getByRole('combobox', { name: 'Unit' })).toHaveText('kg');
+  await dialog.getByLabel('Quantity').fill('0,5');
+  await dialog.getByLabel('Price per unit').fill('12,50');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expectNoDialog(page);
+
+  await expect(ham).toHaveAccessibleDescription(`0.5 kg · ${price(12.5, currency)}/kg`);
+  await expect(items(page).getByText(price(6.25, currency), { exact: true })).toBeVisible();
+  await expect(items(page).getByText(`Total: ${price(6.25, currency)}`)).toBeVisible();
+  // The list's card adds up the same total.
+  await page.goto('/shopping-lists');
+  await expect(
+    page.getByRole('article', { name: 'Deli' }).getByText(`Total: ${price(6.25, currency)}`),
+  ).toBeVisible();
 });
 
 test('a USER checks items off, and the author sees it without reloading', async ({

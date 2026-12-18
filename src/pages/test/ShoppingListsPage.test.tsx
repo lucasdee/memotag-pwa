@@ -51,6 +51,16 @@ describe('ShoppingListsPage', () => {
     expect(within(card('Empty')).queryByText(/checked|Completed/)).not.toBeInTheDocument();
   });
 
+  it('shows what a list’s priced items cost, and nothing for a list without prices', async () => {
+    seedList({ title: 'Priced', itemCount: 3, totalMinor: 3247 });
+    seedList({ title: 'Unpriced', itemCount: 1 });
+    renderLists();
+    await screen.findByRole('article', { name: 'Unpriced' });
+
+    expect(within(card('Priced')).getByText(/^Total: PLN\s32\.47$/)).toBeInTheDocument();
+    expect(within(card('Unpriced')).queryByText(/Total/)).not.toBeInTheDocument();
+  });
+
   it('opens a list from its title', async () => {
     const { list } = seedList({ title: 'Groceries' });
     const { user } = renderLists();

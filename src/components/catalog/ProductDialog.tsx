@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../ConfirmDialog';
+import UnitSelect from '../shoppingLists/UnitSelect';
 import { errorMessage, fieldErrors, hasStatus, isApiError } from '../../api/errors';
 import { useCategoriesQuery, useCreateProduct, useUpdateProduct } from '../../hooks/useCatalog';
 import { validateCatalogName } from '../../utils/validation';
@@ -24,7 +25,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Adds a product, or changes one's name and default category. */
+/** Adds a product, or changes one's name, default category and default unit. */
 const ProductDialog: FC<Props> = ({ editing, source, onClose }) => (
   <ConfirmDialog open={editing !== null} onClose={onClose}>
     {editing && (
@@ -50,6 +51,7 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
   const [name, setName] = useState(product?.name ?? '');
   // '' for no category: a select's value can't be null.
   const [categoryUuid, setCategoryUuid] = useState(product?.categoryUuid ?? '');
+  const [unit, setUnit] = useState(product?.unit ?? 'PIECE');
   const [nameError, setNameError] = useState<string>();
   const [formError, setFormError] = useState<string>();
 
@@ -74,11 +76,11 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
     const options = { onSuccess: onDone, onError: failed };
     if (product) {
       update.mutate(
-        { uuid: product.uuid, changes: { name, categoryUuid: categoryUuid || null } },
+        { uuid: product.uuid, changes: { name, categoryUuid: categoryUuid || null, unit } },
         options,
       );
     } else {
-      create.mutate({ name, categoryUuid: categoryUuid || undefined, source }, options);
+      create.mutate({ name, categoryUuid: categoryUuid || undefined, unit, source }, options);
     }
   };
 
@@ -118,6 +120,7 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
               </MenuItem>
             ))}
           </TextField>
+          <UnitSelect label={t('catalog.defaultUnit')} value={unit} onChange={setUnit} />
         </Stack>
       </DialogContent>
       <DialogActions>

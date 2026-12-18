@@ -15,6 +15,7 @@ export type {
   ErrorCode,
   ErrorResponse,
   FieldError,
+  ItemUnit,
   LoginRequest,
   Memo,
   MemoAssignment,

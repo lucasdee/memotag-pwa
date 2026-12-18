@@ -28,11 +28,13 @@ describe('MyProductsPage', () => {
   it('shows only the user’s own products, which a USER may change', async () => {
     const dairy = seedCategory('Dairy');
     seedProduct('Oat milk', { source: 'CUSTOM', categoryUuid: dairy.uuid });
+    seedProduct('Ham', { source: 'CUSTOM', unit: 'KG' });
     seedProduct('Milk');
     seedProduct('Bob’s tea', { source: 'CUSTOM', ownerUuid: otherUsers[0].uuid });
     await renderMyProducts();
 
-    expect(await shownProducts()).toEqual(['Oat milkDairy']);
+    // A unit other than pieces is shown with the category.
+    expect(await shownProducts()).toEqual(['HamNo category · kg', 'Oat milkDairy']);
     expect(screen.getByText(/^Products only you can pick/)).toBeVisible();
     expect(screen.queryByText(/Only MODs/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Edit Oat milk' })).toBeVisible();
@@ -50,8 +52,29 @@ describe('MyProductsPage', () => {
     await waitForNoDialog();
     expect(await shownProducts()).toEqual(['TofuNo category']);
     expect(mockApi.products).toEqual([
-      expect.objectContaining({ name: 'Tofu', source: 'CUSTOM', ownerUuid: mockApi.user.uuid }),
+      expect.objectContaining({
+        name: 'Tofu',
+        unit: 'PIECE',
+        source: 'CUSTOM',
+        ownerUuid: mockApi.user.uuid,
+      }),
     ]);
+  });
+
+  it('changes the unit a product’s items start with', async () => {
+    seedProduct('Ham', { source: 'CUSTOM' });
+    const { user } = await renderMyProducts();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Ham' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('combobox', { name: 'Default unit' })).toHaveTextContent('pc');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Default unit' }));
+    await user.click(screen.getByRole('option', { name: 'kg' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitForNoDialog();
+    expect(mockApi.products[0]).toMatchObject({ name: 'Ham', unit: 'KG' });
+    expect(await shownProducts()).toEqual(['HamNo category · kg']);
   });
 
   it('is linked from the shopping lists, and links back to them', async () => {

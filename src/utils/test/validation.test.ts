@@ -9,6 +9,7 @@ import {
   validateShoppingList,
   validateItem,
   parsePrice,
+  parseQuantity,
   validateTag,
   validateTags,
   validateTitle,
@@ -316,6 +317,11 @@ describe('in Polish', () => {
     expect(validateTags(Array.from({ length: MAX_TAGS + 1 }, (_, i) => `t${i}`))).toBe(
       'Możesz dodać najwyżej 10 tagów',
     );
+    const item = { name: 'Mleko', description: '', unitPrice: '' };
+    expect(validateItem({ ...item, quantity: '0' }, 'PLN').quantity).toBe(
+      'Ilość musi wynosić co najmniej 0,01',
+    );
+    expect(validateItem({ ...item, quantity: 'dwa' }, 'PLN').quantity).toBe('Podaj ilość, np. 1,5');
   });
 
   it('titles a copy in Polish', async () => {
@@ -346,33 +352,55 @@ describe('parsePrice', () => {
   });
 });
 
+describe('parseQuantity', () => {
+  it.each([
+    ['', undefined],
+    ['2', 2],
+    ['0,73', 0.73],
+    [' 1.5 ', 1.5],
+    ['0.29', 0.29],
+    ['1 250', 1250],
+    ['1.005', null],
+    ['2 l', null],
+    ['-1', null],
+  ])('%j -> %j', (text, quantity) => {
+    expect(parseQuantity(text)).toBe(quantity);
+  });
+});
+
 describe('validateItem', () => {
-  const values = { name: ' Milk ', quantity: '2 l', description: '', price: '3,49' };
+  const values = { name: ' Milk ', quantity: '2', description: '', unitPrice: '3,49' };
 
   it('reports each invalid field as the API would, in the length it stores', () => {
     expect(validateItem(values, 'PLN')).toEqual({});
+    expect(validateItem({ ...values, quantity: '' }, 'PLN')).toEqual({});
     expect(
       validateItem(
-        {
-          name: '  ',
-          quantity: ` ${'a'.repeat(33)} `,
-          description: 'a'.repeat(257),
-          price: '1.234',
-        },
+        { name: '  ', quantity: '2 l', description: 'a'.repeat(257), unitPrice: '1.234' },
         'PLN',
       ),
     ).toEqual({
       name: 'Please provide a name that is at least 1 character long',
-      quantity: 'Please provide a quantity that is at most 32 characters long',
+      quantity: 'Please provide a quantity such as 1.5',
       description: 'Please provide a description that is at most 256 characters long',
-      price: 'Please provide a price such as 12.50',
+      unitPrice: 'Please provide a price such as 12.50',
     });
-    expect(validateItem({ ...values, quantity: ` ${'a'.repeat(32)} ` }, 'PLN')).toEqual({});
+  });
+
+  it('takes quantities within the API’s limits, worded as it words them', () => {
+    expect(validateItem({ ...values, quantity: '0,01' }, 'PLN')).toEqual({});
+    expect(validateItem({ ...values, quantity: '9999,99' }, 'PLN')).toEqual({});
+    expect(validateItem({ ...values, quantity: '0' }, 'PLN').quantity).toBe(
+      'Please provide a quantity of at least 0.01',
+    );
+    expect(validateItem({ ...values, quantity: '10000' }, 'PLN').quantity).toBe(
+      'Please provide a quantity of at most 9999.99',
+    );
   });
 
   it('takes prices up to the API’s limit, given in the major unit', () => {
-    expect(validateItem({ ...values, price: '9999999,99' }, 'PLN')).toEqual({});
-    expect(validateItem({ ...values, price: '10000000' }, 'PLN').price).toMatch(
+    expect(validateItem({ ...values, unitPrice: '9999999,99' }, 'PLN')).toEqual({});
+    expect(validateItem({ ...values, unitPrice: '10000000' }, 'PLN').unitPrice).toMatch(
       /^Please provide a price of at most PLN\s9,999,999\.99$/,
     );
   });

@@ -99,6 +99,7 @@ export default interface Resources {
     },
     "catalog": {
       "category": "Category",
+      "defaultUnit": "Default unit",
       "modsOnly": "Only MODs and administrators can change them.",
       "name": "Name",
       "noCategory": "No category",
@@ -228,13 +229,18 @@ export default interface Resources {
       "note": "Note",
       "onList": "On the list",
       "over": "{{name}} is over {{category}}.",
+      "perUnit": "{{price}}/{{unit}}",
       "picked": "Picked up {{name}}.",
-      "price": "Price",
       "quantity": "Quantity",
-      "quantityHelp": "Such as 2 kg or 3 packs",
+      "quantityValue": "{{amount}} {{unit}}",
       "roleDescription": "movable item",
       "title": "Items",
-      "total": "Total: {{total}}"
+      "total": "Total: {{total}}",
+      "totalSplit": "Total: {{total}} (in cart {{inCart}}, left {{left}})",
+      "unit": "Unit",
+      "unitPrice": "Price per unit",
+      "unpriced_one": "{{count, number}} item without a price",
+      "unpriced_other": "{{count, number}} items without a price"
     },
     "listForm": {
       "conflict": "This list was changed elsewhere since you started editing it. Your changes are still here: save them to replace the other changes, load the other version to drop yours, or keep both by saving yours as a new list.",
@@ -454,6 +460,18 @@ export default interface Resources {
       "batteryCharging": "Battery {{level, number(style: percent)}}, charging",
       "batteryLevel": "{{level, number(style: percent)}}"
     },
+    "units": {
+      "KG_one": "kg",
+      "KG_other": "kg",
+      "L_one": "l",
+      "L_other": "l",
+      "M_one": "m",
+      "M_other": "m",
+      "PACK_one": "pack",
+      "PACK_other": "packs",
+      "PIECE_one": "pc",
+      "PIECE_other": "pcs"
+    },
     "unsavedChanges": {
       "discard": "Discard changes",
       "discardAndLogOut": "Discard and log out",
@@ -488,8 +506,9 @@ export default interface Resources {
       "passwordsDiffer": "The passwords do not match",
       "priceInvalid": "Please provide a price such as {{example}}",
       "priceTooHigh": "Please provide a price of at most {{max}}",
-      "quantityTooLong_one": "Please provide a quantity that is at most {{count, number}} character long",
-      "quantityTooLong_other": "Please provide a quantity that is at most {{count, number}} characters long",
+      "quantityInvalid": "Please provide a quantity such as {{example}}",
+      "quantityTooHigh": "Please provide a quantity of at most {{max}}",
+      "quantityTooLow": "Please provide a quantity of at least {{min}}",
       "tagInvalid": "Tags may only contain letters, digits, \"-\" and \"_\", start with a letter or digit, and be at most 32 characters long",
       "titleTooLong_one": "Please provide a title that is at most {{count}} character long",
       "titleTooLong_other": "Please provide a title that is at most {{count}} characters long",

@@ -5,6 +5,7 @@ import type {
   MemoCreateRequest,
   MemoUpdateRequest,
   Product,
+  ProductCreateRequest,
   RegisterRequest,
   Role,
   ShoppingCategory,
@@ -159,6 +160,9 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
         throw await failed(`Deleting ${path}`, response);
       }
     },
+    /** Adds a product: SYSTEM ones need a global MOD or ADMIN, CUSTOM ones are the user's own. */
+    createProduct: (product: ProductCreateRequest) =>
+      post<Product>('/products', product, `Adding the product "${product.name}"`),
     /** Creates a shopping list; the user is its author. */
     createList: (list: ShoppingListCreateRequest) =>
       post<ShoppingList>('/shopping-lists/create', list, `Creating the list "${list.title}"`),
