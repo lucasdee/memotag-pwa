@@ -106,6 +106,10 @@ test.describe('shopping catalog', () => {
     await page.getByRole('button', { name: `Drag ${bakery}`, exact: true }).focus();
     await page.keyboard.press('Space');
     await announced(`${bakery} is over position ${from} of ${all.length}.`);
+    // dnd-kit only listens for the arrow keys from a timer it sets at the pick-up, which can
+    // still be waiting when the announcement shows, as Chrome handles input before timers: an
+    // arrow key then moved nothing in 3 of 5 runs. A timer set now runs after it.
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
     await page.keyboard.press('ArrowUp');
     await announced(`${bakery} is over position ${from - 1} of ${all.length}.`);
     await page.keyboard.press('Space');
