@@ -23,13 +23,16 @@ const searchField = () => screen.getByRole('searchbox', { name: 'Find a product'
 
 describe('ProductSettingsPage', () => {
   it('shows a USER the SYSTEM products with their categories, and nothing to change them', async () => {
-    const dairy = seedCategory('Dairy');
+    const dairy = seedCategory('Dairy', 'DAIRY');
     seedProduct('Milk', { categoryUuid: dairy.uuid });
     seedProduct('Bread');
     seedProduct('Oat milk', { source: 'CUSTOM' });
     await renderProducts('USER');
 
     expect(await shownProducts()).toEqual(['BreadNo category', 'MilkDairy']);
+    // The category's icon, which is decorative and so has no role.
+    const milk = screen.getAllByRole('listitem').find((item) => item.textContent === 'MilkDairy');
+    expect(milk?.querySelector('[data-icon="DAIRY"]')).not.toBeNull();
     expect(screen.getByText(/Only MODs and administrators can change them\./)).toBeVisible();
     expect(screen.queryByRole('button', { name: /Add product|Edit|Delete/ })).toBeNull();
   });
@@ -115,7 +118,7 @@ describe('ProductSettingsPage', () => {
   });
 
   it('changes a product’s name and category, and removes the category', async () => {
-    const dairy = seedCategory('Dairy');
+    const dairy = seedCategory('Dairy', 'DAIRY');
     seedProduct('Milk');
     const { user } = await renderProducts();
 
@@ -125,7 +128,10 @@ describe('ProductSettingsPage', () => {
     await user.clear(name);
     await user.type(name, 'Whole milk');
     await user.click(within(dialog).getByRole('combobox', { name: 'Category' }));
-    await user.click(await screen.findByRole('option', { name: 'Dairy' }));
+    const option = await screen.findByRole('option', { name: 'Dairy' });
+    // The category's icon, which is decorative and so has no role.
+    expect(option.querySelector('[data-icon="DAIRY"]')).not.toBeNull();
+    await user.click(option);
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await waitForNoDialog();
     expect(await shownProducts()).toEqual(['Whole milkDairy']);

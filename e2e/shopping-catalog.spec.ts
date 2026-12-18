@@ -40,6 +40,14 @@ const ownCategories = async (page: Page, tag: string) =>
     await page.getByRole('list', { name: 'Categories' }).getByRole('listitem').allTextContents()
   ).filter((name) => name.startsWith(tag));
 
+/** The icon the Categories tab shows with a category. It is decorative, so it has no role. */
+const categoryIcon = (page: Page, name: string) =>
+  page
+    .getByRole('list', { name: 'Categories' })
+    .getByRole('listitem')
+    .filter({ hasText: name })
+    .locator('[data-icon]');
+
 /** Drags a category by its handle onto another's place, with the mouse. */
 const dragCategory = async (page: Page, name: string, onto: string) => {
   const from = await page.getByRole('button', { name: `Drag ${name}`, exact: true }).boundingBox();
@@ -53,7 +61,7 @@ const dragCategory = async (page: Page, name: string, onto: string) => {
 };
 
 test.describe('shopping catalog', () => {
-  test('a MOD orders the categories by dragging, with the keyboard and with the buttons, renames and deletes them', async ({
+  test('a MOD orders the categories by dragging, with the keyboard and with the buttons, gives them icons, edits and deletes them', async ({
     mod,
     tag,
     createUser,
@@ -65,10 +73,16 @@ test.describe('shopping catalog', () => {
 
     for (const name of [produce, bakery, dairy]) {
       await page.getByRole('textbox', { name: 'New category' }).fill(name);
+      if (name === dairy) {
+        await page.getByRole('combobox', { name: 'Icon' }).click();
+        await page.getByRole('option', { name: 'Dairy', exact: true }).click();
+      }
       await page.getByRole('button', { name: 'Add', exact: true }).click();
       await expect(page.getByRole('textbox', { name: 'New category' })).toHaveValue('');
     }
     await expect.poll(() => ownCategories(page, tag)).toEqual([produce, bakery, dairy]);
+    await expect(categoryIcon(page, dairy)).toHaveAttribute('data-icon', 'DAIRY');
+    await expect(categoryIcon(page, produce)).toHaveCount(0);
 
     await dragCategory(page, dairy, produce);
     await expect.poll(() => ownCategories(page, tag)).toEqual([dairy, produce, bakery]);
@@ -105,11 +119,14 @@ test.describe('shopping catalog', () => {
     await expect.poll(() => ownCategories(page, tag)).toEqual([bakery, dairy, produce]);
 
     const bread = `${tag} Bread`;
-    await page.getByRole('button', { name: `Rename ${bakery}`, exact: true }).click();
-    const rename = page.getByRole('dialog', { name: `Rename “${bakery}”` });
-    await rename.getByRole('textbox', { name: 'Name' }).fill(bread);
-    await rename.getByRole('button', { name: 'Save' }).click();
+    await page.getByRole('button', { name: `Edit ${bakery}`, exact: true }).click();
+    const edit = page.getByRole('dialog', { name: `Edit “${bakery}”` });
+    await edit.getByRole('textbox', { name: 'Name' }).fill(bread);
+    await edit.getByRole('combobox', { name: 'Icon' }).click();
+    await page.getByRole('option', { name: 'Bread', exact: true }).click();
+    await edit.getByRole('button', { name: 'Save' }).click();
     await expect.poll(() => ownCategories(page, tag)).toEqual([bread, dairy, produce]);
+    await expect(categoryIcon(page, bread)).toHaveAttribute('data-icon', 'BREAD');
 
     await page.getByRole('button', { name: `Delete ${produce}`, exact: true }).click();
     await page
@@ -122,6 +139,8 @@ test.describe('shopping catalog', () => {
     const userPage = await pageFor(user, 'user');
     await userPage.goto('/settings/categories');
     await expect.poll(() => ownCategories(userPage, tag)).toEqual([bread, dairy]);
+    await expect(categoryIcon(userPage, bread)).toHaveAttribute('data-icon', 'BREAD');
+    await expect(categoryIcon(userPage, dairy)).toHaveAttribute('data-icon', 'DAIRY');
     await expect(userPage.getByRole('button', { name: `Drag ${bread}`, exact: true })).toHaveCount(
       0,
     );

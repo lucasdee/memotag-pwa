@@ -10,6 +10,7 @@ import {
   TextField,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import CategoryLabel from './CategoryLabel';
 import ConfirmDialog from '../ConfirmDialog';
 import UnitSelect from '../shoppingLists/UnitSelect';
 import { errorMessage, fieldErrors, hasStatus, isApiError } from '../../api/errors';
@@ -114,9 +115,9 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
             helperText={t('productSettings.categoryHelp')}
           >
             <MenuItem value=''>{t('catalog.noCategory')}</MenuItem>
-            {(categories.data ?? []).map(({ uuid, name: category }) => (
+            {(categories.data ?? []).map(({ uuid, name: category, icon }) => (
               <MenuItem key={uuid} value={uuid}>
-                {category}
+                <CategoryLabel name={category} icon={icon} />
               </MenuItem>
             ))}
           </TextField>

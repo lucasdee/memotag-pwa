@@ -41,25 +41,28 @@ import EditIcon from '@mui/icons-material/Edit';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import ConfirmDialog, { Confirmation } from '../components/ConfirmDialog';
+import CategoryIconSelect from '../components/catalog/CategoryIconSelect';
+import CategoryLabel from '../components/catalog/CategoryLabel';
 import RetryButton from '../components/RetryButton';
 import { errorMessage, fieldErrors } from '../api/errors';
 import {
   useCategoriesQuery,
   useCreateCategory,
   useDeleteCategory,
-  useRenameCategory,
+  useUpdateCategory,
   useReorderCategories,
 } from '../hooks/useCatalog';
 import { canManageCatalog } from '../utils/permissions';
 import { validateCatalogName } from '../utils/validation';
-import type { ShoppingCategory } from '../api/types';
+import type { CategoryIcon, ShoppingCategory } from '../api/types';
 
 /** The message for a failed save of a name: the API's field message, or its error. */
 const nameError = (error: unknown) => fieldErrors(error).name ?? errorMessage(error);
 
 /**
  * The Settings page's Categories tab: the shopping categories, in the order shopping lists show
- * them. Everyone sees them; global MODs and ADMINs add, rename, delete and reorder them.
+ * them, each with its icon. Everyone sees them; global MODs and ADMINs add, edit, delete and
+ * reorder them.
  */
 const CategorySettingsPage: FC = () => {
   const { user } = useAuth();
@@ -96,9 +99,12 @@ const CategorySettingsPage: FC = () => {
         <Typography color='text.secondary'>{t('categorySettings.empty')}</Typography>
       ) : (
         <List aria-label={t('categorySettings.list')} dense>
-          {data.map(({ uuid, name }) => (
+          {data.map(({ uuid, name, icon }) => (
             <ListItem key={uuid}>
-              <ListItemText primary={name} sx={{ wordBreak: 'break-word' }} />
+              <ListItemText
+                primary={<CategoryLabel name={name} icon={icon} />}
+                sx={{ wordBreak: 'break-word' }}
+              />
             </ListItem>
           ))}
         </List>
@@ -109,13 +115,13 @@ const CategorySettingsPage: FC = () => {
 
 /**
  * The categories for a MOD or ADMIN: each can be dragged by its handle (with a pointer, or with
- * the keyboard: Space, the arrow keys, Space again), moved with its up and down buttons, renamed
- * and deleted. A field below adds one at the end.
+ * the keyboard: Space, the arrow keys, Space again), moved with its up and down buttons, edited
+ * (its name and icon) and deleted. A field below adds one at the end.
  */
 const EditableCategories: FC<{ categories: ShoppingCategory[] }> = ({ categories }) => {
   const { t } = useTranslation();
   const reorder = useReorderCategories();
-  const [renaming, setRenaming] = useState<ShoppingCategory | null>(null);
+  const [editing, setEditing] = useState<ShoppingCategory | null>(null);
   const [deleting, setDeleting] = useState<ShoppingCategory | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -186,7 +192,7 @@ const EditableCategories: FC<{ categories: ShoppingCategory[] }> = ({ categories
                   first={index === 0}
                   last={index === total - 1}
                   moving={reorder.isPending}
-                  onRename={() => setRenaming(category)}
+                  onEdit={() => setEditing(category)}
                   onDelete={() => setDeleting(category)}
                 />
               ))}
@@ -196,13 +202,9 @@ const EditableCategories: FC<{ categories: ShoppingCategory[] }> = ({ categories
       )}
       <AddCategoryForm />
 
-      <ConfirmDialog open={renaming !== null} onClose={() => setRenaming(null)}>
-        {renaming && (
-          <RenameCategoryForm
-            key={renaming.uuid}
-            category={renaming}
-            onDone={() => setRenaming(null)}
-          />
+      <ConfirmDialog open={editing !== null} onClose={() => setEditing(null)}>
+        {editing && (
+          <EditCategoryForm key={editing.uuid} category={editing} onDone={() => setEditing(null)} />
         )}
       </ConfirmDialog>
       <ConfirmDialog open={deleting !== null} onClose={() => setDeleting(null)}>
@@ -226,18 +228,18 @@ type SortableCategoryProps = {
   last: boolean;
   /** While an order is being saved, the categories don't move again. */
   moving: boolean;
-  onRename: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 };
 
-/** One category: its drag handle, name, and the buttons that move, rename and delete it. */
+/** One category: its drag handle, icon and name, and the buttons that move, edit and delete it. */
 const SortableCategory: FC<SortableCategoryProps> = ({
   category,
   onMove,
   first,
   last,
   moving,
-  onRename,
+  onEdit,
   onDelete,
 }) => {
   const { t } = useTranslation();
@@ -283,7 +285,10 @@ const SortableCategory: FC<SortableCategoryProps> = ({
       >
         <DragIndicatorIcon fontSize='small' />
       </IconButton>
-      <ListItemText primary={name} sx={{ wordBreak: 'break-word' }} />
+      <ListItemText
+        primary={<CategoryLabel name={name} icon={category.icon} />}
+        sx={{ wordBreak: 'break-word' }}
+      />
       <IconButton
         size='small'
         aria-label={t('categorySettings.moveUp', { name })}
@@ -300,11 +305,7 @@ const SortableCategory: FC<SortableCategoryProps> = ({
       >
         <ArrowDownwardIcon fontSize='small' />
       </IconButton>
-      <IconButton
-        size='small'
-        aria-label={t('categorySettings.rename', { name })}
-        onClick={onRename}
-      >
+      <IconButton size='small' aria-label={t('categorySettings.edit', { name })} onClick={onEdit}>
         <EditIcon fontSize='small' />
       </IconButton>
       <IconButton
@@ -318,11 +319,12 @@ const SortableCategory: FC<SortableCategoryProps> = ({
   );
 };
 
-/** The field below the categories that adds one at the end. */
+/** The fields below the categories that add one, with its icon, at the end. */
 const AddCategoryForm: FC = () => {
   const { t } = useTranslation();
   const create = useCreateCategory();
   const [name, setName] = useState('');
+  const [icon, setIcon] = useState<CategoryIcon | null>(null);
   const [error, setError] = useState<string>();
 
   const add = (event: FormEvent) => {
@@ -332,20 +334,27 @@ const AddCategoryForm: FC = () => {
       setError(invalid);
       return;
     }
-    create.mutate(name, {
-      onSuccess: () => setName(''),
-      onError: (failure) => setError(nameError(failure)),
-    });
+    create.mutate(
+      { name, icon: icon ?? undefined },
+      {
+        onSuccess: () => {
+          setName('');
+          setIcon(null);
+        },
+        onError: (failure) => setError(nameError(failure)),
+      },
+    );
   };
 
   return (
+    // In a column on narrow screens, where the name and the icon wouldn't fit side by side.
     <Stack
       component='form'
-      direction='row'
+      direction={{ xs: 'column', sm: 'row' }}
       spacing={1}
       onSubmit={add}
       noValidate
-      sx={{ alignItems: 'flex-start' }}
+      sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' } }}
     >
       <TextField
         label={t('categorySettings.newName')}
@@ -359,21 +368,33 @@ const AddCategoryForm: FC = () => {
         size='small'
         fullWidth
       />
-      <Button type='submit' variant='contained' loading={create.isPending}>
+      <CategoryIconSelect
+        value={icon}
+        onChange={setIcon}
+        size='small'
+        sx={{ flexShrink: 0, width: { sm: 240 } }}
+      />
+      <Button
+        type='submit'
+        variant='contained'
+        loading={create.isPending}
+        sx={{ alignSelf: { xs: 'flex-end', sm: 'auto' } }}
+      >
         {t('categorySettings.add')}
       </Button>
     </Stack>
   );
 };
 
-/** The dialog's form that renames a category. */
-const RenameCategoryForm: FC<{ category: ShoppingCategory; onDone: () => void }> = ({
+/** The dialog's form that changes a category's name and icon. */
+const EditCategoryForm: FC<{ category: ShoppingCategory; onDone: () => void }> = ({
   category,
   onDone,
 }) => {
   const { t } = useTranslation();
-  const rename = useRenameCategory();
+  const update = useUpdateCategory();
   const [name, setName] = useState(category.name);
+  const [icon, setIcon] = useState(category.icon);
   const [error, setError] = useState<string>();
 
   const save = (event: FormEvent) => {
@@ -383,33 +404,35 @@ const RenameCategoryForm: FC<{ category: ShoppingCategory; onDone: () => void }>
       setError(invalid);
       return;
     }
-    rename.mutate(
-      { uuid: category.uuid, name },
+    update.mutate(
+      { uuid: category.uuid, changes: { name, icon } },
       { onSuccess: onDone, onError: (failure) => setError(nameError(failure)) },
     );
   };
 
   return (
     <form onSubmit={save} noValidate>
-      <DialogTitle>{t('categorySettings.renameTitle', { name: category.name })}</DialogTitle>
+      <DialogTitle>{t('categorySettings.editTitle', { name: category.name })}</DialogTitle>
       <DialogContent>
-        <TextField
-          label={t('catalog.name')}
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            setError(undefined);
-          }}
-          error={error !== undefined}
-          helperText={error}
-          fullWidth
-          autoFocus
-          sx={{ mt: 1 }}
-        />
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <TextField
+            label={t('catalog.name')}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError(undefined);
+            }}
+            error={error !== undefined}
+            helperText={error}
+            fullWidth
+            autoFocus
+          />
+          <CategoryIconSelect value={icon} onChange={setIcon} />
+        </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onDone}>{t('common.cancel')}</Button>
-        <Button type='submit' variant='contained' loading={rename.isPending}>
+        <Button type='submit' variant='contained' loading={update.isPending}>
           {t('catalog.save')}
         </Button>
       </DialogActions>

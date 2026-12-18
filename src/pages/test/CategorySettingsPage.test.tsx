@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http } from 'msw';
 import { AppRoutes } from '../../App';
+import i18n from '../../i18n/i18n';
 import { server } from '../../test/server';
 import { api, errorResponse, mockApi, seedCategory, seedProduct } from '../../test/handlers';
 import { renderWithProviders, waitForNoDialog } from '../../test/renderWithProviders';
@@ -21,21 +22,32 @@ const shownNames = async () =>
     .getAllByRole('listitem')
     .map((item) => item.textContent);
 
+/** The icon the list shows with a category, or null. It is decorative, so it has no role. */
+const shownIcon = async (name: string) =>
+  within(await screen.findByRole('list', { name: 'Categories' }))
+    .getAllByRole('listitem')
+    .find((item) => item.textContent === name)
+    ?.querySelector('[data-icon]')
+    ?.getAttribute('data-icon') ?? null;
+
 /** The names the fake API holds, in their order. */
 const storedNames = () => mockApi.categories.map(({ name }) => name);
 
 const newCategoryField = () => screen.findByRole('textbox', { name: 'New category' });
 
 describe('CategorySettingsPage', () => {
-  it('shows a USER the categories in their order, without ways to change them', async () => {
-    seedCategory('Produce');
+  it('shows a USER the categories in their order, with their icons, without ways to change them', async () => {
+    seedCategory('Produce', 'VEGETABLES');
     seedCategory('Dairy');
     await renderCategories('USER');
 
     expect(await shownNames()).toEqual(['Produce', 'Dairy']);
+    expect(await shownIcon('Produce')).toBe('VEGETABLES');
+    expect(await shownIcon('Dairy')).toBeNull();
     expect(screen.getByText(/Only MODs and administrators can change them\./)).toBeVisible();
-    expect(screen.queryByRole('button', { name: /Drag|Move|Rename|Delete/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Drag|Move|Edit|Delete/ })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'New category' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Icon' })).not.toBeInTheDocument();
   });
 
   it.each(['USER', 'MOD'] as const)('says when there are no categories, to a %s', async (role) => {
@@ -53,6 +65,20 @@ describe('CategorySettingsPage', () => {
 
     await waitFor(async () => expect(await shownNames()).toEqual(['Produce', 'Dairy']));
     expect(await newCategoryField()).toHaveValue('');
+    expect(mockApi.categories[1].icon).toBeNull();
+  });
+
+  it('lets a MOD add a category with an icon, and starts the next one without', async () => {
+    const { user } = await renderCategories();
+
+    await user.type(await newCategoryField(), 'Dairy');
+    await user.click(screen.getByRole('combobox', { name: 'Icon' }));
+    await user.click(screen.getByRole('option', { name: 'Dairy' }));
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(async () => expect(await shownIcon('Dairy')).toBe('DAIRY'));
+    expect(mockApi.categories).toEqual([expect.objectContaining({ name: 'Dairy', icon: 'DAIRY' })]);
+    expect(screen.getByRole('combobox', { name: 'Icon' })).not.toHaveTextContent('Dairy');
   });
 
   it('checks a new name, and shows one that is taken', async () => {
@@ -117,19 +143,48 @@ describe('CategorySettingsPage', () => {
     );
   });
 
-  it('renames a category', async () => {
+  it('changes a category’s name and icon', async () => {
     seedCategory('Dairy');
     const { user } = await renderCategories();
 
-    await user.click(await screen.findByRole('button', { name: 'Rename Dairy' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Rename “Dairy”' });
+    await user.click(await screen.findByRole('button', { name: 'Edit Dairy' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit “Dairy”' });
     const field = within(dialog).getByRole('textbox', { name: 'Name' });
     await user.clear(field);
     await user.type(field, 'Milk & eggs');
+    await user.click(within(dialog).getByRole('combobox', { name: 'Icon' }));
+    await user.click(screen.getByRole('option', { name: 'Dairy' }));
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     await waitForNoDialog();
     expect(await shownNames()).toEqual(['Milk & eggs']);
+    expect(await shownIcon('Milk & eggs')).toBe('DAIRY');
+  });
+
+  it('takes a category’s icon away', async () => {
+    seedCategory('Dairy', 'DAIRY');
+    const { user } = await renderCategories();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Dairy' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit “Dairy”' });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Icon' }));
+    await user.click(screen.getByRole('option', { name: 'No icon' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitForNoDialog();
+    expect(mockApi.categories[0]).toEqual(expect.objectContaining({ name: 'Dairy', icon: null }));
+    expect(await shownIcon('Dairy')).toBeNull();
+  });
+
+  it('names the icons in the app’s language', async () => {
+    await i18n.changeLanguage('pl');
+    mockApi.session = true;
+    mockApi.user = { ...mockApi.user, role: 'MOD' };
+    const { user } = renderWithProviders(<AppRoutes />, { route: '/settings/categories' });
+
+    await user.click(await screen.findByRole('combobox', { name: 'Ikona' }));
+
+    expect(screen.getByRole('option', { name: 'Ryby i owoce morza' })).toBeVisible();
   });
 
   it('deletes a category after asking, leaving its products without one', async () => {

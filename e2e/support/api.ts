@@ -1,6 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import type {
   AuthResponse,
+  CategoryIcon,
   Memo,
   MemoCreateRequest,
   MemoUpdateRequest,
@@ -134,9 +135,13 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
       if (!response.ok()) throw await failed('Changing the settings', response);
       return (await response.json()) as SystemSettings;
     },
-    /** Adds a shopping category; the user must be a global MOD or ADMIN. */
-    createCategory: (name: string) =>
-      post<ShoppingCategory>('/shopping-categories', { name }, `Adding the category "${name}"`),
+    /** Adds a shopping category, with an icon if given; the user must be a global MOD or ADMIN. */
+    createCategory: (name: string, icon?: CategoryIcon) =>
+      post<ShoppingCategory>(
+        '/shopping-categories',
+        { name, icon },
+        `Adding the category "${name}"`,
+      ),
     /** Every shopping category, in their order. */
     categories: async () => {
       const response = await request.get(`${API_URL}/shopping-categories`, { headers });

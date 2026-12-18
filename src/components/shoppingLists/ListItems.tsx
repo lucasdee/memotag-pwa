@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import ItemDialog from './ItemDialog';
 import ItemPicker from './ItemPicker';
 import ItemRow from './ItemRow';
+import CategoryLabel from '../catalog/CategoryLabel';
 import CurrencyPicker from '../CurrencyPicker';
 import RetryButton from '../RetryButton';
 import { useAuth } from '../../auth/useAuth';
@@ -42,12 +43,12 @@ import { GROUP_BY_CATEGORY_KEY, useStoredFlag } from '../../hooks/useStoredFlag'
 import { formatPrice } from '../../utils/format';
 import { listSummary } from '../../utils/items';
 import { listPermissions } from '../../utils/permissions';
-import type { ShoppingListEntry, ShoppingListItem } from '../../api/types';
+import type { CategoryIcon, ShoppingListEntry, ShoppingListItem } from '../../api/types';
 
 /** The group of the items without a category, as a drop target. */
 const NO_CATEGORY = 'none';
 
-type Group = { key: string; name: string; items: ShoppingListItem[] };
+type Group = { key: string; name: string; icon: CategoryIcon | null; items: ShoppingListItem[] };
 
 /**
  * A shopping list's items, refetched every 15 s while open. Everyone it is shared with checks
@@ -100,14 +101,15 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   // Checked items last, each part in the order they were added.
   const ordered = [...items].sort((a, b) => Number(a.checked) - Number(b.checked));
   const groups: Group[] = grouped
-    ? [...known, { uuid: NO_CATEGORY, name: t('catalog.noCategory') }]
-        .map(({ uuid, name }) => ({
+    ? [...known, { uuid: NO_CATEGORY, name: t('catalog.noCategory'), icon: null }]
+        .map(({ uuid, name, icon }) => ({
           key: uuid,
           name,
+          icon,
           items: ordered.filter((item) => groupOf(item) === uuid),
         }))
         .filter((group) => group.items.length > 0)
-    : [{ key: NO_CATEGORY, name: t('items.title'), items: ordered }];
+    : [{ key: NO_CATEGORY, name: t('items.title'), icon: null, items: ordered }];
 
   const checkedCount = items.filter((item) => item.checked).length;
   const { totalMinor, inCartMinor, unpriced } = listSummary(items);
@@ -317,7 +319,7 @@ const ItemGroup: FC<{ group: Group; heading: boolean; children: ReactNode }> = (
           color='text.secondary'
           sx={{ pt: 1 }}
         >
-          {group.name}
+          <CategoryLabel name={group.name} icon={group.icon} />
         </Typography>
       )}
       <List

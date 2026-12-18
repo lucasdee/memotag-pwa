@@ -5,6 +5,8 @@ import type {
   ProductSearchQuery,
   ProductUpdateRequest,
   ShoppingCategory,
+  ShoppingCategoryRequest,
+  ShoppingCategoryUpdateRequest,
 } from './types';
 
 /** Every shopping category, in the order MODs gave them. */
@@ -12,11 +14,12 @@ export const listCategories = (signal?: AbortSignal) =>
   authFetch<ShoppingCategory[]>('/shopping-categories', { signal });
 
 /** Adds a category after the others (global MODs and ADMINs only). */
-export const createCategory = (name: string) =>
-  authFetch<ShoppingCategory>('/shopping-categories', { method: 'POST', body: { name } });
+export const createCategory = (body: ShoppingCategoryRequest) =>
+  authFetch<ShoppingCategory>('/shopping-categories', { method: 'POST', body });
 
-export const renameCategory = (uuid: string, name: string) =>
-  authFetch<ShoppingCategory>(`/shopping-categories/${uuid}`, { method: 'PATCH', body: { name } });
+/** Changes a category's name or icon; fields left out stay as they are. */
+export const updateCategory = (uuid: string, body: ShoppingCategoryUpdateRequest) =>
+  authFetch<ShoppingCategory>(`/shopping-categories/${uuid}`, { method: 'PATCH', body });
 
 /** Deletes a category; its products stay, without one. */
 export const deleteCategory = (uuid: string) =>

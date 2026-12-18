@@ -11,6 +11,7 @@ import type {
 
 export type {
   AuthResponse,
+  CategoryIcon,
   DeleteAccountRequest,
   ErrorCode,
   ErrorResponse,
@@ -29,6 +30,8 @@ export type {
   ProductUpdateRequest,
   RegisterRequest,
   ShoppingCategory,
+  ShoppingCategoryRequest,
+  ShoppingCategoryUpdateRequest,
   ShoppingList,
   ShoppingListAssignment,
   ShoppingListCreateRequest,

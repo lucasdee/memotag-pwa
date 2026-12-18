@@ -50,9 +50,12 @@ const groups = (section: HTMLElement) =>
         .map((box) => box.getAttribute('aria-label')),
     ]);
 
-/** Seeds Dairy and Bakery, in that order, and a list with items in both and without one. */
+/**
+ * Seeds Dairy, with an icon, and Bakery, without one, in that order, and a list with items in
+ * both and without one.
+ */
 const seedGroceries = (overrides: Parameters<typeof seedList>[0] = {}) => {
-  const dairy = seedCategory('Dairy');
+  const dairy = seedCategory('Dairy', 'DAIRY');
   const bakery = seedCategory('Bakery');
   const entry = seedList({ title: 'Groceries', ...overrides });
   seedItem(entry, { name: 'Bread', categoryUuid: bakery.uuid, unitPriceMinor: 450 });
@@ -69,6 +72,10 @@ const seedGroceries = (overrides: Parameters<typeof seedList>[0] = {}) => {
   return { entry, dairy, bakery };
 };
 
+/** The icon shown in `element`, which is decorative and so has no role; null for none. */
+const iconIn = (element: HTMLElement) =>
+  element.querySelector('[data-icon]')?.getAttribute('data-icon') ?? null;
+
 const menuFor = async (user: Awaited<ReturnType<typeof openList>>['user'], name: string) => {
   await user.click(screen.getByRole('button', { name: `More actions for ${name}` }));
   return screen.getByRole('menu');
@@ -84,6 +91,8 @@ describe('the items of a list', () => {
       ['Bakery', ['Bread']],
       ['No category', ['Batteries']],
     ]);
+    expect(iconIn(within(section).getByRole('heading', { name: 'Dairy' }))).toBe('DAIRY');
+    expect(iconIn(within(section).getByRole('heading', { name: 'Bakery' }))).toBeNull();
     // Milk costs 2 × 3.99 and is in the cart; Bread is left; Butter and Batteries have no price.
     expect(
       within(section).getByText(
@@ -304,7 +313,7 @@ describe('adding items', () => {
 
   it('adds a product picked with its category and unit, marking those already on the list', async () => {
     const bodies = captureAdds();
-    const dairy = seedCategory('Dairy');
+    const dairy = seedCategory('Dairy', 'DAIRY');
     const milk = seedProduct('Milk', { categoryUuid: dairy.uuid, unit: 'L' });
     seedProduct('Oat milk', { source: 'CUSTOM' });
     const entry = seedList();
@@ -318,6 +327,7 @@ describe('adding items', () => {
     expect(within(oat).getByText('On the list')).toBeVisible();
     const picked = screen.getByRole('option', { name: /^Milk/ });
     expect(within(picked).getByText('Dairy')).toBeVisible();
+    expect(iconIn(picked)).toBe('DAIRY');
     expect(within(picked).queryByText('On the list')).toBeNull();
     // An exact match is offered as the product, not as a new name.
     expect(screen.queryByRole('option', { name: /^Add “/ })).toBeNull();
@@ -493,6 +503,7 @@ describe('changing items', () => {
     );
     const menu = screen.getByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: 'Dairy' })).toHaveClass('Mui-selected');
+    expect(iconIn(within(menu).getByRole('menuitem', { name: 'Dairy' }))).toBe('DAIRY');
     await user.click(within(menu).getByRole('menuitem', { name: 'Bakery' }));
 
     // At once, before the API has it.

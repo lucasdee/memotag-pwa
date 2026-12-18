@@ -129,6 +129,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - Use MUI components and `sx`. Don't use `:first-child` / `:nth-child` in `sx`: Emotion logs a console error for them in development, which fails every E2E test that renders the component (the `errors` fixture), and unit tests don't notice. Use sibling selectors such as `* + p`.
 - Pages should work in all four themes (System, Light, Dark, Extra dark); Extra dark uses pure black surfaces separated by borders (`createAppTheme`).
+- The category icons (`src/assets/categoryIcons/`) are single-colour 24×24 outlines (stroke 2, round caps and joins). `CategoryLabel` paints them in the text colour through a CSS mask, so one file serves every theme and its own colours are ignored. They are decorative (`aria-hidden`), as the category's name always shows. A new icon starts as a value of the API's `CategoryIcon` enum; after `types:sync`, `utils/categoryIcons.ts` fails to compile until it has a drawing and a label in both catalogs.
 
 ## Tests
 

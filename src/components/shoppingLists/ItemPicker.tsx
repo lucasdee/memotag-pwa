@@ -2,6 +2,7 @@ import { useState, type FC } from 'react';
 import { Autocomplete, Box, Chip, Stack, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useTranslation } from 'react-i18next';
+import CategoryLabel from '../catalog/CategoryLabel';
 import { errorMessage, fieldErrors } from '../../api/errors';
 import { useCreateProduct, useFindProducts, useProductsQuery } from '../../hooks/useCatalog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
@@ -52,8 +53,10 @@ const ItemPicker: FC<Props> = ({ listUuid, items, categories }) => {
   const sameName = (a: string, b: string) => foldText(a) === foldText(b);
   const onList = (product: Product) =>
     items.some((item) => item.productUuid === product.uuid || sameName(item.name, product.name));
-  const categoryName = (uuid: string | null) =>
-    categories.find((category) => category.uuid === uuid)?.name;
+  const categoryLabel = (uuid: string | null) => {
+    const category = categories.find((other) => other.uuid === uuid);
+    return category && <CategoryLabel name={category.name} icon={category.icon} />;
+  };
   const found = name ? (products.data ?? []).slice(0, SUGGESTIONS) : [];
   const exact = found.find((product) => sameName(product.name, name));
   const options: Option[] = [
@@ -156,7 +159,7 @@ const ItemPicker: FC<Props> = ({ listUuid, items, categories }) => {
                 <Typography sx={{ wordBreak: 'break-word' }}>{option.name}</Typography>
                 {option.categoryUuid && (
                   <Typography variant='body2' color='text.secondary'>
-                    {categoryName(option.categoryUuid)}
+                    {categoryLabel(option.categoryUuid)}
                   </Typography>
                 )}
               </Box>

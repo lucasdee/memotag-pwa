@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../ConfirmDialog';
 import UnitSelect from './UnitSelect';
+import CategoryLabel from '../catalog/CategoryLabel';
 import { errorMessage, fieldErrors } from '../../api/errors';
 import { useUpdateItem } from '../../hooks/useShoppingLists';
 import { formatPrice, priceInput, quantityInput } from '../../utils/format';
@@ -160,9 +161,9 @@ const ItemForm: FC<
             onChange={(event) => setCategoryUuid(event.target.value)}
           >
             <MenuItem value=''>{t('catalog.noCategory')}</MenuItem>
-            {categories.map(({ uuid, name }) => (
+            {categories.map(({ uuid, name, icon }) => (
               <MenuItem key={uuid} value={uuid}>
-                {name}
+                <CategoryLabel name={name} icon={icon} />
               </MenuItem>
             ))}
           </TextField>

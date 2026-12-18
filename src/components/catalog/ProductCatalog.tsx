@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/useAuth';
 import ConfirmDialog, { Confirmation } from '../ConfirmDialog';
 import RetryButton from '../RetryButton';
+import CategoryLabel from './CategoryLabel';
 import ProductDialog from './ProductDialog';
 import { errorMessage } from '../../api/errors';
 import {
@@ -62,8 +63,20 @@ const ProductCatalog: FC<{ source: Product['source'] }> = ({ source }) => {
   const [editing, setEditing] = useState<Product | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
 
-  const categoryName = (uuid: string | null) =>
-    categories.data?.find((category) => category.uuid === uuid)?.name ?? t('catalog.noCategory');
+  /** A product's category, with its icon, and its unit unless pieces. */
+  const details = ({ categoryUuid, unit }: Product) => {
+    const category = categories.data?.find(({ uuid }) => uuid === categoryUuid);
+    return (
+      <>
+        <CategoryLabel
+          name={category?.name ?? t('catalog.noCategory')}
+          icon={category?.icon ?? null}
+        />
+        {/* Pieces are what an item is unless told otherwise. */}
+        {unit !== 'PIECE' && ` · ${unitSymbol(unit)}`}
+      </>
+    );
+  };
 
   let list;
   if (isPending) {
@@ -116,13 +129,7 @@ const ProductCatalog: FC<{ source: Product['source'] }> = ({ source }) => {
             >
               <ListItemText
                 primary={product.name}
-                secondary={[
-                  categoryName(product.categoryUuid),
-                  // Pieces are what an item is unless told otherwise.
-                  product.unit !== 'PIECE' && unitSymbol(product.unit),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+                secondary={details(product)}
                 sx={{ wordBreak: 'break-word', pr: canManage ? 9 : 0 }}
               />
             </ListItem>
