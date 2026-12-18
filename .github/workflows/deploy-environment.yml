@@ -173,12 +173,13 @@ jobs:
 
       # Hashed files pile up, as the upload never deletes them (about 2 MB a release). Once the
       # new release is served, delete those that none of the last KEEP releases loads, and the
-      # lists of older releases. Only a tab still open on an older release without a service
-      # worker needs that release's files: the service worker precaches them, and reloads open
-      # tabs when it installs a new release (registerType autoUpdate). Nothing is deleted while
-      # fewer than KEEP releases are recorded, so the first deployments after this was added
-      # delete nothing, nor when this release's own files aren't all among those kept, which
-      # would mean the lists are wrong.
+      # lists of older releases. The service worker precaches a release's files, so a tab still
+      # open on an older release needs them from the server only without a service worker, or
+      # once another tab has switched to the new release: until the user reloads it (the app
+      # asks, registerType prompt), it runs the old code under the new worker. Nothing is
+      # deleted while fewer than KEEP releases are recorded, so the first deployments after this
+      # was added delete nothing, nor when this release's own files aren't all among those kept,
+      # which would mean the lists are wrong.
       - name: Delete files older releases left
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}

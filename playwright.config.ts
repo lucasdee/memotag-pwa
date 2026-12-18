@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { API_URL, APP_URL } from './e2e/support/api';
 
 // End-to-end tests: the app in a real browser against a running memotag-api.
-// Playwright starts both servers unless they are already running (see README, "End-to-end tests").
+// Playwright starts both servers unless they are already running (see docs/testing.md, "End-to-end tests").
 const CI = !!process.env.CI;
 // Set by scripts/e2e-local.mjs (npm run test:e2e:local): the API uses a database in Docker.
 const DOCKER_DB = process.env.E2E_DB === 'docker';

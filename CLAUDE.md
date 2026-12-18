@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code (and anyone else) working in this repository. The [README](README.md) is the user-facing reference for features, connecting to the API, deploying, scripts and the test setup; this file covers how the code is put together, the rules it relies on, and how changes are made. Don't repeat the README here: when behaviour changes, update the README (its Features and Project structure sections in particular).
+Guidance for Claude Code (and anyone else) working in this repository. The [README](README.md) has the essentials and indexes the reference in `docs/`: the features (`docs/features.md`), connecting to the API and the key files (`docs/architecture.md`), the PWA, deploying, development and the tests. This file covers how the code is put together, the rules it relies on, and how changes are made. Don't repeat the docs here: when behaviour changes, update the doc that describes it (`docs/features.md` and the key files in `docs/architecture.md` in particular).
 
 ## What this is
 
@@ -53,7 +53,7 @@ src/
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
 e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
-docs/                    guides for developers (i18n.md)
+docs/                    the reference and guides the README indexes (features, architecture, PWA, i18n, development, testing, deployment)
 scripts/                 e2e-local.mjs, sync-api-types.mjs
 public/.htaccess         Apache/LiteSpeed rewrite and cache rules, copied into dist/
 ```
@@ -80,7 +80,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Rules mirrored from the API**
 
-- `utils/permissions.ts` mirrors the API's memo permission rules (author vs. per-memo role; who may edit, delete, assign which roles, remove whom; the author's assignment can't be removed), and `utils/validation.ts` its validation rules and messages (lengths after NFC normalization, emails lowercased, password ≤ 72 bytes, tag pattern, tags trimmed, lowercased and de-duplicated). They only decide what the UI offers; the API still enforces everything. When the API's rules change, change these, the MSW handlers in `src/test/handlers.ts`, and the README together.
+- `utils/permissions.ts` mirrors the API's memo permission rules (author vs. per-memo role; who may edit, delete, assign which roles, remove whom; the author's assignment can't be removed), and `utils/validation.ts` its validation rules and messages (lengths after NFC normalization, emails lowercased, password ≤ 72 bytes, tag pattern, tags trimmed, lowercased and de-duplicated). They only decide what the UI offers; the API still enforces everything. When the API's rules change, change these, the MSW handlers in `src/test/handlers.ts`, and `docs/features.md` together.
 - An item costs its quantity times its unit price, rounded half up to the minor unit per item, and a list's total adds these up: `utils/items.ts` (`itemTotalMinor`, `listSummary`) mirrors the API's `countsByList`, and `recount` in `src/test/handlers.ts` computes it on its own, so a mistake in one shows. Quantities are 0.01–9999.99 with at most 2 decimals (`parseQuantity`, `validateItem`). The API reports a list's `totalMinor`; the items' summary computes its own, as it must follow checks and edits still being saved.
 - Prices are in the minor unit of their list's `currency`, so the API changes a list's currency (`PUT /shopping-lists/{uuid}/currency`) only while none of its items has a price (409 `SHOPPING_LIST_CURRENCY_LOCKED`): `ListItems` greys its picker out then, and `src/test/handlers.ts` refuses it the same way. A new list takes its author's default (`user.currency`, changed in Settings > Profile through `updateProfile`). There is no system-wide currency.
 - The API answers 403 for memos that don't exist as well as for ones the user can't see, so uuids can't be probed. `SharedLoader` shows one message for 403 and 404; don't distinguish them in the UI.
@@ -166,4 +166,4 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - Conventional commit subjects with an optional scope: `feat(memos): …`, `fix: …`, `test(e2e): …`, `ci: …`. The body explains the problem and why this fix, in prose.
 - Push the branch, then print a concise PR description (a title, plus a short body: what changed and why, and how it was tested) as raw Markdown in a code block, for the owner to paste into the PR. Then stop: the owner opens and merges the PR. Start the next change only after the merge.
 - CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main`: `check` (npm audit at high, lint, format check, build, unit tests with coverage), `api-types` (the generated types match the API's `main`), and `e2e` (after `check`: builds the API's `main`, migrates a MariaDB service, runs Playwright, uploads the report on failure).
-- Every merge to `main` that passes CI is deployed (`.github/workflows/deploy.yml`, see the README's Automatic deployment): to `test` at once, to `production` after approval. A new build-time setting (`VITE_*`) must be added to the build step of `deploy-environment.yml` and to both GitHub Environments.
+- Every merge to `main` that passes CI is deployed (`.github/workflows/deploy.yml`, see `docs/deployment.md`): to `test` at once, to `production` after approval. A new build-time setting (`VITE_*`) must be added to the build step of `deploy-environment.yml` and to both GitHub Environments.

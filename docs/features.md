@@ -1,0 +1,158 @@
+# Features
+
+What the app does for its users, screen by screen. How it is built is in [architecture.md](architecture.md); the API it talks to is [memotag-api](https://github.com/lucasdee/memotag-api).
+
+## Signing in and the app bar
+
+- A home screen with Log in and Register, the login and register pages, and the Settings page, where signing in lands. Every other page needs a signed-in user.
+- Signed-in pages have an app bar with the Memotag logo, dark in every theme so the logo reads on it, and links to Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu.
+- An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
+
+## Settings
+
+| Tab        | Who sees it | What's on it                                                                                                                              |
+| ---------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile    | Everyone    | The account (email, global role, member since, user id), the display name, the default currency of new shopping lists, and Delete account |
+| Local      | Everyone    | This device's settings: language, theme, editor mode, date and time, battery, keeping the screen on, and the version the app runs         |
+| System     | Everyone    | Allow new users to register, which only ADMINs change; ADMINs also see Roles                                                              |
+| Categories | Everyone    | The shopping categories; MODs and ADMINs change them                                                                                      |
+| Products   | Everyone    | Everyone's products; MODs and ADMINs change them                                                                                          |
+
+The tabs scroll sideways on phones.
+
+### Profile
+
+- The display name and the default currency are changed here. A new account's currency is USD; lists already made keep theirs.
+- **Deleting the account** asks for the password. It deletes the memos and shopping lists the user wrote, the assignments they made, and their access to memos and lists shared with them, then signs them out.
+
+### This device (Local)
+
+Everything on this tab is remembered on the device, not the account.
+
+- **Language:** System (the default) follows the browser's languages, in Polish if it prefers Polish and in English otherwise, also when they change while the app is open. English and Polski fix the language. Dates are written in the app's language as the browser writes it (British or American English), and MUI's own texts (an Autocomplete's Clear, an Alert's Close) follow too. The API's errors are worded from their codes; its messages for invalid fields (422) stay in English, but the app's own checks catch nearly all of them first. How it works: [i18n.md](i18n.md).
+- **Theme:** System (the browser's light or dark, the default, following the system when it changes), Light, Dark, and Extra dark (pure black for OLED screens, with surfaces set apart by thin borders instead of a lighter tint). The stored theme is applied before the app loads, so a dark theme doesn't flash white.
+- **Editor mode:** whether memo content opens formatted or as markdown source (see [Markdown](#markdown)).
+- **Date and time, and battery,** in the app bar, at its right end after Log out (on phones, left of the menu button). Both are off by default.
+  - The date and time ("13 Dec, 14:05", in the app's language) update every minute.
+  - The battery level shows on phones and tablets only (touch screens, held either way), above the date and time: an icon for the charge (charging icons while charging, an alert below 20%) and the percentage.
+- **Keep the screen on** (off by default) stops the screen from turning off and the device from going to sleep while a signed-in page is open and in view. The browser lets go when the page is hidden, and the app takes it again on return. The browser may still refuse, in battery saver for example, and then the screen sleeps as usual.
+- **The version** the app runs, at the end of the tab: the commit it was built from and the commit's date.
+
+A switch the browser can't support is greyed out and says why (see [Browser support](#browser-support)).
+
+### System
+
+- **Allow new users to register:** ADMINs can turn registration off; everyone else sees the switch greyed out. While it is off, the Register button on the home screen and the link on the login page are greyed out (not hidden) with a note saying registration is turned off, the register page greys out its form, and existing users still log in. If the setting can't be read, registering is offered and the API decides. A registration refused because it was turned off meanwhile greys out the form and keeps what was typed.
+- **Roles,** for ADMINs only: the users whose global role is MOD or ADMIN (themselves included), each with a picker to give them another role (USER, MOD or ADMIN).
+  - Find a user searches every user by username or display name, ignoring case and accents, and lists the first 20 matches.
+  - Changing your own role asks first; then the admin-only settings and Roles go away at once.
+  - The API refuses to change the role of the only ADMIN, and the page says so.
+
+## Memos
+
+### The list and its search
+
+- The memos assigned to you, newest first, each with when it was created and by whom ("You" for your own). The list loads 20 at a time, and more as you scroll to the bottom or press Load more.
+- **Search** above the list:
+  - by title, in a field always shown, from 2 characters on, ignoring case and accents, with the matching titles suggested as you type;
+  - by tags, in the Filter by tags panel, picked from your tags with how many memos carry each;
+  - with whether a memo needs all the picked tags or any of them.
+- The search is kept in the address, so Back and reloads keep it.
+
+### Reading, writing and copying
+
+- **A memo's page** shows it in full, with the same details as its card, who it is shared with (their role, and who assigned them), and, once it has been edited, when and by whom it was last modified. A card whose content is cut off has Read more.
+- **New memo** opens the memo once it is created, in place of the form, so Back returns to where you came from.
+- **The editor** (`/memos/<uuid>/edit`) changes the title, content and tags. USERs, who can't edit, are sent from the editor's address to the memo's page.
+- **Make a copy,** on any memo shared with you, opens a new memo with its title (as "… (copy)"), content and tags. The copy counts as unsaved changes until it is created.
+- **Delete** asks first, from the memo's card or page.
+
+### Sharing and roles
+
+A memo is shared by assigning it to other users, found by name, each with a role on that memo. The roles are the API's ([memotag-api's permissions](https://github.com/lucasdee/memotag-api/blob/main/docs/endpoints.md#sharing-and-permissions)); the app only offers what they allow:
+
+| On a memo, you may…               | Author       | ADMIN    | MOD     | USER |
+| --------------------------------- | ------------ | -------- | ------- | ---- |
+| Read it, see who it's shared with | yes          | yes      | yes     | yes  |
+| Edit it                           | yes          | yes      | yes     | no   |
+| Delete it                         | yes          | yes      | no      | no   |
+| Assign others                     | by your role | any role | as USER | no   |
+| Remove others                     | by your role | anyone   | USERs   | no   |
+| Leave it                          | no           | yes      | yes     | yes  |
+
+Removing an assignee asks first. Anyone can also remove the assignments they made, if their role is at least as high as the assignee's. The author can't be removed.
+
+## Shopping lists
+
+From the app bar's Shopping link (`/shopping-lists`).
+
+### Lists
+
+- A list has a title, an optional description in markdown, and tags. It is shared like a memo, with the same roles and rules: its author and ADMINs edit and delete it, MODs edit it and assign USERs, USERs read it and check its items off, and anyone but the author can leave it.
+- **The lists page** shows the lists assigned to you, newest first, 20 at a time with Load more, each with how many of its items are checked ("3 of 10 checked"), or Completed once all are, and what it costs. It is searched like the memo list, by title or the name of an item on the list, and by tags, kept in the address.
+- **A list's page** has its items, who it is shared with, and Edit, Assign, Delete or Leave as the role allows. Its editor (`/shopping-lists/<uuid>/edit`) works like a memo's, with the same protection for unsaved changes (see [Never losing work](#never-losing-work)), saving as a new list where a memo would be saved as a new memo.
+
+### Items
+
+- **Checking off** is for everyone the list is shared with. A check shows at once; checked items sink to the bottom and say who checked them, if someone else did.
+- **Adding, editing, moving and deleting** items is for the list's author, MODs and ADMINs.
+- **Add an item** suggests the products whose name contains what is typed (everyone's and your own, with their category, marked "On the list" when they are). It adds a product with its category and unit, the name typed on its own (Enter), or the name saved to My products first.
+- **Each item's menu** edits its name, quantity (a number with up to 2 decimals) and unit (pieces, kg, l, packs or metres), price per unit, note and category, moves it to a category, or deletes it. The dialog shows what the item costs as you type.
+- **Grouped by category,** in the categories' order, with those without one last; an editor can drag an item by its handle into another category's group. A switch shows them in one list instead, remembered on the device.
+- **Others' changes show up** without reloading: an open list refetches its items every 15 seconds.
+
+### Prices and currency
+
+- An item costs its quantity times its unit price, rounded half up to the smallest unit of the list's currency (the cent, the grosz). It shows beside its name, with its quantity and unit price below.
+- The list shows how many items are checked, what the priced ones cost together (once some are checked, also what is in the cart and what is left), and how many have no price.
+- **Each list has its own currency:** its author's default when it was made. Its author, MODs and ADMINs change it in the Currency field above the items, but only while no item has a price: prices are kept in the currency's smallest unit, so after that it is locked.
+- Currencies are picked from those the browser knows, found by code or by name in the app's language.
+
+### My products
+
+Your own products (`/shopping-lists/products`, linked from the shopping lists), which only you can pick for your lists, each with the category it goes in by default and the unit its items start with. They are added, changed and deleted there, or added from a list's Add an item field.
+
+## Shopping catalog
+
+On the Settings page's Categories and Products tabs. Everyone sees them; global MODs and ADMINs change them.
+
+- **Categories** are what lists group items by, in an order like the aisles of a shop. They are added, renamed and deleted, and put in order by dragging a category's handle (with a mouse, a finger, or the keyboard: Space, the arrow keys, Space, with each step announced to screen readers in the app's language) or with its up and down buttons. A new order shows at once and is saved; if someone added or deleted a category meanwhile, the page says so and shows the categories as they are now.
+- **Products** are what everyone can pick, each with the category it goes in by default and the unit its items start with (pieces unless set). They are searched by name, ignoring case and accents, and the first 40 shown.
+- A name already taken, ignoring case and accents, is shown at the name field.
+
+## Never losing work
+
+The memo and list forms, new or edited, protect changes that aren't saved yet. How it works: [editing.md](editing.md).
+
+- **Leaving asks.** Leaving a form with unsaved changes (by Cancel, a link, or the browser's Back and Forward) asks first whether to keep editing or discard them. Reloading or closing the tab gets the browser's own prompt, and Log out asks too ("Discard and log out"). Saving doesn't ask.
+- **Drafts on the device.** Unsaved changes are kept on the device as you type, per user and memo or list. They survive a reload, a closed tab or an expired session: the next time the form opens (after logging in again, if the session ended), it starts from them, says so, and offers "Discard them" (which, for a copy, starts over from the copy). Saving, discarding or undoing the changes, or leaving the form within the app, removes the draft; logging out or deleting the account removes all of the user's drafts from the device.
+- **Someone else's edit meanwhile.** An edit is saved with the version it was made to, and the API refuses it if the memo or list has another version by now. The form then keeps the changes and offers "Save mine anyway" (over the newest version), "Load their version" (dropping them) or "Save as a new memo" or list (keeping both; the new one is titled "… (copy)", shortened if needed to stay within 128 characters). It says the same before saving when a refetch shows a newer version, or when a restored draft was made to an older one.
+- **A failed refresh** keeps the memo or list on screen with a warning and Retry, so an open edit isn't lost.
+- **Changes that can't be saved any more** (the memo or list was deleted or unshared, or your role no longer allows editing it) stay in the form with saving disabled, and can be saved as a new one instead. The same goes for a kept draft of it; only someone without changes is sent to its page.
+- **Offline,** a notice shows over the current page, which keeps the page and any unsaved changes. Saving while offline says the server can't be reached and keeps the form.
+
+## Markdown
+
+Memo content and list descriptions are markdown (CommonMark with GitHub's tables, strikethrough and task lists), written and shown with [Milkdown](https://milkdown.dev).
+
+- The editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B), and on phones runs from one edge of the screen to the other.
+- It can switch to the markdown source, with line numbers and syntax colours ([CodeMirror](https://codemirror.net)) that keep a contrast of at least 4.5:1 for text and 3:1 for dimmed markup and line numbers in every theme. The last mode chosen is remembered on the device, and can also be set on the Local tab.
+- Memo cards show a preview of the first lines, faded out with Read more when there is more.
+- The editor loads the first time a memo is shown, and the source view the first time it is opened; until then, content shows as plain text.
+
+## Install, offline and updates
+
+How it works: [pwa.md](pwa.md).
+
+- **Install App,** a button at the bottom right in the theme's colours, once the browser offers to install the app. Elsewhere, the browser's menu installs it.
+- **A new version** is never forced: a notice says it is installing, then asks to reload now or later.
+
+## Browser support
+
+The app runs in current browsers. A few features depend on the browser:
+
+| Feature            | Needs                                                                                | Elsewhere                                           |
+| ------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Battery level      | The Battery Status API: Chromium-based browsers                                      | The switch is greyed out and says why               |
+| Keep the screen on | The Screen Wake Lock API: Chromium, Safari 16.4+, Firefox 126+; HTTPS or `localhost` | The switch is greyed out and says why               |
+| Install App button | The `beforeinstallprompt` event: Chromium-based browsers                             | Install from the browser's menu, where it offers it |
