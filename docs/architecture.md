@@ -19,6 +19,16 @@ npm run types:sync                              # from ../memotag-api
 API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 ```
 
+## Data flow
+
+Server data flows **page or component → hook in `hooks/` (React Query) → function in `api/` → `authFetch` or `apiFetch`**. Pages don't call `fetch` or the `api/` functions themselves, so caching and invalidation stay in one place.
+
+- **Query keys are hierarchical,** so invalidating a parent refetches what is under it: `memosKey` > `memoKey(uuid)` > `assignmentsKey(uuid)`, and the memo list (`memoListKey`, with each search's parameters after it) under `memosKey`. Shopping lists have the same tree under `shoppingListsKey` (see [shopping-lists.md](shopping-lists.md)).
+- **Lists are infinite queries:** 20 items a page, the next page from the previous one's `nextCursor`. A search is part of the key, so a new search starts from the first page.
+- **Deleting or leaving** removes an item from every cached page of every searched list at once (`useForgetMemo`), so a page still showing it doesn't refetch it and get a 403.
+- **Errors** are `ApiError`, worded for users with `errorMessage` from their API error `code` ([i18n.md](i18n.md#errors)); a 422's `details` are mapped onto form fields with `fieldErrors`.
+- **The markdown editors load lazily,** each in its own chunk: Milkdown (about 140 kB gzipped) the first time a memo is shown, CodeMirror the first time the markdown source is opened. Only `MarkdownEditor` and `MarkdownViewer` import them.
+
 ## Project structure (key files)
 
 - `package.json` — scripts and dependencies
@@ -56,3 +66,14 @@ API_TYPES_SRC=/path/to/api.ts npm run types:sync # from another checkout
 - `src/hooks/useOnlineStatus.ts` — online/offline hook
 - `e2e/`, `playwright.config.ts` — end-to-end tests with Playwright; `scripts/e2e-local.mjs` runs them against a database in Docker
 - `public/` — static assets and PWA icons; `public/.htaccess` — Apache/LiteSpeed settings for the built app (see [deployment.md](deployment.md))
+
+## Findings
+
+What we ran into, and why things are the way they are:
+
+- **One refresh at a time, across tabs.** The API rotates the refresh token on every use and treats a reused one as theft, ending the login. Two tabs refreshing at once would sign the user out, so refreshes are shared within a tab and serialized across tabs with a Web Lock, and only `refreshSession` ever calls `/auth/refresh`.
+- **A data router for one hook.** `useBlocker`, which asks before leaving a form with unsaved changes, only works under a data router. `main.tsx` uses `createBrowserRouter` with a single splat route, and `App` keeps its `<Routes>`, so nothing else changed.
+- **The memo search is written with `flushSync`.** Picking two tags quickly kept only the second: the router renders a new address in a transition, which input events keep interrupting, so the tag field built the second pick on the old search. `flushSync` makes the fields show the new search before the next input, but only with the `RouterProvider` from `react-router/dom`; imported from `react-router`, it is ignored with just a warning. Unit tests can't catch this, as `act()` finishes every transition before the next event; in E2E the tag search failed 6 of 10 repeats before and passed 10 of 10 after.
+- **The search runs in the API.** Once the memo list was paged, the app no longer had every memo, so it couldn't search them itself. The title is sent once typing pauses, and only from 2 characters on.
+- **Shared components, flat text maps.** Memos and lists share `components/shared/`, and each text that names the kind of item has its own flat map by `SharedKind` (`{ memo: 'memoForm.locked', list: '…' }`). `i18next-cli` counts every value of a flat map indexed at run time as used, but can't follow a nested one, and adding a kind makes `tsc` point at every map that needs it.
+- **Errors are told apart by `code`.** The register page used to decide which field a 409 belonged to by looking for "username" in the API's English message; the API's error codes replaced that, and made the Polish texts possible.

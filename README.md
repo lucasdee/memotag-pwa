@@ -42,15 +42,18 @@ Open the app at `localhost`, not `127.0.0.1`: the API's refresh cookie only reac
 
 ## Documentation
 
-| Document                                | What's in it                                                     |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| [features.md](docs/features.md)         | Everything the app does, screen by screen                        |
-| [architecture.md](docs/architecture.md) | Connecting to the API, sessions, API types, and the key files    |
-| [pwa.md](docs/pwa.md)                   | Installing, updating and the offline notice                      |
-| [i18n.md](docs/i18n.md)                 | Languages: how texts work, adding and testing them, Polish style |
-| [development.md](docs/development.md)   | Scripts for building, linting and the translations               |
-| [testing.md](docs/testing.md)           | Unit and end-to-end tests                                        |
-| [deployment.md](docs/deployment.md)     | Hosting, `.htaccess`, and automatic deployment                   |
+| Document                                    | What's in it                                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| [features.md](docs/features.md)             | Everything the app does, screen by screen                                    |
+| [architecture.md](docs/architecture.md)     | Connecting to the API, sessions, API types, the data flow, and the key files |
+| [editing.md](docs/editing.md)               | Unsaved changes, drafts, conflicts: how no work gets lost                    |
+| [shopping-lists.md](docs/shopping-lists.md) | Items checked off together, prices, the catalog                              |
+| [pwa.md](docs/pwa.md)                       | Installing, updating and the offline notice                                  |
+| [i18n.md](docs/i18n.md)                     | Languages: how texts work, adding and testing them, Polish style             |
+| [development.md](docs/development.md)       | Running against the API, scripts, troubleshooting                            |
+| [testing.md](docs/testing.md)               | Unit and end-to-end tests                                                    |
+| [deployment.md](docs/deployment.md)         | Hosting, `.htaccess`, automatic deployment and its settings                  |
+| [roadmap.md](docs/roadmap.md)               | Suggested next steps                                                         |
 
 How the code is put together, its invariants and the git workflow are in [CLAUDE.md](CLAUDE.md).
 
