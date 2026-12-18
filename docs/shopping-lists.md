@@ -45,6 +45,8 @@ A list's currency changes only while no item has a price: the API refuses it oth
 - The categories' order is changed by dragging with dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`), or with the up and down buttons, which need no dragging. A drag handle has `touch-action: none`, so a finger drags instead of scrolling. dnd-kit's screen reader texts (instructions, announcements, role description) are English only, so they come from the catalogs.
 - A new order shows at once while it is saved. On a 409 (a category added or deleted meanwhile), the old order comes back, the categories are reloaded, and the page says why.
 - Items are dragged between category groups on a list's page the same way.
+- **A category's icon** is one of the API's `CategoryIcon` keys, and each key has a drawing in `src/assets/categoryIcons/` (`utils/categoryIcons.ts` maps them; `tsc` fails when the API has a key without one). `CategoryLabel` paints the drawing in the colour of the text around it through a CSS mask, so one file serves every theme, and hides it from screen readers, as the name always shows. A key the API added after the page loaded shows only the name until a reload.
+- **Edit sends only what changed** (name, icon or both), so it can't undo a change another MOD made to the other meanwhile.
 
 ## Findings
 
@@ -54,6 +56,7 @@ A list's currency changes only while no item has a price: the API refuses it oth
 - **The app bar no longer fit at 600 px** with a fifth link, so the menu now takes over below 900 px (phones and tablets held upright).
 - **Title suggestions leave out lists found only by an item's name,** as their titles don't contain what was typed.
 - **E2E specs that create categories** run in the `system-settings` project: one added meanwhile made the catalog spec's reorder fail with a 409.
-- **A keyboard drag in Playwright waits for each announcement.** An arrow key pressed before dnd-kit has measured the rows moves nothing, and Playwright presses keys faster than anyone.
+- **A keyboard drag in Playwright waits for each announcement, and for dnd-kit's timer after the pick-up.** An arrow key pressed before dnd-kit has measured the rows moves nothing, and Playwright presses keys faster than anyone. The pick-up's announcement can also come before dnd-kit listens for the arrow keys, which it starts in a `setTimeout`, as Chrome handles input before timers: the spec runs one zero-delay timer in the page before the first arrow key. Without it, the arrow key moved nothing in 3 of 5 runs once the spec did a little more before the drag.
+- **An icon raised its label's line.** An `inline-flex` box takes its baseline from its first item, here the empty icon, whose bottom edge then sat on the text's baseline: headings with an icon were 4–5 px taller than those without. `CategoryLabel` is `vertical-align: top`.
 - **With the currency field above the items,** they start below the test window, so the drag spec scrolls an item into view first: the mouse can't reach it otherwise.
 - **Polling costs** two requests every 15 seconds for each open list (the list and its items), only while its tab is visible.
