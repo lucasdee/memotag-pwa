@@ -6,17 +6,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
-import {
-  assignMemo,
-  createMemo,
-  deleteMemo,
-  getMemo,
-  listAssignments,
-  listMemos,
-  listTags,
-  removeAssignment,
-  updateMemo,
-} from '../api/memos';
+import { createMemo, deleteMemo, getMemo, listMemos, listTags, updateMemo } from '../api/memos';
 import { ApiError, hasStatus } from '../api/errors';
 import type { MemoListItem, MemoOnUser, MemoPage, MemoUpdateRequest } from '../api/types';
 
@@ -142,9 +132,9 @@ export const useUpdateMemo = () => {
  * For a memo the user no longer has: it leaves the cached list right away, and its own
  * queries (the memo and its assignees) are dropped, so a page still showing it doesn't
  * refetch them; memos and tags are then refetched without waiting, so callers can
- * navigate away at once.
+ * navigate away at once. Leaving a memo forgets it too (`useRemoveAssignment` in useSharing).
  */
-const useForgetMemo = () => {
+export const useForgetMemo = () => {
   const queryClient = useQueryClient();
   const invalidate = useInvalidateMemos();
   return (memoUuid: string) => {
@@ -168,55 +158,5 @@ export const useDeleteMemo = () => {
   return useMutation({
     mutationFn: deleteMemo,
     onSuccess: (_data, memoUuid) => forget(memoUuid),
-  });
-};
-
-/**
- * Assigning doesn't change the caller's own list, so only the memo's assignees are
- * refetched.
- */
-export const useAssignMemo = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: assignMemo,
-    onSuccess: (_data, { memoUuid }) =>
-      queryClient.invalidateQueries({ queryKey: assignmentsKey(memoUuid) }),
-  });
-};
-
-/** Everyone a memo is assigned to, oldest assignment first. */
-export const useAssignmentsQuery = (memoUuid: string) =>
-  useQuery({ queryKey: assignmentsKey(memoUuid), queryFn: () => listAssignments(memoUuid) });
-
-type RemoveAssignmentVariables = {
-  memoUuid: string;
-  userUuid: string;
-  /** Whether the user removes their own assignment, i.e. leaves the memo. */
-  leaving: boolean;
-};
-
-/**
- * Removes an assignment and refetches the memo's assignees. Leaving a memo forgets it
- * like deleting does, as the user no longer has access. A 404 means someone else
- * already removed it, so the assignees are refetched then too.
- */
-export const useRemoveAssignment = () => {
-  const queryClient = useQueryClient();
-  const forget = useForgetMemo();
-  const refetchAssignments = (memoUuid: string) =>
-    queryClient.invalidateQueries({ queryKey: assignmentsKey(memoUuid) });
-  return useMutation({
-    mutationFn: ({ memoUuid, userUuid }: RemoveAssignmentVariables) =>
-      removeAssignment(memoUuid, userUuid),
-    onSuccess: (_data, { memoUuid, leaving }) => {
-      if (leaving) {
-        forget(memoUuid);
-        return;
-      }
-      return refetchAssignments(memoUuid);
-    },
-    onError: (error, { memoUuid }) => {
-      if (hasStatus(error, 404)) void refetchAssignments(memoUuid);
-    },
   });
 };

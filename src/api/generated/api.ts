@@ -35,7 +35,10 @@ export type ConflictErrorCode =
   | "LAST_ADMIN"
   | "CATEGORY_NAME_TAKEN"
   | "PRODUCT_NAME_TAKEN"
-  | "CATEGORY_ORDER_CHANGED";
+  | "CATEGORY_ORDER_CHANGED"
+  | "SHOPPING_LIST_CHANGED"
+  | "SHOPPING_LIST_ALREADY_ASSIGNED"
+  | "SHOPPING_LIST_FULL";
 
 /** 404 codes: something the request names doesn't exist. */
 export type NotFoundErrorCode =
@@ -43,7 +46,9 @@ export type NotFoundErrorCode =
   | "USER_NOT_FOUND"
   | "NOT_ASSIGNED"
   | "CATEGORY_NOT_FOUND"
-  | "PRODUCT_NOT_FOUND";
+  | "PRODUCT_NOT_FOUND"
+  | "SHOPPING_LIST_NOT_ASSIGNED"
+  | "SHOPPING_LIST_ITEM_NOT_FOUND";
 
 /** 403 codes: the caller may not do this. */
 export type ForbiddenErrorCode =
@@ -59,7 +64,14 @@ export type ForbiddenErrorCode =
   | "MEMO_ASSIGN_FORBIDDEN"
   | "ROLE_NOT_ASSIGNABLE"
   | "AUTHOR_NOT_REMOVABLE"
-  | "ASSIGNMENT_REMOVE_FORBIDDEN";
+  | "ASSIGNMENT_REMOVE_FORBIDDEN"
+  | "SHOPPING_LIST_NO_ACCESS"
+  | "SHOPPING_LIST_EDIT_FORBIDDEN"
+  | "SHOPPING_LIST_DELETE_FORBIDDEN"
+  | "SHOPPING_LIST_ASSIGN_FORBIDDEN"
+  | "SHOPPING_LIST_ROLE_NOT_ASSIGNABLE"
+  | "SHOPPING_LIST_AUTHOR_NOT_REMOVABLE"
+  | "SHOPPING_LIST_ASSIGNMENT_REMOVE_FORBIDDEN";
 
 /** 401 codes: the caller isn't, or is no longer, authenticated. */
 export type AuthErrorCode =
@@ -176,6 +188,365 @@ export interface TagCount {
    * @example 3
    */
   memoCount: number;
+}
+
+export interface ShoppingListTagCount {
+  /** @example "groceries" */
+  name: string;
+  /**
+   * How many of the caller's shopping lists carry the tag.
+   * @format double
+   * @example 3
+   */
+  listCount: number;
+}
+
+/**
+ * An item on a shopping list. Its name and category are its own: picked from a product, they
+ * were copied, and `productUuid` links to that product while it exists.
+ */
+export interface ShoppingListItem {
+  /** @example "7d2a1c3e-8f4b-4a6d-9e1c-2b3a4c5d6e7f" */
+  uuid: string;
+  /** @example "Milk" */
+  name: string;
+  /** @example "The organic one" */
+  description: string | null;
+  /**
+   * Free text, such as "2 kg".
+   * @example "2 l"
+   */
+  quantity: string | null;
+  /**
+   * The price of the whole item, in the currency's minor unit (grosze for PLN).
+   * @format double
+   * @example 799
+   */
+  priceMinor: number | null;
+  /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
+  categoryUuid: string | null;
+  /**
+   * The product it was picked from, while that exists; null for one typed in.
+   * @example "550e8400-e29b-41d4-a716-446655440000"
+   */
+  productUuid: string | null;
+  /**
+   * Where that product is: everyone's (SYSTEM) or someone's own (CUSTOM); null without one.
+   * @example "SYSTEM"
+   */
+  source: "SYSTEM" | "CUSTOM" | null;
+  /** @example true */
+  checked: boolean;
+  /**
+   * When it was checked; null while it isn't.
+   * @format date-time
+   * @example "2024-01-02T10:42:00.000Z"
+   */
+  checkedAt: string | null;
+  /**
+   * Who checked it; null while it isn't, or once their account is deleted.
+   * @example "9b2d7c1e-4f3a-4b6c-9d8e-7f6a5b4c3d2e"
+   */
+  checkedByUuid: string | null;
+  /** @example "bob" */
+  checkedByUsername: string | null;
+  /** @example "Bob" */
+  checkedByDisplayName: string | null;
+  /**
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  createdAt: string;
+}
+
+/** A new item. Picked from a product, the client sends its name and category too. */
+export interface ShoppingListItemCreateRequest {
+  /**
+   * Stored trimmed.
+   * @minLength 1
+   * @maxLength 64
+   * @example "Milk"
+   */
+  name: string;
+  /**
+   * @maxLength 256
+   * @example "The organic one"
+   */
+  description?: string;
+  /**
+   * @maxLength 32
+   * @example "2 l"
+   */
+  quantity?: string;
+  /**
+   * The price of the whole item, in the currency's minor unit.
+   * @format int32
+   * @min 0
+   * @max 999999999
+   * @example 799
+   */
+  priceMinor?: number;
+  /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
+  categoryUuid?: string;
+  /**
+   * The product it was picked from: a SYSTEM one, or one of your own.
+   * @example "550e8400-e29b-41d4-a716-446655440000"
+   */
+  productUuid?: string;
+}
+
+/** Changes to an item. Fields left out stay as they are; null removes an optional one. */
+export interface ShoppingListItemUpdateRequest {
+  /**
+   * Stored trimmed.
+   * @minLength 1
+   * @maxLength 64
+   * @example "Whole milk"
+   */
+  name?: string;
+  /**
+   * @maxLength 256
+   * @example null
+   */
+  description?: string | null;
+  /**
+   * @maxLength 32
+   * @example "3 l"
+   */
+  quantity?: string | null;
+  /**
+   * @format int32
+   * @min 0
+   * @max 999999999
+   * @example 1199
+   */
+  priceMinor?: number | null;
+  /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
+  categoryUuid?: string | null;
+}
+
+/** Checks or unchecks an item: the state to set, so two people tapping it don't undo each other. */
+export interface ShoppingListItemCheckRequest {
+  /** @example true */
+  checked: boolean;
+}
+
+export interface ShoppingList {
+  /** @example "0b6e2f8a-5d1c-4f3e-9a7b-2c8d4e6f1a3b" */
+  uuid: string;
+  /** @example "Weekend shopping" */
+  title: string;
+  /**
+   * Markdown, like a memo's content; empty when the list has none.
+   * @example "For the barbecue on Saturday."
+   */
+  description: string;
+  /** @example "5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b" */
+  authorUuid: string;
+  /** @example "alice" */
+  authorUsername: string;
+  /**
+   * The author's display name, or null if they have not set one.
+   * @example "Alice"
+   */
+  authorDisplayName: string | null;
+  /**
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  createdAt: string;
+  /**
+   * When the list's title, description or tags were last edited; its creation time if never.
+   * @format date-time
+   * @example "2024-01-02T00:00:00.000Z"
+   */
+  updatedAt: string;
+  /**
+   * Who last edited the list; null if no one has, or their account was deleted since.
+   * @example "9b2d7c1e-4f3a-4b6c-9d8e-7f6a5b4c3d2e"
+   */
+  updatedByUuid: string | null;
+  /**
+   * The last editor's username; null like `updatedByUuid`.
+   * @example "bob"
+   */
+  updatedByUsername: string | null;
+  /**
+   * The last editor's display name; null if they have not set one, or like `updatedByUuid`.
+   * @example "Bob"
+   */
+  updatedByDisplayName: string | null;
+  /**
+   * Starts at 1 and goes up with every edit of the title, description or tags. Send it back as
+   * `expectedVersion` when saving an edit, so the save is refused if someone else changed the
+   * list meanwhile.
+   * @format double
+   * @example 2
+   */
+  version: number;
+  /**
+   * The list's tags, lowercased and sorted.
+   * @example ["groceries","weekend"]
+   */
+  tags: string[];
+  /**
+   * How many items the list has.
+   * @format double
+   * @example 10
+   */
+  itemCount: number;
+  /**
+   * How many of its items are checked.
+   * @format double
+   * @example 3
+   */
+  checkedCount: number;
+  /**
+   * Whether every item is checked. A list without items isn't completed.
+   * @example false
+   */
+  completed: boolean;
+}
+
+/** Your assignment to a shopping list, with the list where it is included. */
+export interface ShoppingListOnUser {
+  /** @example "0b6e2f8a-5d1c-4f3e-9a7b-2c8d4e6f1a3b" */
+  listUuid: string;
+  /** @example "9b2d7c1e-4f3a-4b6c-9d8e-7f6a5b4c3d2e" */
+  userUuid: string;
+  /** @example "5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b" */
+  assignedByUuid: string;
+  /**
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  assignedAt: string;
+  /**
+   * Your role on the list, not your global role.
+   * @example "USER"
+   */
+  role: "USER" | "MOD" | "ADMIN";
+  list?: ShoppingList;
+}
+
+/** A page of the shopping lists assigned to you, newest first. */
+export interface ShoppingListPage {
+  items: ShoppingListOnUser[];
+  /**
+   * Pass it as `cursor` to get the next page; null on the last page. It is opaque: send it
+   * back unchanged, and don't build or read it, as its format may change.
+   * @example "eyJzIjoibmV3ZXN0IiwiYyI6IjIwMjQtMDEtMDFUMDA6MDA6MDAuMDAwWiIsInUiOiIwYjZlMmY4YS01ZDFjLTRmM2UtOWE3Yi0yYzhkNGU2ZjFhM2IifQ"
+   */
+  nextCursor: string | null;
+}
+
+/**
+ * A tag name. It is stored lowercased, so "Home" and "home" are the same tag.
+ * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$
+ */
+export type TagName = string;
+
+export interface ShoppingListCreateRequest {
+  /**
+   * @minLength 3
+   * @maxLength 128
+   * @example "Weekend shopping"
+   */
+  title: string;
+  /**
+   * Markdown. Left out, the list has none.
+   * @maxLength 21845
+   * @example "For the barbecue on Saturday."
+   */
+  description?: string;
+  /**
+   * Tags to put on the list. Duplicates (ignoring case) are merged.
+   * @maxItems 10
+   * @example ["groceries","weekend"]
+   */
+  tags?: TagName[];
+}
+
+/** A user a shopping list is assigned to, with their role on it and who assigned them. */
+export interface ShoppingListAssignment {
+  /** @example "9b2d7c1e-4f3a-4b6c-9d8e-7f6a5b4c3d2e" */
+  userUuid: string;
+  /** @example "bob" */
+  username: string;
+  /**
+   * The assignee's display name, or null if they have not set one.
+   * @example "Bob"
+   */
+  displayName: string | null;
+  /**
+   * The assignee's role on the list, not their global role.
+   * @example "USER"
+   */
+  role: "USER" | "MOD" | "ADMIN";
+  /**
+   * @format date-time
+   * @example "2024-01-01T00:00:00.000Z"
+   */
+  assignedAt: string;
+  /** @example "5f0c1a2b-3c4d-4e5f-8a9b-0c1d2e3f4a5b" */
+  assignedByUuid: string;
+  /** @example "alice" */
+  assignedByUsername: string;
+  /**
+   * The display name of whoever assigned the user, or null if they have not set one.
+   * @example "Alice"
+   */
+  assignedByDisplayName: string | null;
+}
+
+/** Changes to a shopping list. Fields left out stay as they are. */
+export interface ShoppingListUpdateRequest {
+  /**
+   * @minLength 3
+   * @maxLength 128
+   * @example "Saturday shopping"
+   */
+  title?: string;
+  /**
+   * Markdown; an empty string removes it.
+   * @maxLength 21845
+   * @example "For the barbecue."
+   */
+  description?: string;
+  /**
+   * The list's new tags, replacing all current ones. An empty list removes them all.
+   * Duplicates (ignoring case) are merged.
+   * @maxItems 10
+   * @example ["groceries"]
+   */
+  tags?: TagName[];
+  /**
+   * The list's `version` the changes were made to. If the list has another version by now,
+   * someone else changed it, and nothing is saved (409). Leave it out to save regardless.
+   * @format int32
+   * @min 1
+   * @example 2
+   */
+  expectedVersion?: number;
+}
+
+export interface ShoppingListOnUserCreateRequest {
+  /**
+   * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+   * @example "0b6e2f8a-5d1c-4f3e-9a7b-2c8d4e6f1a3b"
+   */
+  listUuid: string;
+  /**
+   * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+   * @example "9b2d7c1e-4f3a-4b6c-9d8e-7f6a5b4c3d2e"
+   */
+  userUuid: string;
+  /**
+   * The assignee's role on the list. Defaults to USER. Only the list's ADMINs can assign MOD
+   * or ADMIN.
+   * @example "USER"
+   */
+  role?: "USER" | "MOD" | "ADMIN";
 }
 
 /** A category that products, and later shopping list items, are grouped by, such as Dairy. */
@@ -370,12 +741,6 @@ export interface MemoPage {
    */
   nextCursor: string | null;
 }
-
-/**
- * A tag name. It is stored lowercased, so "Home" and "home" are the same tag.
- * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$
- */
-export type TagName = string;
 
 export interface MemoCreateRequest {
   /**
@@ -928,7 +1293,7 @@ export class Api<
       }),
 
     /**
-     * @description Deletes your account, after checking your password. With it go the memos you wrote (for everyone they are assigned to), the assignments you made to other users' memos, your own assignments to them, and all your sessions. Tags stay. This can't be undone. Access tokens already issued stay valid until they expire, but no longer find the account.
+     * @description Deletes your account, after checking your password. With it go the memos and shopping lists you wrote (for everyone they are assigned to), the assignments you made to other users' memos and lists, your own assignments to them, your own products, and all your sessions. Tags stay. This can't be undone. Access tokens already issued stay valid until they expire, but no longer find the account.
      *
      * @tags Users
      * @name DeleteAccount
@@ -959,6 +1324,313 @@ export class Api<
         path: `/tags`,
         method: "GET",
         secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Lists the tags on shopping lists assigned to you, sorted by name, with how many of them carry each.
+     *
+     * @tags Tags
+     * @name ListMyShoppingListTags
+     * @request GET:/tags/shopping-lists
+     * @secure
+     */
+    listMyShoppingListTags: (params: RequestParams = {}) =>
+      this.request<ShoppingListTagCount[], any>({
+        path: `/tags/shopping-lists`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  shoppingLists = {
+    /**
+     * @description Lists a shopping list's items, oldest first. Anyone with access to the list can do this.
+     *
+     * @tags Shopping lists
+     * @name ListItems
+     * @request GET:/shopping-lists/{listUuid}/items
+     * @secure
+     */
+    listItems: (listUuid: string, params: RequestParams = {}) =>
+      this.request<ShoppingListItem[], ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/items`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Adds an item to a shopping list: typed in, or picked from a product (`productUuid`, with the product's name and category sent too). Only the list's author, ADMINs and MODs can do this, and a list has at most 200 items.
+     *
+     * @tags Shopping lists
+     * @name AddItem
+     * @request POST:/shopping-lists/{listUuid}/items
+     * @secure
+     */
+    addItem: (
+      listUuid: string,
+      data: ShoppingListItemCreateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingListItem, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/items`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Changes an item's name, description, quantity, price or category; null removes an optional one. Only the list's author, ADMINs and MODs can do this. The last change wins.
+     *
+     * @tags Shopping lists
+     * @name UpdateItem
+     * @request PATCH:/shopping-lists/{listUuid}/items/{itemUuid}
+     * @secure
+     */
+    updateItem: (
+      listUuid: string,
+      itemUuid: string,
+      data: ShoppingListItemUpdateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingListItem, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/items/${itemUuid}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Deletes an item. Only the list's author, ADMINs and MODs can do this.
+     *
+     * @tags Shopping lists
+     * @name DeleteItem
+     * @request DELETE:/shopping-lists/{listUuid}/items/{itemUuid}
+     * @secure
+     */
+    deleteItem: (
+      listUuid: string,
+      itemUuid: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/items/${itemUuid}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Checks or unchecks an item, which anyone with access to the list can do. It sets the state sent, so checking an item twice changes nothing and keeps who checked it first.
+     *
+     * @tags Shopping lists
+     * @name SetChecked
+     * @request PUT:/shopping-lists/{listUuid}/items/{itemUuid}/checked
+     * @secure
+     */
+    setChecked: (
+      listUuid: string,
+      itemUuid: string,
+      data: ShoppingListItemCheckRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingListItem, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/items/${itemUuid}/checked`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Lists the shopping lists assigned to you, newest first, one page at a time, optionally filtered by tags and title. For the next page, pass the response's `nextCursor` back as `cursor`, with the same filters.
+     *
+     * @tags Shopping lists
+     * @name ListMyLists
+     * @request GET:/shopping-lists
+     * @secure
+     */
+    listMyLists: (
+      query?: {
+        /**
+         * Only lists with these tags. Repeat the parameter for several: `?tags=a&tags=b`.
+         * @maxItems 10
+         */
+        tags?: TagName[];
+        /** `all` (the default): lists carrying every given tag. `any`: lists carrying at least one. */
+        match?: "all" | "any";
+        /**
+         * Only lists whose title, or the name of one of their items, contains this, ignoring case and accents.
+         * @minLength 1
+         * @maxLength 128
+         */
+        q?: string;
+        /**
+         * How many lists to return, 20 by default.
+         * @format int32
+         * @min 1
+         * @max 50
+         */
+        limit?: number;
+        /**
+         * Where the page starts: the previous page's `nextCursor`, unchanged.
+         * @maxLength 256
+         */
+        cursor?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingListPage, any>({
+        path: `/shopping-lists`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Creates a shopping list; you are its author and its ADMIN.
+     *
+     * @tags Shopping lists
+     * @name CreateList
+     * @request POST:/shopping-lists/create
+     * @secure
+     */
+    createList: (data: ShoppingListCreateRequest, params: RequestParams = {}) =>
+      this.request<ShoppingList, any>({
+        path: `/shopping-lists/create`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Returns your assignment to a shopping list, with the list.
+     *
+     * @tags Shopping lists
+     * @name GetList
+     * @request GET:/shopping-lists/{listUuid}
+     * @secure
+     */
+    getList: (listUuid: string, params: RequestParams = {}) =>
+      this.request<ShoppingListOnUser, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Changes a shopping list's title, description and tags, and raises its version. Fields left out stay as they are. Only the list's author, ADMINs and MODs can do this. With `expectedVersion`, the changes are only saved while the list still has that version.
+     *
+     * @tags Shopping lists
+     * @name UpdateList
+     * @request PATCH:/shopping-lists/{listUuid}
+     * @secure
+     */
+    updateList: (
+      listUuid: string,
+      data: ShoppingListUpdateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingList, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Deletes a shopping list for everyone it is assigned to, with its assignments and tag links. Only the list's author and ADMINs can do this.
+     *
+     * @tags Shopping lists
+     * @name DeleteList
+     * @request DELETE:/shopping-lists/{listUuid}
+     * @secure
+     */
+    deleteList: (listUuid: string, params: RequestParams = {}) =>
+      this.request<void, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Lists everyone a shopping list is assigned to, with their role on it and who assigned them, oldest assignment first. Anyone with access to the list can do this.
+     *
+     * @tags Shopping lists
+     * @name ListAssignments
+     * @request GET:/shopping-lists/{listUuid}/assignments
+     * @secure
+     */
+    listAssignments: (listUuid: string, params: RequestParams = {}) =>
+      this.request<ShoppingListAssignment[], ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/assignments`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Removes a user's assignment to a shopping list, with the same rules as for memos: anyone can remove their own (leave the list), and the ones they made if their role is at least as high as the assignee's. ADMINs can remove any, MODs those with the USER role. The author's assignment can't be removed.
+     *
+     * @tags Shopping lists
+     * @name RemoveAssignment
+     * @request DELETE:/shopping-lists/{listUuid}/assignments/{userUuid}
+     * @secure
+     */
+    removeAssignment: (
+      listUuid: string,
+      userUuid: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/assignments/${userUuid}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Assigns a shopping list to another user. The list's ADMINs can assign any role, its MODs only USER.
+     *
+     * @tags Shopping lists
+     * @name AssignList
+     * @request POST:/shopping-lists/assign
+     * @secure
+     */
+    assignList: (
+      data: ShoppingListOnUserCreateRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingListOnUser, ErrorResponse>({
+        path: `/shopping-lists/assign`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: "application/json",
         format: "json",
         ...params,
       }),

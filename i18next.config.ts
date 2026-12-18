@@ -25,7 +25,7 @@ export default defineConfig({
     preservePatterns: ['apiErrors.*', 'assign.roleDescriptions.*'],
   },
   lint: {
-    // Custom components' props (CenteredCard's title, MemoForm's submitLabel) are text too.
+    // Custom components' props (CenteredCard's title, SharedForm's submitLabel) are text too.
     acceptedTags: 'all',
     acceptedAttributes: [
       'label',

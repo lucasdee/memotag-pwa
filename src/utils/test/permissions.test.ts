@@ -59,12 +59,12 @@ describe('memo permissions', () => {
   });
 
   describe('canRemoveAssignment', () => {
-    const memo = { authorUuid: 'author' } as Memo;
+    const authorUuid = 'author';
     const check = (
       role: Role,
       assignment: { userUuid: string; assignedByUuid: string; role: Role },
       userUuid: string | undefined = 'me',
-    ) => canRemoveAssignment({ assignment, memo, userUuid, role });
+    ) => canRemoveAssignment({ assignment, authorUuid, userUuid, role });
 
     it.each<[Role, Role, boolean]>([
       ['ADMIN', 'USER', true],
@@ -102,9 +102,9 @@ describe('memo permissions', () => {
 
     it('offers nothing before the signed-in user is known', () => {
       const assignment = { userUuid: 'other', assignedByUuid: 'me', role: 'USER' as const };
-      expect(canRemoveAssignment({ assignment, memo, userUuid: undefined, role: 'ADMIN' })).toBe(
-        false,
-      );
+      expect(
+        canRemoveAssignment({ assignment, authorUuid, userUuid: undefined, role: 'ADMIN' }),
+      ).toBe(false);
     });
   });
 });

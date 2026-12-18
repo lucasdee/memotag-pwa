@@ -2,9 +2,9 @@ import { useState, type FC } from 'react';
 import { useLocation } from 'react-router';
 import { Box, Container, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import MemoForm from '../components/memos/MemoForm';
+import SharedForm from '../components/shared/SharedForm';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
-import { useCreateMemo } from '../hooks/useMemos';
+import { useCreateMemo, useTagsQuery } from '../hooks/useMemos';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { copyTitle, type MemoValues } from '../utils/validation';
 import { copiedValues } from '../utils/memoDrafts';
@@ -22,6 +22,7 @@ const CreateMemoPage: FC = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const createMemo = useCreateMemo();
+  const { data: tagCounts = [] } = useTagsQuery();
   const [copy] = useState(() => {
     const values = copiedValues(location.state);
     return values && { ...values, title: copyTitle(values.title) };
@@ -44,8 +45,10 @@ const CreateMemoPage: FC = () => {
         <Typography variant='h5' component='h1' gutterBottom>
           {t('memos.new')}
         </Typography>
-        <MemoForm
+        <SharedForm
+          kind='memo'
           startValues={copy ?? undefined}
+          tagSuggestions={tagCounts.map((tag) => tag.name)}
           submitLabel={t('memoForm.create')}
           onSubmit={create}
           cancelTo='/memos'

@@ -41,19 +41,26 @@ const ROLE_ORDER: Role[] = ['USER', 'MOD', 'ADMIN'];
 type RemoveCheck = {
   /** The assignment to remove. */
   assignment: Pick<MemoAssignment, 'userUuid' | 'assignedByUuid' | 'role'>;
-  memo: Memo;
-  /** The signed-in user's uuid and their role on the memo. */
+  /** Who wrote the memo or other shared item; their assignment can't be removed. */
+  authorUuid: string;
+  /** The signed-in user's uuid and their role on the item. */
   userUuid: string | undefined;
   role: Role;
 };
 
 /**
- * Whether the user may remove an assignment to a memo. Nobody may remove the author's.
+ * Whether the user may remove an assignment to a memo, or another shared item. Nobody may
+ * remove the author's.
  * Anyone may remove their own (leave the memo), and ones they made if their role is at
  * least as high as the assignee's. ADMINs may remove any, MODs those with the USER role.
  */
-export const canRemoveAssignment = ({ assignment, memo, userUuid, role }: RemoveCheck): boolean => {
-  if (userUuid === undefined || assignment.userUuid === memo.authorUuid) return false;
+export const canRemoveAssignment = ({
+  assignment,
+  authorUuid,
+  userUuid,
+  role,
+}: RemoveCheck): boolean => {
+  if (userUuid === undefined || assignment.userUuid === authorUuid) return false;
   if (assignment.userUuid === userUuid) return true;
   if (
     assignment.assignedByUuid === userUuid &&

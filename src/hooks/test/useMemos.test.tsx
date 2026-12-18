@@ -9,9 +9,6 @@ import {
   memosKey,
   MEMO_PAGE_SIZE,
   tagsKey,
-  useAssignMemo,
-  useAssignmentsQuery,
-  useRemoveAssignment,
   useCreateMemo,
   useDeleteMemo,
   useMemoQuery,
@@ -290,111 +287,10 @@ describe('mutations', () => {
 
     expect(queryClient.getQueryState(assignmentsKey(memo.uuid))).toBeUndefined();
   });
-
-  it('useAssignMemo assigns and refetches only the memo’s assignees', async () => {
-    const { memo } = seedMemo();
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => useAssignMemo(), { wrapper });
-
-    await act(() =>
-      result.current.mutateAsync({ memoUuid: memo.uuid, userUuid: otherUsers[0].uuid }),
-    );
-
-    expect(mockApi.memos[0].assignees).toEqual([{ userUuid: otherUsers[0].uuid, role: 'USER' }]);
-    expect(invalidate.mock.calls).toEqual([[{ queryKey: assignmentsKey(memo.uuid) }]]);
-  });
 });
 
 describe('assignments', () => {
-  const [bob, carol] = otherUsers;
-
   it('assignmentsKey sits under the memo, so the memo’s refetches include it', () => {
     expect(assignmentsKey('m')).toEqual([...memoKey('m'), 'assignments']);
-  });
-
-  it('useAssignmentsQuery loads everyone the memo is assigned to', async () => {
-    const { memo } = seedMemo();
-    mockApi.memos[0].assignees.push({ userUuid: bob.uuid, role: 'MOD' });
-    const { result } = renderHook(() => useAssignmentsQuery(memo.uuid), { wrapper });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.map((a) => [a.username, a.role])).toEqual([
-      ['alice', 'ADMIN'],
-      ['bob', 'MOD'],
-    ]);
-  });
-
-  it('useRemoveAssignment removes someone else and refetches only the assignees', async () => {
-    const entry = seedMemo();
-    entry.assignees.push(
-      { userUuid: bob.uuid, role: 'USER' },
-      { userUuid: carol.uuid, role: 'USER' },
-    );
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => useRemoveAssignment(), { wrapper });
-
-    await act(() =>
-      result.current.mutateAsync({ memoUuid: entry.memo.uuid, userUuid: bob.uuid, leaving: false }),
-    );
-
-    expect(entry.assignees.map((a) => a.userUuid)).toEqual([carol.uuid]);
-    expect(invalidate.mock.calls).toEqual([[{ queryKey: assignmentsKey(entry.memo.uuid) }]]);
-  });
-
-  it('useRemoveAssignment forgets a memo the user left, like a deleted one', async () => {
-    const { memo } = seedMemo({ title: 'Left', role: 'USER', ...authoredBy(bob) });
-    seedMemo({ title: 'Kept' });
-    const list = renderHook(() => useMemosQuery(), { wrapper });
-    await waitFor(() => expect(list.result.current.data).toHaveLength(2));
-    queryClient.setQueryData(memoKey(memo.uuid), { memoUuid: memo.uuid });
-    queryClient.setQueryData(assignmentsKey(memo.uuid), []);
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => useRemoveAssignment(), { wrapper });
-
-    await act(() =>
-      result.current.mutateAsync({
-        memoUuid: memo.uuid,
-        userUuid: mockApi.user.uuid,
-        leaving: true,
-      }),
-    );
-
-    expect(list.result.current.data?.map((i) => i.memo.title)).toEqual(['Kept']);
-    expect(queryClient.getQueryState(memoKey(memo.uuid))).toBeUndefined();
-    expect(queryClient.getQueryState(assignmentsKey(memo.uuid))).toBeUndefined();
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: memosKey });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: tagsKey });
-  });
-
-  it('useRemoveAssignment refetches the assignees when the assignment is already gone', async () => {
-    const { memo } = seedMemo();
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => useRemoveAssignment(), { wrapper });
-
-    await act(() =>
-      result.current
-        .mutateAsync({ memoUuid: memo.uuid, userUuid: bob.uuid, leaving: false })
-        .catch(() => undefined),
-    );
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: assignmentsKey(memo.uuid) });
-  });
-
-  it('useRemoveAssignment leaves the cache alone when the API refuses', async () => {
-    const entry = seedMemo({ role: 'USER', ...authoredBy(bob) });
-    entry.assignees.push({ userUuid: carol.uuid, role: 'USER', assignedByUuid: bob.uuid });
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    const { result } = renderHook(() => useRemoveAssignment(), { wrapper });
-
-    await act(() =>
-      result.current
-        .mutateAsync({ memoUuid: entry.memo.uuid, userUuid: carol.uuid, leaving: false })
-        .catch(() => undefined),
-    );
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(entry.assignees).toHaveLength(1);
-    expect(invalidate).not.toHaveBeenCalled();
   });
 });

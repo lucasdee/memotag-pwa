@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import MemoAssignees from '../MemoAssignees';
+import Assignees from '../Assignees';
+import { memoTarget } from '../../../hooks/useSharing';
 import { server } from '../../../test/server';
 import {
   errorResponse,
@@ -35,7 +36,9 @@ const itemOf = ({ memo, role }: MockMemo): MemoListItem => ({
 
 const renderAssignees = (entry: MockMemo) => {
   const onLeft = vi.fn();
-  const result = renderWithProviders(<MemoAssignees item={itemOf(entry)} onLeft={onLeft} />);
+  const result = renderWithProviders(
+    <Assignees target={memoTarget(itemOf(entry))} onLeft={onLeft} />,
+  );
   return { ...result, onLeft };
 };
 
@@ -52,7 +55,7 @@ const row = (label: string) =>
 
 const removeButton = (label: string) => screen.queryByRole('button', { name: `Remove ${label}` });
 
-describe('MemoAssignees', () => {
+describe('Assignees', () => {
   it('lists each assignee with their role and who assigned them', async () => {
     const entry = seedMemo({ title: 'Plan', role: 'MOD', ...authoredBy(bob) });
     entry.assignees.push({ userUuid: carol.uuid, role: 'USER' });
@@ -168,7 +171,7 @@ describe('MemoAssignees', () => {
     expect(within(dialog).getByText(/no longer show up in your list/)).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: 'Leave' }));
 
-    await waitFor(() => expect(onLeft).toHaveBeenCalledWith(entry.memo));
+    await waitFor(() => expect(onLeft).toHaveBeenCalled());
     expect(mockApi.memos).toEqual([]);
   });
 
