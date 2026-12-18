@@ -91,8 +91,8 @@ jobs:
           fi
 
   # Every relative link and #anchor in README.md, CLAUDE.md and docs/ leads somewhere, and so do
-  # the links into memotag-api's docs, checked against its main: renaming a heading there
-  # fails here on the next run.
+  # the links between them and memotag-api's docs (its main), both ways: renaming a heading
+  # there fails here on the next run, and renaming one here that its docs link to fails at once.
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -42,7 +42,7 @@ npm run i18n:check
 npm run i18n:types
 ```
 
-Check that every link and `#anchor` in `README.md`, `CLAUDE.md` and `docs/` leads somewhere, including those into memotag-api's docs when it is checked out next to this repo:
+Check that every link and `#anchor` in `README.md`, `CLAUDE.md` and `docs/` leads somewhere, including those between them and memotag-api's docs, both ways, when it is checked out next to this repo:
 
 ```bash
 npm run docs:check

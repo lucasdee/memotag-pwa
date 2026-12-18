@@ -18,7 +18,7 @@ npx vitest run src/pages/test/MemoPage.test.tsx   # one file
 npm run test:coverage     # unit tests with the 90% thresholds, as CI runs them
 npm run lint && npm run format:check   # ESLint, then Prettier (lint:fix and format write the fixes)
 npm run i18n:check        # translations: key types up to date, no text in components, no missing or unused keys
-npm run docs:check        # every link and #anchor in README.md, CLAUDE.md and docs/ (and into ../memotag-api's docs) leads somewhere
+npm run docs:check        # every link and #anchor in README.md, CLAUDE.md and docs/ leads somewhere, and those between them and ../memotag-api's docs, both ways
 npm run i18n:types        # regenerate src/i18n/generated/ after changing src/i18n/locales/en/translation.json
 npm run types:sync        # copy ../memotag-api/generated/api.ts into src/api/generated/
 npm run test:e2e:local    # Playwright against a throwaway MariaDB in Docker (needs the API checked out)
@@ -166,5 +166,5 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - One branch per change, made from an up-to-date `main`, named `<type>/<short-topic>` (`feat/memo-drafts-on-expiry`, `fix/email-rules-like-api`, `docs/…`, `test/…`, `ci/…`, `refactor/…`, `chore/…`).
 - Conventional commit subjects with an optional scope: `feat(memos): …`, `fix: …`, `test(e2e): …`, `ci: …`. The body explains the problem and why this fix, in prose.
 - Push the branch, then print a concise PR description (a title, plus a short body: what changed and why, and how it was tested) as raw Markdown in a code block, for the owner to paste into the PR. Then stop: the owner opens and merges the PR. Start the next change only after the merge.
-- CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main`: `check` (npm audit at high, lint, format check, build, unit tests with coverage), `api-types` (the generated types match the API's `main`), `docs` (the docs' links lead somewhere, those into the API's docs checked against its `main`), and `e2e` (after `check`: builds the API's `main`, migrates a MariaDB service, runs Playwright, uploads the report on failure).
+- CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main`: `check` (npm audit at high, lint, format check, build, unit tests with coverage), `api-types` (the generated types match the API's `main`), `docs` (the docs' links lead somewhere, and those between them and the API's docs, both ways, against its `main`), and `e2e` (after `check`: builds the API's `main`, migrates a MariaDB service, runs Playwright, uploads the report on failure).
 - Every merge to `main` that passes CI is deployed (`.github/workflows/deploy.yml`, see `docs/deployment.md`): to `test` at once, to `production` after approval. A new build-time setting (`VITE_*`) must be added to the build step of `deploy-environment.yml` and to both GitHub Environments.
