@@ -65,11 +65,13 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // The tests register many users in a short time: the API's per-IP limits would stop them.
-      // A backend that is already running must have been started with RATE_LIMIT_ENABLED=false.
+      // The tests register many users in a short time: the API's per-IP limits would stop them,
+      // and at its usual bcrypt cost every register and login takes ~200 ms of its one thread,
+      // which the workers queue behind. A backend that is already running must have been
+      // started with RATE_LIMIT_ENABLED=false and BCRYPT_COST=4.
       command: process.env.E2E_API_CMD ?? 'npm run dev',
       cwd: process.env.API_DIR ?? '../memotag-api',
-      env: { RATE_LIMIT_ENABLED: 'false' },
+      env: { RATE_LIMIT_ENABLED: 'false', BCRYPT_COST: '4' },
       url: `${API_URL}/health/ready`,
       // With the Docker database, an API that is already running could be connected to
       // another database: Playwright then stops, saying the port is taken.
