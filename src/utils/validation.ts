@@ -4,6 +4,7 @@
 // are the API's word for word (the catalogs' `validation` texts).
 
 import i18n from '../i18n/i18n';
+import { currencyDigits, formatPrice, priceInput } from './format';
 
 /** Field name to message, for the invalid fields only. */
 export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
@@ -169,3 +170,54 @@ export const validateShoppingList = (values: MemoValues) =>
         : undefined,
     tags: validateTags(values.tags),
   });
+
+/** The API's most for a price, in the currency's minor unit. */
+export const MAX_PRICE_MINOR = 999_999_999;
+
+/**
+ * A price as typed, in the currency's major unit ("12.50", "12,50", "1 299"), in the minor unit
+ * the API takes; undefined for an empty field, null for one that isn't a price, such as one with
+ * more decimals than the currency has.
+ */
+export const parsePrice = (text: string, currency: string): number | null | undefined => {
+  const typed = text.replace(/\s/g, '');
+  if (!typed) return undefined;
+  const digits = currencyDigits(currency);
+  const match = /^(\d+)(?:[.,](\d*))?$/.exec(typed);
+  if (!match || (match[2] ?? '').length > digits) return null;
+  return Number(match[1]) * 10 ** digits + Number((match[2] ?? '').padEnd(digits, '0') || 0);
+};
+
+/** An item's fields as its form holds them: the price as typed. */
+export type ItemValues = { name: string; quantity: string; description: string; price: string };
+
+const MAX_QUANTITY_LENGTH = 32;
+const MAX_ITEM_DESCRIPTION_LENGTH = 256;
+
+/** The length the API checks: trimmed and in NFC, as it stores the text. */
+const storedLength = (text: string) => text.normalize('NFC').trim().length;
+
+/**
+ * A shopping list item's fields, as the API checks them (the name like a product's). The price
+ * is checked in the major unit it is typed in, as the API's limit is in the minor unit.
+ */
+export const validateItem = (values: ItemValues, currency: string) => {
+  const price = parsePrice(values.price, currency);
+  return compact<keyof ItemValues>({
+    name: validateCatalogName(values.name),
+    quantity:
+      storedLength(values.quantity) > MAX_QUANTITY_LENGTH
+        ? i18n.t('validation.quantityTooLong', { count: MAX_QUANTITY_LENGTH })
+        : undefined,
+    description:
+      storedLength(values.description) > MAX_ITEM_DESCRIPTION_LENGTH
+        ? i18n.t('validation.descriptionTooLong', { count: MAX_ITEM_DESCRIPTION_LENGTH })
+        : undefined,
+    price:
+      price === null
+        ? i18n.t('validation.priceInvalid', { example: priceInput(1250, currency) })
+        : price !== undefined && price > MAX_PRICE_MINOR
+          ? i18n.t('validation.priceTooHigh', { max: formatPrice(MAX_PRICE_MINOR, currency) })
+          : undefined,
+  });
+};

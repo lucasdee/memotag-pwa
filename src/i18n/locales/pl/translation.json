@@ -159,7 +159,13 @@
     "descriptionTooLong_few": "Opis może mieć najwyżej {{count, number}} znaki",
     "descriptionTooLong_many": "Opis może mieć najwyżej {{count, number}} znaków",
     "descriptionTooLong_other": "Opis może mieć najwyżej {{count, number}} znaku",
-    "copySuffix": " (kopia)"
+    "copySuffix": " (kopia)",
+    "quantityTooLong_one": "Ilość może mieć najwyżej {{count, number}} znak",
+    "quantityTooLong_few": "Ilość może mieć najwyżej {{count, number}} znaki",
+    "quantityTooLong_many": "Ilość może mieć najwyżej {{count, number}} znaków",
+    "quantityTooLong_other": "Ilość może mieć najwyżej {{count, number}} znaku",
+    "priceInvalid": "Podaj cenę, np. {{example}}",
+    "priceTooHigh": "Cena może wynosić najwyżej {{max}}"
   },
   "profile": {
     "role": "Rola",
@@ -286,6 +292,11 @@
     "deleteTitle": "Usunąć „{{name}}”?",
     "deleteText": "Nie da się go już wybrać na listę zakupów."
   },
+  "myProducts": {
+    "title": "Moje produkty",
+    "intro": "Produkty, które tylko Ty możesz wybierać na swoje listy zakupów, każdy z kategorią, do której domyślnie trafia.",
+    "empty": "Nie masz jeszcze własnych produktów."
+  },
   "memos": {
     "title": "Moje notatki",
     "new": "Nowa notatka",
@@ -370,6 +381,36 @@
     "title": "Usunąć „{{title}}”?",
     "text": "Lista zostanie usunięta u wszystkich, którym ją udostępniono. Tej operacji nie można cofnąć."
   },
+  "items": {
+    "title": "Pozycje",
+    "loading": "Wczytywanie pozycji",
+    "loadFailed": "Nie udało się wczytać pozycji. {{error}}",
+    "empty": "Na liście nie ma jeszcze pozycji.",
+    "total": "Razem: {{total}}",
+    "groupByCategory": "Grupuj według kategorii",
+    "checkedBy": "odhaczona przez {{user}}",
+    "actions": "Więcej opcji dla „{{name}}”",
+    "moveTo": "Przenieś do kategorii",
+    "changeFailed": "Nie udało się zmienić „{{name}}”. {{error}}",
+    "drag": "Przeciągnij „{{name}}” do innej kategorii",
+    "roleDescription": "pozycja do przeniesienia",
+    "dragInstructions": "Aby przenieść pozycję do innej kategorii, naciśnij Spację lub Enter na jej uchwycie, przesuń ją strzałkami i naciśnij Spację lub Enter ponownie, aby ją upuścić, albo Escape, aby anulować. To samo robi „Przenieś do kategorii” w jej menu.",
+    "picked": "Podniesiono „{{name}}”.",
+    "over": "„{{name}}” jest nad kategorią {{category}}.",
+    "dropped": "Przeniesiono „{{name}}” do kategorii {{category}}.",
+    "notMoved": "Nie przeniesiono „{{name}}”.",
+    "editTitle": "Edytuj „{{name}}”",
+    "quantity": "Ilość",
+    "quantityHelp": "Np. 2 kg albo 3 opakowania",
+    "price": "Cena",
+    "note": "Uwagi",
+    "add": "Dodaj pozycję",
+    "addHelp": "Wybierz produkt albo wpisz nazwę i naciśnij Enter",
+    "addFree": "Dodaj „{{name}}”",
+    "addAndSave": "Dodaj „{{name}}” i zapisz w Moich produktach",
+    "mine": "Mój",
+    "onList": "Na liście"
+  },
   "memoForm": {
     "create": "Utwórz notatkę",
     "editTitle": "Edycja notatki",
@@ -426,7 +467,7 @@
     },
     "listAlreadyAssigned": "{{user}} ma już dostęp do tej listy.",
     "listRoleDescriptions": {
-      "USER": "Może czytać listę",
+      "USER": "Może czytać listę i odhaczać pozycje",
       "MOD": "Może też edytować listę i przypisywać użytkowników",
       "ADMIN": "Może też usunąć listę i przypisywać role MOD i ADMIN"
     }

@@ -22,12 +22,10 @@ import { useSearchInUrl } from '../hooks/useSearchInUrl';
 import { useNotice } from '../hooks/useNotice';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage } from '../api/errors';
+import { foldText } from '../utils/format';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const TITLE_SUGGESTIONS = 5;
-
-/** Text as the API's search compares it: without case or accents (ł stays itself, as there). */
-const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** The lists' search, with the user's tags and how many lists carry each, once lists exist. */
 const ListSearch: FC<
@@ -72,7 +70,7 @@ const ShoppingListsPage: FC = () => {
   const titleSuggestions =
     entries && q && q === titleSearch(search.q) && !isPlaceholderData
       ? [...new Set(entries.map(({ list }) => list.title))]
-          .filter((title) => folded(title).includes(folded(q)))
+          .filter((title) => foldText(title).includes(foldText(q)))
           .slice(0, TITLE_SUGGESTIONS)
       : [];
   // Without cancelRefetch: false, a click during a refetch would cancel it and start over.
@@ -80,18 +78,32 @@ const ShoppingListsPage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
-      <Stack direction='row' sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+      <Stack
+        direction='row'
+        sx={{
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1,
+          mb: 3,
+        }}
+      >
         <Typography variant='h4' component='h1'>
           {t('shoppingLists.title')}
         </Typography>
-        <Button
-          component={RouterLink}
-          to='/shopping-lists/new'
-          variant='contained'
-          startIcon={<AddIcon />}
-        >
-          {t('shoppingLists.new')}
-        </Button>
+        <Stack direction='row' spacing={1}>
+          <Button component={RouterLink} to='/shopping-lists/products'>
+            {t('myProducts.title')}
+          </Button>
+          <Button
+            component={RouterLink}
+            to='/shopping-lists/new'
+            variant='contained'
+            startIcon={<AddIcon />}
+          >
+            {t('shoppingLists.new')}
+          </Button>
+        </Stack>
       </Stack>
 
       {entries && !noListsAtAll && (

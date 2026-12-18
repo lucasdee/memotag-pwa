@@ -72,7 +72,7 @@ export default interface Resources {
       "listRoleDescriptions": {
         "ADMIN": "Can also delete the list and assign MODs and ADMINs",
         "MOD": "Can also edit the list and assign users",
-        "USER": "Can read the list"
+        "USER": "Can read the list and check items"
       },
       "role": "Role",
       "roleDescriptions": {
@@ -206,6 +206,36 @@ export default interface Resources {
       "registrationOff": "Registration is turned off.",
       "tagline": "Write memos in markdown, tag them, and share them with others."
     },
+    "items": {
+      "actions": "More actions for {{name}}",
+      "add": "Add an item",
+      "addAndSave": "Add “{{name}}” and save it to My products",
+      "addFree": "Add “{{name}}”",
+      "addHelp": "Pick a product, or type a name and press Enter",
+      "changeFailed": "Could not change “{{name}}”. {{error}}",
+      "checkedBy": "checked by {{user}}",
+      "drag": "Drag {{name}} to another category",
+      "dragInstructions": "To move an item to another category, press Space or Enter on its handle, move it with the arrow keys, and press Space or Enter again to drop it, or Escape to cancel. Its menu’s Move to a category does the same.",
+      "dropped": "{{name}} was moved to {{category}}.",
+      "editTitle": "Edit “{{name}}”",
+      "empty": "No items yet.",
+      "groupByCategory": "Group by category",
+      "loadFailed": "Could not load the items. {{error}}",
+      "loading": "Loading the items",
+      "mine": "Mine",
+      "moveTo": "Move to a category",
+      "notMoved": "{{name}} was not moved.",
+      "note": "Note",
+      "onList": "On the list",
+      "over": "{{name}} is over {{category}}.",
+      "picked": "Picked up {{name}}.",
+      "price": "Price",
+      "quantity": "Quantity",
+      "quantityHelp": "Such as 2 kg or 3 packs",
+      "roleDescription": "movable item",
+      "title": "Items",
+      "total": "Total: {{total}}"
+    },
     "listForm": {
       "conflict": "This list was changed elsewhere since you started editing it. Your changes are still here: save them to replace the other changes, load the other version to drop yours, or keep both by saving yours as a new list.",
       "create": "Create list",
@@ -304,6 +334,11 @@ export default interface Resources {
         "titleLabel": "Search titles"
       },
       "title": "My memos"
+    },
+    "myProducts": {
+      "empty": "You have no products of your own yet.",
+      "intro": "Products only you can pick for your shopping lists, each with the category it goes in by default.",
+      "title": "My products"
     },
     "nav": {
       "memos": "Memos",
@@ -451,6 +486,10 @@ export default interface Resources {
       "passwordTooManyBytes": "Please provide a shorter password. It can be at most 72 bytes, and characters such as accented letters or emoji take more than one byte",
       "passwordTooShort": "Please provide a password that is at least 6 characters long",
       "passwordsDiffer": "The passwords do not match",
+      "priceInvalid": "Please provide a price such as {{example}}",
+      "priceTooHigh": "Please provide a price of at most {{max}}",
+      "quantityTooLong_one": "Please provide a quantity that is at most {{count, number}} character long",
+      "quantityTooLong_other": "Please provide a quantity that is at most {{count, number}} characters long",
       "tagInvalid": "Tags may only contain letters, digits, \"-\" and \"_\", start with a letter or digit, and be at most 32 characters long",
       "titleTooLong_one": "Please provide a title that is at most {{count}} character long",
       "titleTooLong_other": "Please provide a title that is at most {{count}} characters long",

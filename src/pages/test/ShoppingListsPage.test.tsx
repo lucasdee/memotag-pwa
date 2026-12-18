@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { api, authoredBy, mockApi, otherUsers, seedList } from '../../test/handlers';
+import { api, authoredBy, mockApi, otherUsers, seedItem, seedList } from '../../test/handlers';
 import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 
 beforeEach(() => {
@@ -160,28 +160,15 @@ describe('ShoppingListsPage', () => {
 
     it('suggests only the titles that contain the search, ignoring case and accents', async () => {
       seedList({ title: 'Café run', createdAt: '2026-01-01T00:00:00Z' });
-      seedList({ title: 'Office supplies', createdAt: '2026-01-02T00:00:00Z' });
-      // As if the API found Office supplies by an item's name, which this fake doesn't search.
-      server.use(
-        http.get(api('/shopping-lists'), () =>
-          HttpResponse.json({
-            items: mockApi.lists.map(({ list, role }) => ({
-              listUuid: list.uuid,
-              userUuid: mockApi.user.uuid,
-              assignedByUuid: mockApi.user.uuid,
-              assignedAt: list.createdAt,
-              role,
-              list,
-            })),
-            nextCursor: null,
-          }),
-        ),
-      );
+      const office = seedList({ title: 'Office supplies', createdAt: '2026-01-02T00:00:00Z' });
+      // Found by an item's name, so listed but not a title to suggest.
+      seedItem(office, { name: 'Decaf beans' });
       const { user } = renderLists();
       await screen.findByRole('article', { name: 'Office supplies' });
 
-      await user.type(screen.getByRole('combobox', { name: 'Search titles and items' }), 'CAFE');
+      await user.type(screen.getByRole('combobox', { name: 'Search titles and items' }), 'CAF');
 
+      await waitFor(() => expect(listed()).toEqual(['Office supplies', 'Café run']));
       expect(await screen.findByRole('option', { name: 'Café run' })).toBeInTheDocument();
       expect(screen.getAllByRole('option')).toHaveLength(1);
     });

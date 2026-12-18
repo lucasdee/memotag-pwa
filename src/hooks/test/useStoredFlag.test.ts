@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { SHOW_CLOCK_KEY, useStoredFlag } from '../useStoredFlag';
+import { GROUP_BY_CATEGORY_KEY, SHOW_CLOCK_KEY, useStoredFlag } from '../useStoredFlag';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -9,6 +9,16 @@ describe('useStoredFlag', () => {
     const { result } = renderHook(() => useStoredFlag(SHOW_CLOCK_KEY));
 
     expect(result.current[0]).toBe(false);
+  });
+
+  it('can be on until turned off', () => {
+    const { result } = renderHook(() => useStoredFlag(GROUP_BY_CATEGORY_KEY, true));
+    expect(result.current[0]).toBe(true);
+
+    act(() => result.current[1](false));
+
+    expect(result.current[0]).toBe(false);
+    expect(localStorage.getItem(GROUP_BY_CATEGORY_KEY)).toBe('off');
   });
 
   it('starts from the stored value', () => {

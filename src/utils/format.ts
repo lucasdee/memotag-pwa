@@ -2,7 +2,10 @@ import type { UserSummary } from '../api/types';
 import { currentLanguage } from '../i18n/i18n';
 import { formattingLocale } from '../i18n/languagePreference';
 
-/** The locale for dates: the app's language, as the user's browser writes it (see formattingLocale). */
+/**
+ * The locale for dates and prices: the app's language, as the user's browser writes it (see
+ * formattingLocale).
+ */
 const dateLocale = () => formattingLocale(currentLanguage(), navigator.languages);
 
 /** A date from the API (ISO string) in the app's language, e.g. "26 November 2026". */
@@ -35,3 +38,31 @@ export const userLabel = ({
   displayName,
 }: Pick<UserSummary, 'username' | 'displayName'>) =>
   displayName ? `${displayName} (@${username})` : `@${username}`;
+
+/** How many digits the currency's minor unit has: 2 for PLN (grosze), 0 for JPY. */
+export const currencyDigits = (currency: string) =>
+  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+    .maximumFractionDigits ?? 2;
+
+/** A price in the currency's minor unit, as the app's language writes it: "12,50 zł", "$12.50". */
+export const formatPrice = (minor: number, currency: string) =>
+  new Intl.NumberFormat(dateLocale(), { style: 'currency', currency }).format(
+    minor / 10 ** currencyDigits(currency),
+  );
+
+/** A price in the minor unit as a price field shows it, without the currency: "12,50", "12.50". */
+export const priceInput = (minor: number, currency: string) => {
+  const digits = currencyDigits(currency);
+  return new Intl.NumberFormat(dateLocale(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  }).format(minor / 10 ** digits);
+};
+
+/**
+ * Text as the API's searches and unique names compare it: without case or accents. Like there,
+ * letters that don't decompose, such as ł, stay themselves.
+ */
+export const foldText = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();

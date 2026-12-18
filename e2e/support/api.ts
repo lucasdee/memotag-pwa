@@ -10,6 +10,8 @@ import type {
   ShoppingCategory,
   ShoppingList,
   ShoppingListCreateRequest,
+  ShoppingListItem,
+  ShoppingListItemCreateRequest,
   SystemSettings,
   SystemSettingsUpdateRequest,
   User,
@@ -161,8 +163,12 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
     createList: (list: ShoppingListCreateRequest) =>
       post<ShoppingList>('/shopping-lists/create', list, `Creating the list "${list.title}"`),
     /** Adds an item to the shopping list; the user must be allowed to edit it. */
-    addItem: (list: ShoppingList, name: string) =>
-      post(`/shopping-lists/${list.uuid}/items`, { name }, `Adding "${name}" to "${list.title}"`),
+    addItem: (list: ShoppingList, item: ShoppingListItemCreateRequest) =>
+      post<ShoppingListItem>(
+        `/shopping-lists/${list.uuid}/items`,
+        item,
+        `Adding "${item.name}" to "${list.title}"`,
+      ),
     /** Assigns the shopping list to another user with the role. */
     assignList: async (list: ShoppingList, assignee: RegisteredUser, role: Role) => {
       await post(

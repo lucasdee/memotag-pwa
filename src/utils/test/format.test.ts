@@ -1,7 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../../i18n/i18n';
 import { stubBrowserLanguages } from '../../test/browserLanguages';
-import { formatClock, formatDate, formatDateTime, userLabel } from '../format';
+import {
+  currencyDigits,
+  foldText,
+  formatClock,
+  formatDate,
+  formatDateTime,
+  formatPrice,
+  priceInput,
+  userLabel,
+} from '../format';
 
 // In the browser's language: jsdom's is en-US, whatever the machine's locale. The time
 // depends on the machine's time zone, so the expected texts are computed.
@@ -82,5 +91,35 @@ describe('dates in the app’s language', () => {
     stubBrowserLanguages(['de-DE', 'en-US']);
 
     expect(formatDate('2026-01-15T10:00:00.000Z')).toBe('January 15, 2026');
+  });
+});
+
+describe('prices', () => {
+  /** Intl puts no-break spaces in prices; plain ones read better here. */
+  const spaced = (text: string) => text.replace(/\s/g, ' ');
+
+  it('writes a price in the minor unit in the app’s language', async () => {
+    expect(spaced(formatPrice(129999, 'PLN'))).toBe('PLN 1,299.99');
+    expect(formatPrice(1250, 'USD')).toBe('$12.50');
+    expect(priceInput(129999, 'PLN')).toBe('1299.99');
+
+    await i18n.changeLanguage('pl');
+
+    expect(spaced(formatPrice(129999, 'PLN'))).toBe('1299,99 zł');
+    expect(priceInput(1250, 'PLN')).toBe('12,50');
+  });
+
+  it('knows currencies without a minor unit', () => {
+    expect(currencyDigits('PLN')).toBe(2);
+    expect(currencyDigits('JPY')).toBe(0);
+    expect(formatPrice(1250, 'JPY')).toBe('¥1,250');
+    expect(priceInput(1250, 'JPY')).toBe('1250');
+  });
+});
+
+describe('foldText', () => {
+  it('drops case and accents, keeping letters that don’t decompose, like the API', () => {
+    expect(foldText('Crème BRÛLÉE')).toBe('creme brulee');
+    expect(foldText('Łódź')).toBe('łodz');
   });
 });

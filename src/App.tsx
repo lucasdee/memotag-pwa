@@ -19,6 +19,7 @@ import ShoppingListsPage from './pages/ShoppingListsPage';
 import CreateShoppingListPage from './pages/CreateShoppingListPage';
 import ShoppingListPage from './pages/ShoppingListPage';
 import ShoppingListEditorPage from './pages/ShoppingListEditorPage';
+import MyProductsPage from './pages/MyProductsPage';
 import SettingsPage from './pages/SettingsPage';
 import LocalSettingsPage from './pages/LocalSettingsPage';
 import SystemSettingsPage from './pages/SystemSettingsPage';
@@ -41,6 +42,7 @@ export const AppRoutes: FC = () => (
         <Route path='memos/:memoUuid/edit' element={<MemoEditorPage />} />
         <Route path='shopping-lists' element={<ShoppingListsPage />} />
         <Route path='shopping-lists/new' element={<CreateShoppingListPage />} />
+        <Route path='shopping-lists/products' element={<MyProductsPage />} />
         <Route path='shopping-lists/:listUuid' element={<ShoppingListPage />} />
         <Route path='shopping-lists/:listUuid/edit' element={<ShoppingListEditorPage />} />
         <Route path='settings' element={<SettingsPage />}>

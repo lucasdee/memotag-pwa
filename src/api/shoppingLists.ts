@@ -3,6 +3,9 @@ import type {
   ShoppingList,
   ShoppingListAssignment,
   ShoppingListCreateRequest,
+  ShoppingListItem,
+  ShoppingListItemCreateRequest,
+  ShoppingListItemUpdateRequest,
   ShoppingListOnUser,
   ShoppingListOnUserCreateRequest,
   ShoppingListPage,
@@ -53,3 +56,34 @@ export const removeListAssignment = (listUuid: string, userUuid: string) =>
 
 /** The tags on the signed-in user's lists, sorted by name, with how many lists carry each. */
 export const listShoppingListTags = () => authFetch<ShoppingListTagCount[]>('/tags/shopping-lists');
+
+/** A list's items, oldest first. Anyone the list is shared with may read them. */
+export const listItems = (listUuid: string) =>
+  authFetch<ShoppingListItem[]>(`${listEndpoint(listUuid)}/items`);
+
+/** Adds an item; only the list's author, MODs and ADMINs can. At most 200 items a list. */
+export const addItem = (listUuid: string, body: ShoppingListItemCreateRequest) =>
+  authFetch<ShoppingListItem>(`${listEndpoint(listUuid)}/items`, { method: 'POST', body });
+
+const itemEndpoint = (listUuid: string, itemUuid: string) =>
+  `${listEndpoint(listUuid)}/items/${encodeURIComponent(itemUuid)}`;
+
+/** Changes an item; null removes an optional field. The last change wins. */
+export const updateItem = (
+  listUuid: string,
+  itemUuid: string,
+  body: ShoppingListItemUpdateRequest,
+) => authFetch<ShoppingListItem>(itemEndpoint(listUuid, itemUuid), { method: 'PATCH', body });
+
+export const deleteItem = (listUuid: string, itemUuid: string) =>
+  authFetch<void>(itemEndpoint(listUuid, itemUuid), { method: 'DELETE' });
+
+/**
+ * Checks or unchecks an item, which anyone the list is shared with may. It sets the state rather
+ * than toggling it, so two people tapping the same item don't undo each other.
+ */
+export const setItemChecked = (listUuid: string, itemUuid: string, checked: boolean) =>
+  authFetch<ShoppingListItem>(`${itemEndpoint(listUuid, itemUuid)}/checked`, {
+    method: 'PUT',
+    body: { checked },
+  });

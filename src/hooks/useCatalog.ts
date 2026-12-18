@@ -79,16 +79,33 @@ export const useReorderCategories = () => {
 
 /**
  * Products by name from `source`, those whose name contains `search` if it isn't empty. Holds
- * one more than `PRODUCTS_LIMIT` when there are more to find. The previous list stays while a
- * search loads.
+ * one more than `PRODUCTS_LIMIT` when there are more to find.
  */
-export const useProductsQuery = (search: string, source: ProductSearchQuery['source']) =>
-  useQuery({
-    queryKey: [...productsKey, source, search],
-    queryFn: ({ signal }) =>
-      searchProducts({ search: search || undefined, source, limit: PRODUCTS_LIMIT + 1 }, signal),
-    placeholderData: keepPreviousData,
-  });
+const productsQuery = (search: string, source: ProductSearchQuery['source']) => ({
+  queryKey: [...productsKey, source, search],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    searchProducts({ search: search || undefined, source, limit: PRODUCTS_LIMIT + 1 }, signal),
+});
+
+/**
+ * The products of `productsQuery`. The previous list stays while a search loads. Nothing is
+ * loaded while it isn't `enabled`.
+ */
+export const useProductsQuery = (
+  search: string,
+  source: ProductSearchQuery['source'],
+  enabled = true,
+) => useQuery({ ...productsQuery(search, source), placeholderData: keepPreviousData, enabled });
+
+/**
+ * Finds the products of `productsQuery` now, for an action that can't wait for a search typed in
+ * to catch up; from the cache when that search has already loaded them.
+ */
+export const useFindProducts = () => {
+  const queryClient = useQueryClient();
+  return (search: string, source: ProductSearchQuery['source']) =>
+    queryClient.fetchQuery(productsQuery(search, source));
+};
 
 const useRefetchProducts = () => {
   const queryClient = useQueryClient();

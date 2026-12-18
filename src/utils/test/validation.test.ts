@@ -7,6 +7,8 @@ import {
   validateContent,
   validateMemo,
   validateShoppingList,
+  validateItem,
+  parsePrice,
   validateTag,
   validateTags,
   validateTitle,
@@ -320,5 +322,58 @@ describe('in Polish', () => {
     await i18n.changeLanguage('pl');
 
     expect(copyTitle('Zakupy')).toBe('Zakupy (kopia)');
+  });
+});
+
+describe('parsePrice', () => {
+  it.each<[string, string, number | null | undefined]>([
+    ['', 'PLN', undefined],
+    ['  ', 'PLN', undefined],
+    ['0', 'PLN', 0],
+    ['12', 'PLN', 1200],
+    ['12.5', 'PLN', 1250],
+    ['12,50', 'PLN', 1250],
+    ['12.', 'PLN', 1200],
+    ['1 299,99', 'PLN', 129999],
+    ['12.505', 'PLN', null],
+    ['-1', 'PLN', null],
+    ['1.299,99', 'PLN', null],
+    ['twelve', 'PLN', null],
+    ['1250', 'JPY', 1250],
+    ['12.5', 'JPY', null],
+  ])('%j in %s -> %j', (text, currency, minor) => {
+    expect(parsePrice(text, currency)).toBe(minor);
+  });
+});
+
+describe('validateItem', () => {
+  const values = { name: ' Milk ', quantity: '2 l', description: '', price: '3,49' };
+
+  it('reports each invalid field as the API would, in the length it stores', () => {
+    expect(validateItem(values, 'PLN')).toEqual({});
+    expect(
+      validateItem(
+        {
+          name: '  ',
+          quantity: ` ${'a'.repeat(33)} `,
+          description: 'a'.repeat(257),
+          price: '1.234',
+        },
+        'PLN',
+      ),
+    ).toEqual({
+      name: 'Please provide a name that is at least 1 character long',
+      quantity: 'Please provide a quantity that is at most 32 characters long',
+      description: 'Please provide a description that is at most 256 characters long',
+      price: 'Please provide a price such as 12.50',
+    });
+    expect(validateItem({ ...values, quantity: ` ${'a'.repeat(32)} ` }, 'PLN')).toEqual({});
+  });
+
+  it('takes prices up to the API’s limit, given in the major unit', () => {
+    expect(validateItem({ ...values, price: '9999999,99' }, 'PLN')).toEqual({});
+    expect(validateItem({ ...values, price: '10000000' }, 'PLN').price).toMatch(
+      /^Please provide a price of at most PLN\s9,999,999\.99$/,
+    );
   });
 });
