@@ -1,19 +1,31 @@
 // Checks the links in the docs (README.md, CLAUDE.md, docs/*.md): every relative link must
-// lead to a file, and every #anchor to a heading in it, as GitHub names headings. Links into
-// memotag-api's docs on GitHub are checked against its checkout next to this repo (or API_DIR),
-// and skipped with a note when there is none. With the checkout, the API's docs are read too,
-// for their links into this repo's: renaming a heading here would break them, and only this
-// check sees both. Run with `npm run docs:check`; CI runs it with both repos checked out.
+// lead to a file, and every #anchor to a heading in it, as GitHub names headings.
+//
+// memotag-api and memotag-pwa link to each other's docs, and this file is the same in both
+// repos (change both): it reads which one it is from package.json. Links into the other repo's
+// docs on GitHub are checked against its checkout next to this one (or where API_DIR or PWA_DIR
+// says), and skipped with a note when there is none. With the checkout, the other repo's docs
+// are read too, for their links into this one: renaming a heading here would break them.
+// Run with `npm run docs:check`; CI runs it with both repos checked out.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const own = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).name;
+// With another name, links into this repo would be skipped without a word.
+assert(
+  ['memotag-api', 'memotag-pwa'].includes(own),
+  `package.json names "${own}", not memotag-api or memotag-pwa: update scripts/check-links.mjs`,
+);
+const other = own === 'memotag-api' ? 'memotag-pwa' : 'memotag-api';
+const otherDir = process.env[other === 'memotag-api' ? 'API_DIR' : 'PWA_DIR'];
 const repos = {
-  'memotag-pwa': root,
-  'memotag-api': resolve(process.env.API_DIR ?? resolve(root, '../memotag-api')),
+  [own]: root,
+  [other]: resolve(otherDir ?? resolve(root, '..', other)),
 };
+
 /** A repo's README.md, CLAUDE.md and docs/*.md, as absolute paths; none without a checkout. */
 const docsOf = (repo) =>
   existsSync(join(repo, 'docs'))
@@ -26,7 +38,7 @@ const docsOf = (repo) =>
       ].map((name) => join(repo, name))
     : [];
 const ownFiles = docsOf(root);
-const inboundFiles = docsOf(repos['memotag-api']);
+const inboundFiles = docsOf(repos[other]);
 
 /** GitHub's anchor for a heading: lowercase, punctuation dropped, spaces as hyphens. */
 const slug = (heading) =>
@@ -36,7 +48,7 @@ const slug = (heading) =>
     .replace(/[^\p{L}\p{N}\s_-]/gu, '')
     .replace(/ /g, '-');
 
-// Headings of these docs whose anchors other docs link to.
+// Real headings of the two repos' docs, as GitHub names them.
 assert.equal(slug('When `i18n:check` fails'), 'when-i18ncheck-fails');
 assert.equal(slug('Health checks and shutdown'), 'health-checks-and-shutdown');
 assert.equal(slug('Install, offline and updates'), 'install-offline-and-updates');
@@ -74,8 +86,8 @@ for (const file of [...ownFiles, ...inboundFiles]) {
     const line = text.slice(0, match.index).split('\n').length;
     let path;
     const github = target.match(/^https:\/\/github\.com\/lucasdee\/([\w-]+)\/blob\/main\/(.+)$/);
-    // The API's own links are its business: only those into this repo are checked there.
-    if (inbound && github?.[1] !== 'memotag-pwa') continue;
+    // The other repo's own links are its business: only those into this one are checked there.
+    if (inbound && github?.[1] !== own) continue;
     if (github) {
       const repo = repos[github[1]];
       if (!repo) continue;
@@ -103,7 +115,7 @@ for (const repo of skipped) {
 }
 for (const problem of problems) console.error(problem);
 console.log(
-  `${ownFiles.length} files checked, and ${inboundFiles.length} of memotag-api's for links here: ` +
+  `${ownFiles.length} files checked, and ${inboundFiles.length} of ${other}'s for links here: ` +
     `${problems.length} broken link(s)`,
 );
 process.exitCode = problems.length > 0 ? 1 : 0;

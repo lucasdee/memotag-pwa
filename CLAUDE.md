@@ -55,7 +55,7 @@ src/
   **/test/*.test.ts(x)   unit tests next to the code they cover
 e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
 docs/                    the reference and guides the README indexes (features, architecture, PWA, i18n, development, testing, deployment)
-scripts/                 e2e-local.mjs, sync-api-types.mjs, check-links.mjs (the docs' links)
+scripts/                 e2e-local.mjs, sync-api-types.mjs, check-links.mjs (the docs' links; the same file as memotag-api's)
 public/.htaccess         Apache/LiteSpeed rewrite and cache rules, copied into dist/
 ```
 
