@@ -14,8 +14,8 @@ type Props = {
  * suits every theme. `data-icon` lets tests find it.
  */
 const CategoryLabel: FC<Props> = ({ name, icon }) => {
-  // An icon the API added after this version of the app was loaded has no drawing here yet: it
-  // shows only the name until the app is reloaded, rather than a gap and a request for "undefined".
+  // An icon the API added after this version of the app was built has no drawing here: it shows
+  // only the name, rather than a gap and a request for "undefined".
   const src = icon ? (ICON_FILES as Partial<Record<string, string>>)[icon] : undefined;
   if (!src) return name;
   return (
