@@ -26,9 +26,18 @@ import {
 import type { KindTexts, SharedKind } from '../../hooks/useSharing';
 
 // Texts that name the kind of item, one flat map each, which i18next-cli can follow.
-const TITLE_LABEL = { memo: 'memos.search.titleLabel' } as const satisfies KindTexts;
-const TAG_COUNT = { memo: 'memos.search.tagCount' } as const satisfies KindTexts;
-const MATCH_LABEL = { memo: 'memos.search.matchLabel' } as const satisfies KindTexts;
+const TITLE_LABEL = {
+  memo: 'memos.search.titleLabel',
+  list: 'shoppingLists.search.titleLabel',
+} as const satisfies KindTexts;
+const TAG_COUNT = {
+  memo: 'memos.search.tagCount',
+  list: 'shoppingLists.search.tagCount',
+} as const satisfies KindTexts;
+const MATCH_LABEL = {
+  memo: 'memos.search.matchLabel',
+  list: 'shoppingLists.search.matchLabel',
+} as const satisfies KindTexts;
 
 /** The API's limits: `q` is at most a title's length, and at most 10 tags filter at once. */
 const MAX_SEARCH_LENGTH = 128;

@@ -26,12 +26,20 @@ import type { Role, UserSummary } from '../../api/types';
 
 // Texts that name the kind of item, one flat map each, which i18next-cli can follow. The role
 // descriptions are kept for i18next-cli by a pattern in i18next.config.ts instead.
-const ALREADY_ASSIGNED = { memo: 'assign.alreadyAssigned' } as const satisfies KindTexts;
+const ALREADY_ASSIGNED = {
+  memo: 'assign.alreadyAssigned',
+  list: 'assign.listAlreadyAssigned',
+} as const satisfies KindTexts;
 const ROLE_DESCRIPTIONS = {
   memo: {
     USER: 'assign.roleDescriptions.USER',
     MOD: 'assign.roleDescriptions.MOD',
     ADMIN: 'assign.roleDescriptions.ADMIN',
+  },
+  list: {
+    USER: 'assign.listRoleDescriptions.USER',
+    MOD: 'assign.listRoleDescriptions.MOD',
+    ADMIN: 'assign.listRoleDescriptions.ADMIN',
   },
 } as const satisfies Record<SharedKind, Record<Role, string>>;
 

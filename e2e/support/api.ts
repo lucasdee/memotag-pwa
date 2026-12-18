@@ -8,6 +8,8 @@ import type {
   RegisterRequest,
   Role,
   ShoppingCategory,
+  ShoppingList,
+  ShoppingListCreateRequest,
   SystemSettings,
   SystemSettingsUpdateRequest,
   User,
@@ -154,6 +156,20 @@ export const apiAs = async (request: APIRequestContext, user: TestUser) => {
       if (!response.ok() && response.status() !== 404) {
         throw await failed(`Deleting ${path}`, response);
       }
+    },
+    /** Creates a shopping list; the user is its author. */
+    createList: (list: ShoppingListCreateRequest) =>
+      post<ShoppingList>('/shopping-lists/create', list, `Creating the list "${list.title}"`),
+    /** Adds an item to the shopping list; the user must be allowed to edit it. */
+    addItem: (list: ShoppingList, name: string) =>
+      post(`/shopping-lists/${list.uuid}/items`, { name }, `Adding "${name}" to "${list.title}"`),
+    /** Assigns the shopping list to another user with the role. */
+    assignList: async (list: ShoppingList, assignee: RegisteredUser, role: Role) => {
+      await post(
+        '/shopping-lists/assign',
+        { listUuid: list.uuid, userUuid: assignee.uuid, role },
+        `Assigning the list "${list.title}" to ${assignee.username}`,
+      );
     },
     /** Assigns the memo to another user with the role. */
     assign: async (memo: Memo, assignee: RegisteredUser, role: Role) => {

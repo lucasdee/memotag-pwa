@@ -18,6 +18,13 @@ import type {
   RegisterRequest,
   Role,
   ShoppingCategory,
+  ShoppingList,
+  ShoppingListAssignment,
+  ShoppingListCreateRequest,
+  ShoppingListEntry,
+  ShoppingListOnUser,
+  ShoppingListOnUserCreateRequest,
+  ShoppingListUpdateRequest,
   SystemSettings,
   SystemSettingsUpdateRequest,
   User,
@@ -79,6 +86,9 @@ type MockAssignee = { userUuid: string; role: Role; assignedByUuid?: string };
  */
 export type MockMemo = { memo: Memo; role: Role; assignees: MockAssignee[] };
 
+/** A shopping list in the fake API, like a `MockMemo`. */
+export type MockList = { list: ShoppingList; role: Role; assignees: MockAssignee[] };
+
 /**
  * State of the fake API. `session` stands for a valid refresh-token cookie: while it
  * is set, /auth/refresh succeeds. Tests change it directly, e.g. to start signed in.
@@ -91,6 +101,8 @@ export const mockApi = {
   validTokens: new Set<string>(),
   /** The signed-in user's memos. */
   memos: [] as MockMemo[],
+  /** The signed-in user's shopping lists. */
+  lists: [] as MockList[],
   /** Set once `DELETE /users/me` succeeded. */
   accountDeleted: false,
   /** The system settings, which only a user with the global role ADMIN may change. */
@@ -173,6 +185,43 @@ export const seedMemo = (
   return entry;
 };
 
+let listCount = 0;
+
+/**
+ * Adds a shopping list to the signed-in user's lists, like `seedMemo`: theirs unless the author
+ * fields say otherwise. It has no items unless the counts say so.
+ */
+export const seedList = (
+  overrides: Partial<Omit<ShoppingList, 'uuid' | 'updatedAt'>> & { role?: Role } = {},
+): MockList => {
+  const n = ++listCount;
+  const { role = 'ADMIN', ...list } = overrides;
+  const createdAt = list.createdAt ?? new Date(Date.UTC(2026, 1, n)).toISOString();
+  const entry: MockList = {
+    list: {
+      uuid: `00000000-0000-4000-9000-${String(n).padStart(12, '0')}`,
+      title: `List ${n}`,
+      description: '',
+      ...authoredBy(mockApi.user),
+      createdAt,
+      updatedAt: createdAt,
+      updatedByUuid: null,
+      updatedByUsername: null,
+      updatedByDisplayName: null,
+      version: 1,
+      tags: [],
+      itemCount: 0,
+      checkedCount: 0,
+      completed: false,
+      ...list,
+    },
+    role,
+    assignees: [],
+  };
+  mockApi.lists.push(entry);
+  return entry;
+};
+
 /** Tags the way the API stores them: lowercased, unique, sorted. */
 const storedTags = (tags: string[] = []) =>
   [...new Set(tags.map((tag) => tag.trim().toLowerCase()))].sort();
@@ -189,12 +238,14 @@ export const resetMockApi = () => {
   mockApi.password = TEST_PASSWORD;
   mockApi.validTokens.clear();
   mockApi.memos = [];
+  mockApi.lists = [];
   mockApi.accountDeleted = false;
   mockApi.settings = { registrationEnabled: true, currency: 'PLN' };
   mockApi.globalRoles = {};
   mockApi.categories = [];
   mockApi.products = [];
   memoCount = 0;
+  listCount = 0;
 };
 
 /** Adds a shopping category at the end, as a MOD would, and returns it. */
@@ -299,16 +350,20 @@ const knownUser = (uuid: string): UserSummary => {
 };
 
 /**
- * Everyone a memo is assigned to, like `GET /memos/{memoUuid}/assignments`: its author,
+ * Everyone a memo or list is assigned to, like `GET /memos/{memoUuid}/assignments`: its author,
  * the signed-in user (assigned by the author) and the other assignees.
  */
-const assignmentsOf = ({ memo, role, assignees }: MockMemo): MemoAssignment[] => {
+const assignmentsOf = (
+  item: Pick<Memo, 'authorUuid' | 'createdAt'>,
+  role: Role,
+  assignees: MockAssignee[],
+): MemoAssignment[] => {
   const me = mockApi.user.uuid;
   const rows: MockAssignee[] = [];
-  if (memo.authorUuid !== me && !assignees.some((a) => a.userUuid === memo.authorUuid)) {
-    rows.push({ userUuid: memo.authorUuid, role: 'ADMIN', assignedByUuid: memo.authorUuid });
+  if (item.authorUuid !== me && !assignees.some((a) => a.userUuid === item.authorUuid)) {
+    rows.push({ userUuid: item.authorUuid, role: 'ADMIN', assignedByUuid: item.authorUuid });
   }
-  rows.push({ userUuid: me, role, assignedByUuid: memo.authorUuid });
+  rows.push({ userUuid: me, role, assignedByUuid: item.authorUuid });
   rows.push(...assignees);
   return rows.map(({ userUuid, role, assignedByUuid = me }) => {
     const user = knownUser(userUuid);
@@ -318,7 +373,7 @@ const assignmentsOf = ({ memo, role, assignees }: MockMemo): MemoAssignment[] =>
       username: user.username,
       displayName: user.displayName ?? null,
       role,
-      assignedAt: memo.createdAt,
+      assignedAt: item.createdAt,
       assignedByUuid,
       assignedByUsername: by.username,
       assignedByDisplayName: by.displayName ?? null,
@@ -339,6 +394,64 @@ const mayRemove = (myRole: Role, target: MemoAssignment) => {
     return true;
   }
   return myRole === 'ADMIN' || (myRole === 'MOD' && target.role === 'USER');
+};
+
+const LIST_NO_ACCESS = 'Shopping list not found or you do not have access to it';
+
+const findList = (uuid: unknown) => mockApi.lists.find((entry) => entry.list.uuid === uuid);
+
+const listOnUser = ({ list, role }: MockList): ShoppingListEntry => ({
+  listUuid: list.uuid,
+  userUuid: mockApi.user.uuid,
+  assignedByUuid: mockApi.user.uuid,
+  assignedAt: list.createdAt,
+  role,
+  list,
+});
+
+type Pageable = { uuid: string; title: string; createdAt: string; tags: string[] };
+
+/**
+ * A page like the API's `GET /memos` and `GET /shopping-lists`: newest first (ties by uuid),
+ * `limit` (20 by default) entries after `cursor`, filtered by `q` in the title and by `tags`
+ * with `match`. The cursor is this fake's own; the app passes it back without reading it.
+ */
+const pageOf = <T, E>(
+  request: Request,
+  entries: T[],
+  itemOf: (entry: T) => Pageable,
+  toItem: (entry: T) => E,
+) => {
+  const query = new URL(request.url).searchParams;
+  const limit = Number(query.get('limit') ?? 20);
+  const cursor = query.get('cursor');
+  const q = foldText(query.get('q') ?? '');
+  const tags = storedTags(query.getAll('tags'));
+  const matches = (entry: T) => {
+    const item = itemOf(entry);
+    const hasTag = (tag: string) => item.tags.includes(tag);
+    return (
+      foldText(item.title).includes(q) &&
+      (tags.length === 0 || (query.get('match') === 'any' ? tags.some(hasTag) : tags.every(hasTag)))
+    );
+  };
+  const position = (entry: T) => `${itemOf(entry).createdAt}|${itemOf(entry).uuid}`;
+  const newestFirst = entries.filter(matches).sort((a, b) => (position(a) < position(b) ? 1 : -1));
+  const rest = cursor ? newestFirst.filter((entry) => position(entry) < cursor) : newestFirst;
+  const page = rest.slice(0, limit);
+  return HttpResponse.json({
+    items: page.map(toItem),
+    nextCursor: rest.length > limit ? position(page[page.length - 1]) : null,
+  });
+};
+
+/** How many of the given tag lists carry each tag, by name. */
+const tagCounts = (tagLists: string[][]) => {
+  const counts = new Map<string, number>();
+  for (const tags of tagLists) {
+    for (const tag of tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return [...counts].sort(([a], [b]) => a.localeCompare(b));
 };
 
 /** Handlers for every endpoint the app calls, behaving like the real API. */
@@ -590,38 +703,18 @@ export const handlers = [
     mockApi.session = false;
     mockApi.validTokens.clear();
     mockApi.memos = [];
+    mockApi.lists = [];
     return new HttpResponse(null, {
       status: 204,
       headers: { 'Set-Cookie': 'refreshToken=; Path=/auth; Max-Age=0' },
     });
   }),
 
-  // Like the API: newest first (ties by uuid), `limit` (20 by default) memos after `cursor`,
-  // filtered by `q` in the title and by `tags` with `match`. The cursor is this fake's own; the
-  // app passes it back without reading it.
-  http.get(api('/memos'), ({ request }) => {
-    if (!isAuthorized(request)) return unauthorized();
-    const query = new URL(request.url).searchParams;
-    const limit = Number(query.get('limit') ?? 20);
-    const cursor = query.get('cursor');
-    const q = foldText(query.get('q') ?? '');
-    const tags = storedTags(query.getAll('tags'));
-    const hasTag = (memo: Memo) => (tag: string) => memo.tags.includes(tag);
-    const matches = ({ memo }: MockMemo) =>
-      foldText(memo.title).includes(q) &&
-      (tags.length === 0 ||
-        (query.get('match') === 'any' ? tags.some(hasTag(memo)) : tags.every(hasTag(memo))));
-    const position = ({ memo }: MockMemo) => `${memo.createdAt}|${memo.uuid}`;
-    const newestFirst = mockApi.memos
-      .filter(matches)
-      .sort((a, b) => (position(a) < position(b) ? 1 : -1));
-    const rest = cursor ? newestFirst.filter((entry) => position(entry) < cursor) : newestFirst;
-    const page = rest.slice(0, limit);
-    return HttpResponse.json({
-      items: page.map(listEntry),
-      nextCursor: rest.length > limit ? position(page[page.length - 1]) : null,
-    });
-  }),
+  http.get(api('/memos'), ({ request }) =>
+    isAuthorized(request)
+      ? pageOf(request, mockApi.memos, ({ memo }) => memo, listEntry)
+      : unauthorized(),
+  ),
 
   http.post(api('/memos/create'), async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
@@ -712,14 +805,18 @@ export const handlers = [
   http.get(api('/memos/:memoUuid/assignments'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
-    return entry ? HttpResponse.json(assignmentsOf(entry)) : forbidden('MEMO_NO_ACCESS', NO_ACCESS);
+    return entry
+      ? HttpResponse.json(assignmentsOf(entry.memo, entry.role, entry.assignees))
+      : forbidden('MEMO_NO_ACCESS', NO_ACCESS);
   }),
 
   http.delete(api('/memos/:memoUuid/assignments/:userUuid'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     const entry = findMemo(params.memoUuid);
     if (!entry) return forbidden('MEMO_NO_ACCESS', NO_ACCESS);
-    const target = assignmentsOf(entry).find((a) => a.userUuid === params.userUuid);
+    const target = assignmentsOf(entry.memo, entry.role, entry.assignees).find(
+      (a) => a.userUuid === params.userUuid,
+    );
     if (!target) {
       return errorResponse(404, 'NOT_ASSIGNED', 'The user is not assigned to the memo');
     }
@@ -742,15 +839,174 @@ export const handlers = [
 
   http.get(api('/tags'), ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
-    const counts = new Map<string, number>();
-    for (const { memo } of mockApi.memos) {
-      for (const tag of memo.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    const counts = tagCounts(mockApi.memos.map(({ memo }) => memo.tags));
+    return HttpResponse.json(counts.map(([name, memoCount]) => ({ name, memoCount })));
+  }),
+
+  http.get(api('/tags/shopping-lists'), ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const counts = tagCounts(mockApi.lists.map(({ list }) => list.tags));
+    return HttpResponse.json(counts.map(([name, listCount]) => ({ name, listCount })));
+  }),
+
+  // Like the API, except that `q` only searches the titles: the API searches the items' names too.
+  http.get(api('/shopping-lists'), ({ request }) =>
+    isAuthorized(request)
+      ? pageOf(request, mockApi.lists, ({ list }) => list, listOnUser)
+      : unauthorized(),
+  ),
+
+  http.post(api('/shopping-lists/create'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const body = (await request.json()) as ShoppingListCreateRequest;
+    const { list } = seedList({
+      title: body.title,
+      description: body.description ?? '',
+      tags: storedTags(body.tags),
+      createdAt: new Date().toISOString(),
+    });
+    return HttpResponse.json(list, { status: 201 });
+  }),
+
+  http.get(api('/shopping-lists/:listUuid'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    return entry
+      ? HttpResponse.json(listOnUser(entry))
+      : forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+  }),
+
+  http.patch(api('/shopping-lists/:listUuid'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (entry.list.authorUuid !== mockApi.user.uuid && entry.role === 'USER') {
+      return forbidden(
+        'SHOPPING_LIST_EDIT_FORBIDDEN',
+        "Only the shopping list's author, ADMINs and MODs can edit it",
+      );
     }
-    return HttpResponse.json(
-      [...counts]
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([name, memoCount]) => ({ name, memoCount })),
+    const { title, description, tags, expectedVersion } =
+      (await request.json()) as ShoppingListUpdateRequest;
+    if (expectedVersion !== undefined && expectedVersion !== entry.list.version) {
+      return errorResponse(
+        409,
+        'SHOPPING_LIST_CHANGED',
+        'This shopping list was changed since you started editing it',
+      );
+    }
+    if (title === undefined && description === undefined && tags === undefined) {
+      return HttpResponse.json(entry.list);
+    }
+    entry.list = {
+      ...entry.list,
+      ...(title !== undefined && { title }),
+      ...(description !== undefined && { description }),
+      ...(tags !== undefined && { tags: storedTags(tags) }),
+      version: entry.list.version + 1,
+      updatedAt: new Date().toISOString(),
+      ...updatedBy(mockApi.user),
+    };
+    return HttpResponse.json(entry.list);
+  }),
+
+  http.delete(api('/shopping-lists/:listUuid'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (entry.list.authorUuid !== mockApi.user.uuid && entry.role !== 'ADMIN') {
+      return forbidden(
+        'SHOPPING_LIST_DELETE_FORBIDDEN',
+        "Only the shopping list's author and ADMINs can delete it",
+      );
+    }
+    mockApi.lists = mockApi.lists.filter((other) => other !== entry);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post(api('/shopping-lists/assign'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const body = (await request.json()) as ShoppingListOnUserCreateRequest;
+    const { listUuid, userUuid, role = 'USER' } = body;
+    const entry = findList(listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (entry.role === 'USER') {
+      return forbidden(
+        'SHOPPING_LIST_ASSIGN_FORBIDDEN',
+        'Only users with sufficient permissions can assign shopping lists to other users',
+      );
+    }
+    if (entry.role === 'MOD' && role !== 'USER') {
+      return forbidden(
+        'SHOPPING_LIST_ROLE_NOT_ASSIGNABLE',
+        `Only the shopping list's ADMINs can assign the ${role} role`,
+      );
+    }
+    if (!otherUsers.some((u) => u.uuid === userUuid)) {
+      return errorResponse(404, 'USER_NOT_FOUND', 'User not found');
+    }
+    if (entry.assignees.some((a) => a.userUuid === userUuid)) {
+      return errorResponse(
+        409,
+        'SHOPPING_LIST_ALREADY_ASSIGNED',
+        'The user is already assigned to the shopping list',
+      );
+    }
+    entry.assignees.push({ userUuid, role });
+    const assigned: ShoppingListOnUser = {
+      listUuid,
+      userUuid,
+      assignedByUuid: mockApi.user.uuid,
+      assignedAt: new Date().toISOString(),
+      role,
+    };
+    return HttpResponse.json(assigned, { status: 201 });
+  }),
+
+  http.get(api('/shopping-lists/:listUuid/assignments'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    const assignments: ShoppingListAssignment[] = assignmentsOf(
+      entry.list,
+      entry.role,
+      entry.assignees,
     );
+    return HttpResponse.json(assignments);
+  }),
+
+  http.delete(api('/shopping-lists/:listUuid/assignments/:userUuid'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    const target = assignmentsOf(entry.list, entry.role, entry.assignees).find(
+      (a) => a.userUuid === params.userUuid,
+    );
+    if (!target) {
+      return errorResponse(
+        404,
+        'SHOPPING_LIST_NOT_ASSIGNED',
+        'The user is not assigned to the shopping list',
+      );
+    }
+    if (target.userUuid === entry.list.authorUuid) {
+      return forbidden(
+        'SHOPPING_LIST_AUTHOR_NOT_REMOVABLE',
+        "The shopping list's author can't be removed from it",
+      );
+    }
+    if (!mayRemove(entry.role, target)) {
+      return forbidden(
+        'SHOPPING_LIST_ASSIGNMENT_REMOVE_FORBIDDEN',
+        "Only the shopping list's ADMINs, its MODs (for USERs) and whoever assigned the user, with a role at least as high, can remove this assignment",
+      );
+    }
+    if (target.userUuid === mockApi.user.uuid) {
+      mockApi.lists = mockApi.lists.filter((other) => other !== entry);
+    } else {
+      entry.assignees = entry.assignees.filter((a) => a.userUuid !== target.userUuid);
+    }
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get(api('/users'), ({ request }) => {

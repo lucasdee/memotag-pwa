@@ -6,7 +6,7 @@ import type { MemoListItem } from '../../api/types';
 import { memoPermissions } from '../../utils/permissions';
 import { memoPath } from '../../utils/paths';
 import MemoActions from './MemoActions';
-import MemoMeta from './MemoMeta';
+import SharedMeta from '../shared/SharedMeta';
 import MemoTags from './MemoTags';
 import MarkdownViewer from '../markdown/MarkdownViewer';
 
@@ -42,7 +42,7 @@ const MemoCard: FC<Props> = ({ item, currentUserUuid, onAssign, onDelete }) => {
             {memo.title}
           </Link>
         </Typography>
-        <MemoMeta item={item} currentUserUuid={currentUserUuid} />
+        <SharedMeta item={memo} role={item.role} currentUserUuid={currentUserUuid} />
         <Box sx={{ mt: 1.5 }}>
           <MarkdownViewer value={memo.content} maxLines={8} onOverflowChange={setClamped} />
         </Box>

@@ -29,7 +29,10 @@ import { canRemoveAssignment } from '../../utils/permissions';
 import { formatDate, userLabel } from '../../utils/format';
 
 // Texts that name the kind of item, one flat map each, which i18next-cli can follow.
-const LOAD_FAILED = { memo: 'assignees.loadFailed' } as const satisfies KindTexts;
+const LOAD_FAILED = {
+  memo: 'assignees.loadFailed',
+  list: 'assignees.listLoadFailed',
+} as const satisfies KindTexts;
 
 type Props = {
   /** The memo or other shared item, with the signed-in user's role on it. */

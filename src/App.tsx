@@ -15,6 +15,10 @@ import MemosPage from './pages/MemosPage';
 import CreateMemoPage from './pages/CreateMemoPage';
 import MemoPage from './pages/MemoPage';
 import MemoEditorPage from './pages/MemoEditorPage';
+import ShoppingListsPage from './pages/ShoppingListsPage';
+import CreateShoppingListPage from './pages/CreateShoppingListPage';
+import ShoppingListPage from './pages/ShoppingListPage';
+import ShoppingListEditorPage from './pages/ShoppingListEditorPage';
 import SettingsPage from './pages/SettingsPage';
 import LocalSettingsPage from './pages/LocalSettingsPage';
 import SystemSettingsPage from './pages/SystemSettingsPage';
@@ -35,6 +39,10 @@ export const AppRoutes: FC = () => (
         <Route path='memos/new' element={<CreateMemoPage />} />
         <Route path='memos/:memoUuid' element={<MemoPage />} />
         <Route path='memos/:memoUuid/edit' element={<MemoEditorPage />} />
+        <Route path='shopping-lists' element={<ShoppingListsPage />} />
+        <Route path='shopping-lists/new' element={<CreateShoppingListPage />} />
+        <Route path='shopping-lists/:listUuid' element={<ShoppingListPage />} />
+        <Route path='shopping-lists/:listUuid/edit' element={<ShoppingListEditorPage />} />
         <Route path='settings' element={<SettingsPage />}>
           <Route index element={<Navigate to='local' replace />} />
           <Route path='local' element={<LocalSettingsPage />} />

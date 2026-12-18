@@ -17,6 +17,7 @@ import {
 import type { SvgIconComponent } from '@mui/icons-material';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import StickyNote2Icon from '@mui/icons-material/StickyNote2';
+import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
@@ -32,14 +33,15 @@ import type { LabelKey } from '../i18n/i18n';
 const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
   { to: '/profile', labelKey: 'nav.profile', Icon: AccountCircleIcon },
   { to: '/memos', labelKey: 'nav.memos', Icon: StickyNote2Icon },
+  { to: '/shopping-lists', labelKey: 'nav.shoppingLists', Icon: ShoppingCartIcon },
   { to: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon },
 ];
 
 /**
  * The signed-in part of the app: a top bar with the logo, navigation, logout and, when turned
- * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones the
- * navigation and Log out are in a menu, as they don't fit next to the logo, and the date, time
- * and battery stay left of its button.
+ * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones and
+ * tablets held upright (below 900 px) the navigation and Log out are in a menu, as the four
+ * links don't fit next to the logo, and the date, time and battery stay left of its button.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
  * page with unsaved changes asks first. When turned on in Settings > Local, it keeps the
  * screen on while a signed-in page is visible.
@@ -52,7 +54,7 @@ const AppLayout: FC = () => {
   const [loggingOut, setLoggingOut] = useState(false);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   // noSsr reads the screen width on the first render, so phones never paint the wide bar.
-  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'), { noSsr: true });
+  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'), { noSsr: true });
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const menuId = useId();
   const closeMenu = () => setMenuAnchor(null);

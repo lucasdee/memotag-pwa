@@ -18,6 +18,7 @@
   "nav": {
     "profile": "Profil",
     "memos": "Notatki",
+    "shoppingLists": "Zakupy",
     "settings": "Ustawienia",
     "menu": "Menu"
   },
@@ -154,6 +155,10 @@
     "contentTooLong_few": "Treść może mieć najwyżej {{count, number}} znaki",
     "contentTooLong_many": "Treść może mieć najwyżej {{count, number}} znaków",
     "contentTooLong_other": "Treść może mieć najwyżej {{count, number}} znaku",
+    "descriptionTooLong_one": "Opis może mieć najwyżej {{count, number}} znak",
+    "descriptionTooLong_few": "Opis może mieć najwyżej {{count, number}} znaki",
+    "descriptionTooLong_many": "Opis może mieć najwyżej {{count, number}} znaków",
+    "descriptionTooLong_other": "Opis może mieć najwyżej {{count, number}} znaku",
     "copySuffix": " (kopia)"
   },
   "profile": {
@@ -322,6 +327,49 @@
     "gone": "Ta notatka już nie istnieje albo nie masz już do niej dostępu. Widzisz jej ostatnią wczytaną wersję.",
     "refreshFailed": "Nie udało się odświeżyć notatki, więc to może nie być jej najnowsza wersja. {{error}}"
   },
+  "shoppingLists": {
+    "title": "Listy zakupów",
+    "new": "Nowa lista",
+    "loading": "Wczytywanie list zakupów",
+    "loadFailed": "Nie udało się wczytać list zakupów. {{error}}",
+    "emptyTitle": "Nie masz jeszcze list zakupów",
+    "emptyText": "Tutaj pojawią się listy, które utworzysz, i te, które udostępnią Ci inni.",
+    "createFirst": "Utwórz pierwszą listę",
+    "loadMoreFailed": "Nie udało się wczytać kolejnych list. {{error}}",
+    "progress": "Odhaczono {{checked}} z {{total}}",
+    "completed": "Gotowa",
+    "search": {
+      "titleLabel": "Szukaj w tytułach i pozycjach",
+      "tagCount_one": "{{count, number}} lista",
+      "tagCount_few": "{{count, number}} listy",
+      "tagCount_many": "{{count, number}} list",
+      "tagCount_other": "{{count, number}} listy",
+      "matchLabel": "Pokaż listy z",
+      "noMatches": "Żadna lista nie pasuje do wyszukiwania"
+    }
+  },
+  "shoppingList": {
+    "backToLists": "Wróć do list zakupów",
+    "backToList": "Wróć do listy",
+    "loading": "Wczytywanie listy",
+    "notFound": "Ta lista nie istnieje albo nie masz do niej dostępu.",
+    "loadFailed": "Nie udało się wczytać listy. {{error}}",
+    "gone": "Ta lista już nie istnieje albo nie masz już do niej dostępu. Widzisz jej ostatnią wczytaną wersję.",
+    "refreshFailed": "Nie udało się odświeżyć listy, więc to może nie być jej najnowsza wersja. {{error}}"
+  },
+  "listForm": {
+    "create": "Utwórz listę",
+    "editTitle": "Edycja listy",
+    "description": "Opis (opcjonalnie)",
+    "restoredChangedSince": "Lista została od tego czasu zmieniona; zapisanie zastąpi te zmiany.",
+    "conflict": "Ta lista została zmieniona w innym miejscu po rozpoczęciu edycji. Twoje zmiany nadal tu są: zapisz je, aby zastąpić tamte zmiany, wczytaj tamtą wersję, aby porzucić swoje, albo zachowaj obie, zapisując swoje jako nową listę.",
+    "saveAsNew": "Zapisz jako nową listę",
+    "locked": "Twoich zmian nie można już zapisać w tej liście: została usunięta albo nie możesz już jej edytować. Zmiany nadal tu są, więc możesz zapisać je jako nową listę."
+  },
+  "deleteShoppingList": {
+    "title": "Usunąć „{{title}}”?",
+    "text": "Lista zostanie usunięta u wszystkich, którym ją udostępniono. Tej operacji nie można cofnąć."
+  },
   "memoForm": {
     "create": "Utwórz notatkę",
     "editTitle": "Edycja notatki",
@@ -345,6 +393,7 @@
     "created": "Utworzono „{{title}}”",
     "saved": "Zapisano „{{title}}”",
     "savedAsNew": "Zapisano zmiany jako nową notatkę „{{title}}”",
+    "savedAsNewList": "Zapisano zmiany jako nową listę „{{title}}”",
     "deleted": "Usunięto „{{title}}”",
     "left": "Opuszczono „{{title}}”",
     "assigned": "Przypisano notatkę użytkownikowi {{user}} z rolą {{role}}",
@@ -361,7 +410,8 @@
     "author": "Autor",
     "you": "Ty",
     "assignedBy": "Przypisane przez {{user}}, {{date}}",
-    "assignedByYou": "Przypisane przez Ciebie, {{date}}"
+    "assignedByYou": "Przypisane przez Ciebie, {{date}}",
+    "listLoadFailed": "Nie udało się wczytać, komu udostępniono listę. {{error}}"
   },
   "assign": {
     "title": "Przypisz „{{title}}”",
@@ -373,6 +423,12 @@
       "USER": "Może czytać notatkę",
       "MOD": "Może też edytować notatkę i przypisywać użytkowników",
       "ADMIN": "Może też usunąć notatkę i przypisywać role MOD i ADMIN"
+    },
+    "listAlreadyAssigned": "{{user}} ma już dostęp do tej listy.",
+    "listRoleDescriptions": {
+      "USER": "Może czytać listę",
+      "MOD": "Może też edytować listę i przypisywać użytkowników",
+      "ADMIN": "Może też usunąć listę i przypisywać role MOD i ADMIN"
     }
   },
   "userSearch": {
@@ -387,7 +443,9 @@
     "leaveTitle": "Opuścić „{{title}}”?",
     "removeTitle": "Odebrać dostęp: {{user}}?",
     "leaveText": "Notatka zniknie z Twojej listy i stracisz do niej dostęp, dopóki ktoś znów Ci jej nie przypisze.",
-    "removeText": "{{user}} straci dostęp do „{{title}}”."
+    "removeText": "{{user}} straci dostęp do „{{title}}”.",
+    "listNotAssigned": "Ten użytkownik nie ma już dostępu do listy.",
+    "listLeaveText": "Lista zniknie z Twoich list i stracisz do niej dostęp, dopóki ktoś znów Ci jej nie przypisze."
   },
   "deleteMemo": {
     "title": "Usunąć „{{title}}”?",

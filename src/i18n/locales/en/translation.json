@@ -18,6 +18,7 @@
   "nav": {
     "profile": "Profile",
     "memos": "Memos",
+    "shoppingLists": "Shopping",
     "settings": "Settings",
     "menu": "Menu"
   },
@@ -148,6 +149,8 @@
     "contentTooShort": "Please provide content that is at least 3 characters long",
     "contentTooLong_one": "Please provide content that is at most {{count}} character long",
     "contentTooLong_other": "Please provide content that is at most {{count}} characters long",
+    "descriptionTooLong_one": "Please provide a description that is at most {{count}} character long",
+    "descriptionTooLong_other": "Please provide a description that is at most {{count}} characters long",
     "copySuffix": " (copy)"
   },
   "profile": {
@@ -314,6 +317,47 @@
     "gone": "This memo no longer exists, or you no longer have access to it. What you see is how it was.",
     "refreshFailed": "Could not refresh the memo, so this may not be its latest version. {{error}}"
   },
+  "shoppingLists": {
+    "title": "Shopping lists",
+    "new": "New list",
+    "loading": "Loading shopping lists",
+    "loadFailed": "Could not load your shopping lists. {{error}}",
+    "emptyTitle": "No shopping lists yet",
+    "emptyText": "Lists you create, and lists others share with you, show up here.",
+    "createFirst": "Create your first list",
+    "loadMoreFailed": "Could not load more lists. {{error}}",
+    "progress": "{{checked}} of {{total}} checked",
+    "completed": "Completed",
+    "search": {
+      "titleLabel": "Search titles and items",
+      "tagCount_one": "{{count, number}} list",
+      "tagCount_other": "{{count, number}} lists",
+      "matchLabel": "Show lists with",
+      "noMatches": "No lists match your search"
+    }
+  },
+  "shoppingList": {
+    "backToLists": "Back to shopping lists",
+    "backToList": "Back to the list",
+    "loading": "Loading the list",
+    "notFound": "This list doesn’t exist, or you don’t have access to it.",
+    "loadFailed": "Could not load the list. {{error}}",
+    "gone": "This list no longer exists, or you no longer have access to it. What you see is how it was.",
+    "refreshFailed": "Could not refresh the list, so this may not be its latest version. {{error}}"
+  },
+  "listForm": {
+    "create": "Create list",
+    "editTitle": "Edit list",
+    "description": "Description (optional)",
+    "restoredChangedSince": "The list has been changed since; saving replaces those changes.",
+    "conflict": "This list was changed elsewhere since you started editing it. Your changes are still here: save them to replace the other changes, load the other version to drop yours, or keep both by saving yours as a new list.",
+    "saveAsNew": "Save as a new list",
+    "locked": "Your changes can’t be saved to this list any more: it was deleted, or you may no longer edit it. They are still here, so you can save them as a new list."
+  },
+  "deleteShoppingList": {
+    "title": "Delete “{{title}}”?",
+    "text": "The list is deleted for everyone it is shared with. This can’t be undone."
+  },
   "memoForm": {
     "create": "Create memo",
     "editTitle": "Edit memo",
@@ -335,6 +379,7 @@
     "created": "Created “{{title}}”",
     "saved": "Saved “{{title}}”",
     "savedAsNew": "Saved your changes as a new memo, “{{title}}”",
+    "savedAsNewList": "Saved your changes as a new list, “{{title}}”",
     "deleted": "Deleted “{{title}}”",
     "left": "You left “{{title}}”",
     "assigned": "Assigned to {{user}} as {{role}}",
@@ -351,7 +396,8 @@
     "author": "Author",
     "you": "You",
     "assignedBy": "Assigned by {{user}} on {{date}}",
-    "assignedByYou": "Assigned by you on {{date}}"
+    "assignedByYou": "Assigned by you on {{date}}",
+    "listLoadFailed": "Could not load who the list is shared with. {{error}}"
   },
   "assign": {
     "title": "Assign “{{title}}”",
@@ -363,6 +409,12 @@
       "USER": "Can read the memo",
       "MOD": "Can also edit the memo and assign users",
       "ADMIN": "Can also delete the memo and assign MODs and ADMINs"
+    },
+    "listAlreadyAssigned": "{{user}} is already assigned to this list.",
+    "listRoleDescriptions": {
+      "USER": "Can read the list",
+      "MOD": "Can also edit the list and assign users",
+      "ADMIN": "Can also delete the list and assign MODs and ADMINs"
     }
   },
   "userSearch": {
@@ -377,7 +429,9 @@
     "leaveTitle": "Leave “{{title}}”?",
     "removeTitle": "Remove {{user}}?",
     "leaveText": "The memo will no longer show up in your list, and you’ll lose access to it until someone assigns you again.",
-    "removeText": "{{user}} will lose access to “{{title}}”."
+    "removeText": "{{user}} will lose access to “{{title}}”.",
+    "listNotAssigned": "This user is no longer assigned to the list.",
+    "listLeaveText": "The list will no longer show up in your lists, and you’ll lose access to it until someone assigns you again."
   },
   "deleteMemo": {
     "title": "Delete “{{title}}”?",

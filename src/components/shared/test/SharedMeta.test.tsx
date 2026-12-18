@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import MemoMeta from '../MemoMeta';
-import type { Memo, MemoListItem, Role } from '../../../api/types';
+import SharedMeta from '../SharedMeta';
+import type { Memo, Role } from '../../../api/types';
 import i18n from '../../../i18n/i18n';
 import { formatDate } from '../../../utils/format';
 import { makeMemo } from '../../../test/memos';
@@ -16,21 +16,14 @@ const editedByBob: Partial<Memo> = {
 };
 
 const renderMeta = (memo: Partial<Memo>, currentUserUuid: string, role: Role = 'ADMIN') => {
-  const item: MemoListItem = {
-    memoUuid: 'm-1',
-    userUuid: currentUserUuid,
-    assignedByUuid: 'u-1',
-    assignedAt: CREATED,
-    role,
-    memo: makeMemo({ createdAt: CREATED, ...memo }),
-  };
-  render(<MemoMeta item={item} currentUserUuid={currentUserUuid} showModified />);
+  const item = makeMemo({ createdAt: CREATED, ...memo });
+  render(<SharedMeta item={item} role={role} currentUserUuid={currentUserUuid} showModified />);
 };
 
 /** A line of the details, "Created …" or "Modified …", with the chip that ends it. */
 const line = (start: string) => screen.getByText(new RegExp(`^${start} `));
 
-describe('MemoMeta', () => {
+describe('SharedMeta', () => {
   it('shows when the user created the memo, and no edit before there was one', () => {
     renderMeta({}, 'u-1');
 

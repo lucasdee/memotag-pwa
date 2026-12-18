@@ -7,11 +7,20 @@ import { errorMessage, hasStatus } from '../../api/errors';
 import type { KindTexts, SharedKind } from '../../hooks/useSharing';
 
 // Texts that name the kind of item, one flat map each, which i18next-cli can follow.
-const LOADING = { memo: 'memo.loading' } as const satisfies KindTexts;
-const NOT_FOUND = { memo: 'memo.notFound' } as const satisfies KindTexts;
-const LOAD_FAILED = { memo: 'memo.loadFailed' } as const satisfies KindTexts;
-const GONE = { memo: 'memo.gone' } as const satisfies KindTexts;
-const REFRESH_FAILED = { memo: 'memo.refreshFailed' } as const satisfies KindTexts;
+const LOADING = { memo: 'memo.loading', list: 'shoppingList.loading' } as const satisfies KindTexts;
+const NOT_FOUND = {
+  memo: 'memo.notFound',
+  list: 'shoppingList.notFound',
+} as const satisfies KindTexts;
+const LOAD_FAILED = {
+  memo: 'memo.loadFailed',
+  list: 'shoppingList.loadFailed',
+} as const satisfies KindTexts;
+const GONE = { memo: 'memo.gone', list: 'shoppingList.gone' } as const satisfies KindTexts;
+const REFRESH_FAILED = {
+  memo: 'memo.refreshFailed',
+  list: 'shoppingList.refreshFailed',
+} as const satisfies KindTexts;
 
 type Props<T> = {
   kind: SharedKind;

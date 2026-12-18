@@ -21,8 +21,9 @@ export default defineConfig({
     defaultNS: 'translation',
     primaryLanguage: 'en',
     // Keys built at run time from the API's codes and roles: `apiErrors.${code}`,
-    // `assign.roleDescriptions.${role}`. The types check those against ErrorCode and Role.
-    preservePatterns: ['apiErrors.*', 'assign.roleDescriptions.*'],
+    // `assign.roleDescriptions.${role}` (and the lists' `assign.listRoleDescriptions`). The types
+    // check those against ErrorCode and Role.
+    preservePatterns: ['apiErrors.*', 'assign.roleDescriptions.*', 'assign.listRoleDescriptions.*'],
   },
   lint: {
     // Custom components' props (CenteredCard's title, SharedForm's submitLabel) are text too.
@@ -42,7 +43,7 @@ export default defineConfig({
     checkTranslationPlaceholders: 'error',
   },
   status: {
-    ignoreKeys: ['apiErrors.*', 'assign.roleDescriptions.*'],
+    ignoreKeys: ['apiErrors.*', 'assign.roleDescriptions.*', 'assign.listRoleDescriptions.*'],
   },
   types: {
     input: ['src/i18n/locales/en/*.json'],

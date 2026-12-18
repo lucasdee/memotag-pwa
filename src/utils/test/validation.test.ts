@@ -6,6 +6,7 @@ import {
   normalizeTags,
   validateContent,
   validateMemo,
+  validateShoppingList,
   validateTag,
   validateTags,
   validateTitle,
@@ -242,6 +243,26 @@ describe('validateMemo', () => {
     expect(validateMemo({ title: '', content: '', tags: ['bad tag'] })).toEqual({
       title: expect.stringMatching(/title/),
       content: expect.stringMatching(/content/),
+      tags: expect.stringMatching(/^Tags may only contain/),
+    });
+  });
+});
+
+describe('validateShoppingList', () => {
+  it('checks the title and tags like a memo, but takes any description up to the limit', () => {
+    expect(validateShoppingList({ title: 'Food', content: '', tags: [] })).toEqual({});
+    expect(
+      validateShoppingList({ title: 'Food', content: 'a'.repeat(MAX_CONTENT_LENGTH), tags: [] }),
+    ).toEqual({});
+    expect(
+      validateShoppingList({
+        title: '',
+        content: 'a'.repeat(MAX_CONTENT_LENGTH + 1),
+        tags: ['bad tag'],
+      }),
+    ).toEqual({
+      title: expect.stringMatching(/title/),
+      content: `Please provide a description that is at most ${MAX_CONTENT_LENGTH} characters long`,
       tags: expect.stringMatching(/^Tags may only contain/),
     });
   });

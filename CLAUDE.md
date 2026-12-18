@@ -41,9 +41,9 @@ src/
                          auth.ts / memos.ts / users.ts / settings.ts (one function per endpoint), types.ts, generated/api.ts
   auth/                  AuthProvider, useAuth, RequireAuth, PublicOnly
   pages/                 one component per route
-  components/            AppLayout (app bar, Log out), dialogs, memos/, markdown/
+  components/            AppLayout (app bar, Log out), dialogs, memos/, shoppingLists/, shared/ (both kinds), markdown/
   components/markdown/   MarkdownEditor / MarkdownViewer (lazy entry points), Milkdown and CodeMirror internals
-  hooks/                 useMemos (queries + mutations), useUserSearch, useUnsavedChangesGuard, useNotice, …
+  hooks/                 useMemos, useShoppingLists (queries + mutations), useSharing, useUserSearch, useUnsavedChangesGuard, useNotice, …
   theme/                 theme preference (localStorage) and createAppTheme (light, dark, extraDark)
   i18n/                  i18n.ts (the i18next instance, initI18n, setLanguagePreference, LabelKey),
                          locales/<lang>/translation.json (the texts: en, pl), languagePreference.ts and
@@ -90,6 +90,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - Query keys are hierarchical: `memoKey(uuid)` starts with `memosKey`, and `assignmentsKey(uuid)` with `memoKey(uuid)`, so invalidating the list refetches open memos and dropping a memo drops its assignees. Keep new memo-related keys under them. The list is `memoListKey`, also under `memosKey`, and each search adds its `MemoSearch` after it (`useMemosQuery`). A new search then starts from the first page, as the API's cursor isn't tied to the filter, and `useForgetMemo` reaches every searched list through `setQueriesData({ queryKey: memoListKey })`.
 - Memos and tag counts change together: mutations that change memos invalidate both (`useInvalidateMemos`). Deleting or leaving a memo removes it from the cache at once (`useForgetMemo`), so a page still showing it doesn't refetch it and get a 403.
+- Shopping lists follow every memo rule above and in Forms and navigation, with their own keys (`shoppingListsKey` > `listKey(uuid)` > `listAssignmentsKey(uuid)`, `listListKey`, `listTagsKey`) and hooks (`useShoppingLists.ts`), and their own error codes (`SHOPPING_LIST_*`). A change to how memos are shared, loaded, searched or edited usually belongs in `components/shared/` and so reaches both.
 
 **Forms and navigation**
 
@@ -112,7 +113,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Browser storage**
 
-- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, `topBarClock`, `topBarBattery` and `keepScreenOn` (`on` or `off`, through `useStoredFlag`), and `memoDraft:<userUuid>:<memoUuid|new>`. Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
+- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, `topBarClock`, `topBarBattery` and `keepScreenOn` (`on` or `off`, through `useStoredFlag`), and `memoDraft:<userUuid>:<memoUuid|new>` and `listDraft:<userUuid>:<listUuid|new>` (`utils/memoDrafts.ts`). Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
 
 **Markdown**
 

@@ -8,7 +8,7 @@ import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import MemoActions from '../components/memos/MemoActions';
 import Assignees from '../components/shared/Assignees';
 import SharedLoader from '../components/shared/SharedLoader';
-import MemoMeta from '../components/memos/MemoMeta';
+import SharedMeta from '../components/shared/SharedMeta';
 import MemoTags from '../components/memos/MemoTags';
 import MarkdownViewer from '../components/markdown/MarkdownViewer';
 import { useAuth } from '../auth/useAuth';
@@ -58,7 +58,7 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
         <Typography variant='h5' component='h1' gutterBottom sx={{ wordBreak: 'break-word' }}>
           {memo.title}
         </Typography>
-        <MemoMeta item={item} currentUserUuid={user?.uuid} showModified />
+        <SharedMeta item={memo} role={item.role} currentUserUuid={user?.uuid} showModified />
         <Box sx={{ mt: 1.5, mb: 3 }}>
           <MemoActions
             variant='page'

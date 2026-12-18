@@ -1,25 +1,40 @@
 import type { FC, ReactNode } from 'react';
 import { Chip, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import type { MemoListItem } from '../../api/types';
+import type { Memo, Role } from '../../api/types';
 import { formatDate } from '../../utils/format';
 import { isAuthor } from '../../utils/permissions';
-import UserChip from './UserChip';
+import UserChip from '../memos/UserChip';
+
+/** What the details need of a memo or shopping list: who wrote and last edited it, and when. */
+type Authored = Pick<
+  Memo,
+  | 'authorUuid'
+  | 'authorUsername'
+  | 'authorDisplayName'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'updatedByUuid'
+  | 'updatedByUsername'
+  | 'updatedByDisplayName'
+>;
 
 type Props = {
-  item: MemoListItem;
-  /** The signed-in user's uuid, to tell whether they wrote or last edited the memo. */
+  item: Authored;
+  /** The signed-in user's role on it. */
+  role: Role;
+  /** The signed-in user's uuid, to tell whether they wrote or last edited it. */
   currentUserUuid: string | undefined;
-  /** Whether to show who last edited the memo, which the memo's page does and the list doesn't. */
+  /** Whether to show who last edited it, which its page does and the list doesn't. */
   showModified?: boolean;
 };
 
 /**
- * When a memo was created and by whom, with `showModified` when it was last edited and by
- * whom (once it has been), and the user's role on it unless they wrote it. Side by side on
- * wide screens, one below the other on narrow ones.
+ * When a memo or other shared item was created and by whom, with `showModified` when it was
+ * last edited and by whom (once it has been), and the user's role on it unless they wrote it.
+ * Side by side on wide screens, one below the other on narrow ones.
  */
-const MemoMeta: FC<Props> = ({ item: { memo, role }, currentUserUuid, showModified = false }) => {
+const SharedMeta: FC<Props> = ({ item: memo, role, currentUserUuid, showModified = false }) => {
   const { t } = useTranslation();
   return (
     <Stack
@@ -66,4 +81,4 @@ const MetaLine: FC<{ text: string; children: ReactNode }> = ({ text, children })
   </Typography>
 );
 
-export default MemoMeta;
+export default SharedMeta;

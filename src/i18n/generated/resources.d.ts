@@ -68,6 +68,12 @@ export default interface Resources {
     "assign": {
       "alreadyAssigned": "{{user}} is already assigned to this memo.",
       "chooseUser": "Please choose a user",
+      "listAlreadyAssigned": "{{user}} is already assigned to this list.",
+      "listRoleDescriptions": {
+        "ADMIN": "Can also delete the list and assign MODs and ADMINs",
+        "MOD": "Can also edit the list and assign users",
+        "USER": "Can read the list"
+      },
       "role": "Role",
       "roleDescriptions": {
         "ADMIN": "Can also delete the memo and assign MODs and ADMINs",
@@ -83,6 +89,7 @@ export default interface Resources {
       "author": "Author",
       "leave": "Leave",
       "list": "Assignees",
+      "listLoadFailed": "Could not load who the list is shared with. {{error}}",
       "loadFailed": "Could not load who the memo is shared with. {{error}}",
       "loading": "Loading assignees",
       "remove": "Remove",
@@ -149,6 +156,10 @@ export default interface Resources {
       "text": "The memo is deleted for everyone it is shared with. This can’t be undone.",
       "title": "Delete “{{title}}”?"
     },
+    "deleteShoppingList": {
+      "text": "The list is deleted for everyone it is shared with. This can’t be undone.",
+      "title": "Delete “{{title}}”?"
+    },
     "editor": {
       "bold": "Bold",
       "bulletedList": "Bulleted list",
@@ -194,6 +205,15 @@ export default interface Resources {
       "accountDeleted": "Your account and your memos have been deleted.",
       "registrationOff": "Registration is turned off.",
       "tagline": "Write memos in markdown, tag them, and share them with others."
+    },
+    "listForm": {
+      "conflict": "This list was changed elsewhere since you started editing it. Your changes are still here: save them to replace the other changes, load the other version to drop yours, or keep both by saving yours as a new list.",
+      "create": "Create list",
+      "description": "Description (optional)",
+      "editTitle": "Edit list",
+      "locked": "Your changes can’t be saved to this list any more: it was deleted, or you may no longer edit it. They are still here, so you can save them as a new list.",
+      "restoredChangedSince": "The list has been changed since; saving replaces those changes.",
+      "saveAsNew": "Save as a new list"
     },
     "localSettings": {
       "batteryUnsupported": "This browser doesn’t report the battery level.",
@@ -289,7 +309,8 @@ export default interface Resources {
       "memos": "Memos",
       "menu": "Menu",
       "profile": "Profile",
-      "settings": "Settings"
+      "settings": "Settings",
+      "shoppingLists": "Shopping"
     },
     "notices": {
       "assigned": "Assigned to {{user}} as {{role}}",
@@ -298,7 +319,8 @@ export default interface Resources {
       "left": "You left “{{title}}”",
       "removed": "Removed {{user}}",
       "saved": "Saved “{{title}}”",
-      "savedAsNew": "Saved your changes as a new memo, “{{title}}”"
+      "savedAsNew": "Saved your changes as a new memo, “{{title}}”",
+      "savedAsNewList": "Saved your changes as a new list, “{{title}}”"
     },
     "productSettings": {
       "add": "Add product",
@@ -337,6 +359,8 @@ export default interface Resources {
     "removeAssignment": {
       "leaveText": "The memo will no longer show up in your list, and you’ll lose access to it until someone assigns you again.",
       "leaveTitle": "Leave “{{title}}”?",
+      "listLeaveText": "The list will no longer show up in your lists, and you’ll lose access to it until someone assigns you again.",
+      "listNotAssigned": "This user is no longer assigned to the list.",
       "notAssigned": "This user is no longer assigned to the memo.",
       "removeText": "{{user}} will lose access to “{{title}}”.",
       "removeTitle": "Remove {{user}}?"
@@ -349,6 +373,34 @@ export default interface Resources {
         "system": "System"
       },
       "title": "Settings"
+    },
+    "shoppingList": {
+      "backToList": "Back to the list",
+      "backToLists": "Back to shopping lists",
+      "gone": "This list no longer exists, or you no longer have access to it. What you see is how it was.",
+      "loadFailed": "Could not load the list. {{error}}",
+      "loading": "Loading the list",
+      "notFound": "This list doesn’t exist, or you don’t have access to it.",
+      "refreshFailed": "Could not refresh the list, so this may not be its latest version. {{error}}"
+    },
+    "shoppingLists": {
+      "completed": "Completed",
+      "createFirst": "Create your first list",
+      "emptyText": "Lists you create, and lists others share with you, show up here.",
+      "emptyTitle": "No shopping lists yet",
+      "loadFailed": "Could not load your shopping lists. {{error}}",
+      "loadMoreFailed": "Could not load more lists. {{error}}",
+      "loading": "Loading shopping lists",
+      "new": "New list",
+      "progress": "{{checked}} of {{total}} checked",
+      "search": {
+        "matchLabel": "Show lists with",
+        "noMatches": "No lists match your search",
+        "tagCount_one": "{{count, number}} list",
+        "tagCount_other": "{{count, number}} lists",
+        "titleLabel": "Search titles and items"
+      },
+      "title": "Shopping lists"
     },
     "systemSettings": {
       "adminsOnly": "Only administrators can change them.",
@@ -386,6 +438,8 @@ export default interface Resources {
       "contentTooLong_other": "Please provide content that is at most {{count}} characters long",
       "contentTooShort": "Please provide content that is at least 3 characters long",
       "copySuffix": " (copy)",
+      "descriptionTooLong_one": "Please provide a description that is at most {{count}} character long",
+      "descriptionTooLong_other": "Please provide a description that is at most {{count}} characters long",
       "displayNameTooLong": "Please provide a display name that is at most 64 characters long",
       "emailInvalid": "Please provide a valid email address",
       "emailTooLong": "Please provide an email address that is at most 128 characters long",
