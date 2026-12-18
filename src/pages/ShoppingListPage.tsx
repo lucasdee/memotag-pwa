@@ -11,6 +11,7 @@ import Assignees from '../components/shared/Assignees';
 import SharedLoader from '../components/shared/SharedLoader';
 import SharedMeta from '../components/shared/SharedMeta';
 import DeleteShoppingListDialog from '../components/shoppingLists/DeleteShoppingListDialog';
+import ListItems from '../components/shoppingLists/ListItems';
 import MemoTags from '../components/memos/MemoTags';
 import MarkdownViewer from '../components/markdown/MarkdownViewer';
 import { useAuth } from '../auth/useAuth';
@@ -25,12 +26,14 @@ import { memoSectionSx } from '../components/memos/memoSectionSx';
 
 /**
  * One shopping list, for everyone it is shared with, with the actions their role on it allows:
- * its title, description and tags, and below them who it is shared with.
+ * its title, description and tags, then its items, then who it is shared with. Refetched every
+ * 15 s while open.
  */
 const ShoppingListPage: FC = () => {
   const { listUuid = '' } = useParams();
   const { t } = useTranslation();
-  const query = useShoppingListQuery(listUuid);
+  // Polled, so changes others make to it show up while it is open, like its items'.
+  const query = useShoppingListQuery(listUuid, { polled: true });
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
@@ -96,6 +99,9 @@ const ShoppingListView: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
         {list.description && <MarkdownViewer value={list.description} />}
         <MemoTags tags={list.tags} />
       </Box>
+      <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
+        <ListItems entry={entry} />
+      </Paper>
       <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
         <Assignees
           target={listTarget(entry)}

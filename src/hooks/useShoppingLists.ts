@@ -2,22 +2,31 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query';
 import {
+  addItem,
   createShoppingList,
+  deleteItem,
   deleteShoppingList,
   getShoppingList,
+  listItems,
   listShoppingLists,
   listShoppingListTags,
+  setItemChecked,
+  updateItem,
   updateShoppingList,
 } from '../api/shoppingLists';
 import { ApiError, hasStatus } from '../api/errors';
 import { NO_MEMO_SEARCH, type MemoSearch } from './useMemos';
 import type {
   ShoppingListEntry,
+  ShoppingListItem,
+  ShoppingListItemCreateRequest,
+  ShoppingListItemUpdateRequest,
   ShoppingListOnUser,
   ShoppingListPage,
   ShoppingListUpdateRequest,
@@ -37,6 +46,16 @@ export const listKey = (listUuid: string) => [...shoppingListsKey, listUuid] as 
 /** A list's assignees, under `listKey`, so they are refetched and dropped with it. */
 export const listAssignmentsKey = (listUuid: string) =>
   [...listKey(listUuid), 'assignments'] as const;
+/** A list's items, under `listKey`, so they are refetched and dropped with it. */
+export const itemsKey = (listUuid: string) => [...listKey(listUuid), 'items'] as const;
+
+/**
+ * How often an open list and its items are refetched, so what others add or check shows up
+ * (React Query pauses it while the tab is hidden). After a 403 it stops: the list is gone.
+ */
+export const LIST_POLL_MS = 15_000;
+const poll = ({ state }: { state: { error: Error | null } }) =>
+  hasStatus(state.error, 403) ? false : LIST_POLL_MS;
 
 /** The loaded pages' entries in order, keeping those that include their list (all do). */
 const entries = (data: InfiniteData<ShoppingListPage>): ShoppingListEntry[] =>
@@ -66,10 +85,11 @@ export const useShoppingListsQuery = (search: MemoSearch = NO_MEMO_SEARCH) =>
     placeholderData: keepPreviousData,
   });
 
-/** One list with the signed-in user's role on it. */
-export const useShoppingListQuery = (listUuid: string) =>
+/** One list with the signed-in user's role on it; with `polled`, refetched every 15 s. */
+export const useShoppingListQuery = (listUuid: string, { polled = false } = {}) =>
   useQuery({
     queryKey: listKey(listUuid),
+    refetchInterval: polled && poll,
     queryFn: async (): Promise<ShoppingListEntry> => {
       const entry = await getShoppingList(listUuid);
       // The API always includes the list here; this only narrows the type.
@@ -143,4 +163,133 @@ export const useDeleteShoppingList = () => {
     mutationFn: deleteShoppingList,
     onSuccess: (_data, listUuid) => forget(listUuid),
   });
+};
+
+/** A list's items, oldest first, refetched every 15 s while it is open. */
+export const useListItemsQuery = (listUuid: string) =>
+  useQuery({
+    queryKey: itemsKey(listUuid),
+    queryFn: () => listItems(listUuid),
+    refetchInterval: poll,
+  });
+
+/**
+ * After an item changed: refetches the items, and the list and the lists for their counts. A 403
+ * (the list is gone, or the user may no longer edit it), a 404 (the item is gone) or a 409 (the
+ * list is full) means the items shown are out of date too.
+ */
+const useRefreshItems = () => {
+  const queryClient = useQueryClient();
+  return (listUuid: string) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: itemsKey(listUuid) }),
+      queryClient.invalidateQueries({ queryKey: listKey(listUuid), exact: true }),
+      queryClient.invalidateQueries({ queryKey: listListKey }),
+    ]);
+};
+
+/** Puts the API's answer for an item in the cached items at once, before the refetch. */
+const useSetItems = () => {
+  const queryClient = useQueryClient();
+  return (listUuid: string, change: (items: ShoppingListItem[]) => ShoppingListItem[]) =>
+    queryClient.setQueryData<ShoppingListItem[]>(
+      itemsKey(listUuid),
+      (items) => items && change(items),
+    );
+};
+
+const replaced = (item: ShoppingListItem) => (items: ShoppingListItem[]) =>
+  items.map((other) => (other.uuid === item.uuid ? item : other));
+
+type ItemTarget = { listUuid: string; itemUuid: string };
+
+export const useAddItem = () => {
+  const refresh = useRefreshItems();
+  const setItems = useSetItems();
+  return useMutation({
+    mutationFn: ({ listUuid, item }: { listUuid: string; item: ShoppingListItemCreateRequest }) =>
+      addItem(listUuid, item),
+    // Not waiting for the refetch: the item shows already, and the next one can be added.
+    onSuccess: (item, { listUuid }) => {
+      setItems(listUuid, (items) => [...items, item]);
+      void refresh(listUuid);
+    },
+    onError: (error, { listUuid }) => {
+      if (hasStatus(error, 403, 409)) void refresh(listUuid);
+    },
+  });
+};
+
+export const useDeleteItem = () => {
+  const refresh = useRefreshItems();
+  const setItems = useSetItems();
+  return useMutation({
+    mutationFn: ({ listUuid, itemUuid }: ItemTarget) => deleteItem(listUuid, itemUuid),
+    onSuccess: (_data, { listUuid, itemUuid }) => {
+      setItems(listUuid, (items) => items.filter((item) => item.uuid !== itemUuid));
+      void refresh(listUuid);
+    },
+    onError: (error, { listUuid }) => {
+      if (hasStatus(error, 403, 404)) void refresh(listUuid);
+    },
+  });
+};
+
+const itemChangeKey = (listUuid: string) => ['itemChange', listUuid] as const;
+
+/** A change to an item: its new check state, or new values for its fields. */
+type ItemChange = {
+  item: ShoppingListItem;
+  changes: ShoppingListItemUpdateRequest & { checked?: boolean };
+};
+
+/**
+ * Saves changes to the list's items. Until the API has them, the items show them already
+ * (`usePendingChanges`), so a dragged item doesn't jump back and a check shows at once; if saving
+ * fails, they show what they had again. The list's changes are sent one at a time, so they reach
+ * the API in the order they were made: checking and at once unchecking an item leaves it unchecked.
+ */
+const useItemChange = (
+  listUuid: string,
+  save: (itemUuid: string, changes: ItemChange['changes']) => Promise<ShoppingListItem>,
+) => {
+  const refresh = useRefreshItems();
+  const setItems = useSetItems();
+  return useMutation({
+    mutationKey: itemChangeKey(listUuid),
+    scope: { id: itemChangeKey(listUuid).join(':') },
+    mutationFn: ({ item, changes }: ItemChange) => save(item.uuid, changes),
+    onSuccess: (item) => setItems(listUuid, replaced(item)),
+    // Also after success: a refetch that started before the change could bring the old values,
+    // and this one cancels it. Not waited for, so the next change goes out at once: a change still
+    // waiting shows over whatever the refetch brings.
+    onSettled: () => {
+      void refresh(listUuid);
+    },
+  });
+};
+
+/** Checks or unchecks an item; anyone the list is shared with may. */
+export const useCheckItem = (listUuid: string) =>
+  useItemChange(listUuid, (itemUuid, { checked = false }) =>
+    setItemChecked(listUuid, itemUuid, checked),
+  );
+
+/** Changes an item's fields or category; only the list's author, MODs and ADMINs may. */
+export const useUpdateItem = (listUuid: string) =>
+  useItemChange(listUuid, (itemUuid, changes) => updateItem(listUuid, itemUuid, changes));
+
+/**
+ * The changes to the list's items still being saved, by item: what the items show meanwhile,
+ * over what was loaded, so a refetch can't undo them. Later changes win.
+ */
+export const usePendingChanges = (listUuid: string): Map<string, ItemChange['changes']> => {
+  const pending = new Map<string, ItemChange['changes']>();
+  for (const { item, changes } of useMutationState({
+    filters: { mutationKey: itemChangeKey(listUuid), status: 'pending' },
+    select: (mutation) => mutation.state.variables as ItemChange,
+  })) {
+    pending.set(item.uuid, { ...pending.get(item.uuid), ...changes });
+  }
+  return pending;
 };

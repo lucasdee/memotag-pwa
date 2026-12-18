@@ -103,7 +103,7 @@ test('the lists are searched by title, item names and tags, kept in the address'
   await api.createList({ title: 'Garden food', tags: ['home'] });
   const office = await api.createList({ title: 'Office supplies', tags: ['shop'] });
   // Found by an item's name.
-  await api.addItem(office, 'Food for the plants');
+  await api.addItem(office, { name: 'Food for the plants' });
   const page = await pageFor(alice);
   await gotoLists(page);
 

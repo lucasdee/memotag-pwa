@@ -1,22 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { QueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import {
+  itemsKey,
+  LIST_POLL_MS,
   listAssignmentsKey,
   listKey,
   listListKey,
   listTagsKey,
   LIST_PAGE_SIZE,
   shoppingListsKey,
+  useAddItem,
+  useCheckItem,
   useCreateShoppingList,
   useDeleteShoppingList,
+  useListItemsQuery,
+  usePendingChanges,
   useListTagsQuery,
   useShoppingListQuery,
   useShoppingListsQuery,
   useUpdateShoppingList,
 } from '../useShoppingLists';
-import { api, mockApi, seedList } from '../../test/handlers';
+import { api, mockApi, seedItem, seedList } from '../../test/handlers';
 import { server } from '../../test/server';
 import { createTestQueryClient, queryClientWrapper } from '../../test/renderWithProviders';
 
@@ -167,4 +173,98 @@ describe('mutations', () => {
     expect(queryClient.getQueryState(listAssignmentsKey(list.uuid))).toBeUndefined();
     expect(mockApi.lists).toHaveLength(1);
   });
+});
+
+describe('items', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('useListItemsQuery refetches the items every 15 s, so others’ changes show up', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const entry = seedList();
+    seedItem(entry, { name: 'Milk' });
+    const { result } = renderHook(() => useListItemsQuery(entry.list.uuid), { wrapper });
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+
+    seedItem(entry, { name: 'Eggs' });
+    await act(() => vi.advanceTimersByTimeAsync(LIST_POLL_MS));
+
+    await waitFor(() =>
+      expect(result.current.data?.map((item) => item.name)).toEqual(['Milk', 'Eggs']),
+    );
+  });
+
+  it('useAddItem shows the new item at once, and refetches the counts', async () => {
+    const entry = seedList();
+    queryClient.setQueryData(itemsKey(entry.list.uuid), []);
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useAddItem(), { wrapper });
+
+    await act(() =>
+      result.current.mutateAsync({ listUuid: entry.list.uuid, item: { name: 'Milk' } }),
+    );
+
+    expect(queryClient.getQueryData(itemsKey(entry.list.uuid))).toEqual(entry.items);
+    expect(entry.list.itemCount).toBe(1);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: listListKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: listKey(entry.list.uuid), exact: true });
+  });
+
+  it('useCheckItem shows checks at once, and saves them in the order they were made', async () => {
+    const entry = seedList();
+    const item = seedItem(entry, { name: 'Milk' });
+    const sent: boolean[] = [];
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.put(api('/shopping-lists/:listUuid/items/:itemUuid/checked'), async ({ request }) => {
+        sent.push(((await request.clone().json()) as { checked: boolean }).checked);
+        // The first one is slow: the second must still wait for it.
+        if (sent.length === 1) await held;
+        return undefined;
+      }),
+    );
+    const { result } = renderHook(
+      () => ({
+        check: useCheckItem(entry.list.uuid),
+        pending: usePendingChanges(entry.list.uuid),
+      }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.check.mutate({ item, changes: { checked: true } });
+      result.current.check.mutate({ item, changes: { checked: false } });
+    });
+
+    await waitFor(() => expect(result.current.pending.get(item.uuid)).toEqual({ checked: false }));
+    expect(sent).toEqual([true]);
+    release();
+    await waitFor(() => expect(result.current.pending.size).toBe(0));
+    expect(sent).toEqual([true, false]);
+    expect(entry.items[0].checked).toBe(false);
+  });
+});
+
+it('useCheckItem sends the next check without waiting for the refetch after the last', async () => {
+  const entry = seedList();
+  const milk = seedItem(entry, { name: 'Milk' });
+  const eggs = seedItem(entry, { name: 'Eggs' });
+  const { result } = renderHook(
+    () => ({ items: useListItemsQuery(entry.list.uuid), check: useCheckItem(entry.list.uuid) }),
+    { wrapper },
+  );
+  await waitFor(() => expect(result.current.items.data).toHaveLength(2));
+  // From now on, refetching the items never finishes.
+  server.use(
+    http.get(api('/shopping-lists/:listUuid/items'), () => new Promise<undefined>(() => {})),
+  );
+
+  act(() => {
+    result.current.check.mutate({ item: milk, changes: { checked: true } });
+    result.current.check.mutate({ item: eggs, changes: { checked: true } });
+  });
+
+  await waitFor(() => expect(entry.items.map(({ checked }) => checked)).toEqual([true, true]));
 });

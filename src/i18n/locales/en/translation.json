@@ -151,7 +151,11 @@
     "contentTooLong_other": "Please provide content that is at most {{count}} characters long",
     "descriptionTooLong_one": "Please provide a description that is at most {{count}} character long",
     "descriptionTooLong_other": "Please provide a description that is at most {{count}} characters long",
-    "copySuffix": " (copy)"
+    "copySuffix": " (copy)",
+    "quantityTooLong_one": "Please provide a quantity that is at most {{count, number}} character long",
+    "quantityTooLong_other": "Please provide a quantity that is at most {{count, number}} characters long",
+    "priceInvalid": "Please provide a price such as {{example}}",
+    "priceTooHigh": "Please provide a price of at most {{max}}"
   },
   "profile": {
     "role": "Role",
@@ -278,6 +282,11 @@
     "deleteTitle": "Delete “{{name}}”?",
     "deleteText": "It can no longer be picked for a shopping list."
   },
+  "myProducts": {
+    "title": "My products",
+    "intro": "Products only you can pick for your shopping lists, each with the category it goes in by default.",
+    "empty": "You have no products of your own yet."
+  },
   "memos": {
     "title": "My memos",
     "new": "New memo",
@@ -358,6 +367,36 @@
     "title": "Delete “{{title}}”?",
     "text": "The list is deleted for everyone it is shared with. This can’t be undone."
   },
+  "items": {
+    "title": "Items",
+    "loading": "Loading the items",
+    "loadFailed": "Could not load the items. {{error}}",
+    "empty": "No items yet.",
+    "total": "Total: {{total}}",
+    "groupByCategory": "Group by category",
+    "checkedBy": "checked by {{user}}",
+    "actions": "More actions for {{name}}",
+    "moveTo": "Move to a category",
+    "changeFailed": "Could not change “{{name}}”. {{error}}",
+    "drag": "Drag {{name}} to another category",
+    "roleDescription": "movable item",
+    "dragInstructions": "To move an item to another category, press Space or Enter on its handle, move it with the arrow keys, and press Space or Enter again to drop it, or Escape to cancel. Its menu’s Move to a category does the same.",
+    "picked": "Picked up {{name}}.",
+    "over": "{{name}} is over {{category}}.",
+    "dropped": "{{name}} was moved to {{category}}.",
+    "notMoved": "{{name}} was not moved.",
+    "editTitle": "Edit “{{name}}”",
+    "quantity": "Quantity",
+    "quantityHelp": "Such as 2 kg or 3 packs",
+    "price": "Price",
+    "note": "Note",
+    "add": "Add an item",
+    "addHelp": "Pick a product, or type a name and press Enter",
+    "addFree": "Add “{{name}}”",
+    "addAndSave": "Add “{{name}}” and save it to My products",
+    "mine": "Mine",
+    "onList": "On the list"
+  },
   "memoForm": {
     "create": "Create memo",
     "editTitle": "Edit memo",
@@ -412,7 +451,7 @@
     },
     "listAlreadyAssigned": "{{user}} is already assigned to this list.",
     "listRoleDescriptions": {
-      "USER": "Can read the list",
+      "USER": "Can read the list and check items",
       "MOD": "Can also edit the list and assign users",
       "ADMIN": "Can also delete the list and assign MODs and ADMINs"
     }

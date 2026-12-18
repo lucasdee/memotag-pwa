@@ -24,6 +24,9 @@ import type {
   ShoppingListEntry,
   ShoppingListOnUser,
   ShoppingListOnUserCreateRequest,
+  ShoppingListItem,
+  ShoppingListItemCreateRequest,
+  ShoppingListItemUpdateRequest,
   ShoppingListUpdateRequest,
   SystemSettings,
   SystemSettingsUpdateRequest,
@@ -86,8 +89,13 @@ type MockAssignee = { userUuid: string; role: Role; assignedByUuid?: string };
  */
 export type MockMemo = { memo: Memo; role: Role; assignees: MockAssignee[] };
 
-/** A shopping list in the fake API, like a `MockMemo`. */
-export type MockList = { list: ShoppingList; role: Role; assignees: MockAssignee[] };
+/** A shopping list in the fake API, like a `MockMemo`, with its items, oldest first. */
+export type MockList = {
+  list: ShoppingList;
+  role: Role;
+  assignees: MockAssignee[];
+  items: ShoppingListItem[];
+};
 
 /**
  * State of the fake API. `session` stands for a valid refresh-token cookie: while it
@@ -189,7 +197,7 @@ let listCount = 0;
 
 /**
  * Adds a shopping list to the signed-in user's lists, like `seedMemo`: theirs unless the author
- * fields say otherwise. It has no items unless the counts say so.
+ * fields say otherwise. Its counts are what they say until an item is added (`seedItem`).
  */
 export const seedList = (
   overrides: Partial<Omit<ShoppingList, 'uuid' | 'updatedAt'>> & { role?: Role } = {},
@@ -217,9 +225,44 @@ export const seedList = (
     },
     role,
     assignees: [],
+    items: [],
   };
   mockApi.lists.push(entry);
   return entry;
+};
+
+/** Sets a list's counts from its items, as the API counts them. */
+const recount = ({ list, items }: MockList) => {
+  list.itemCount = items.length;
+  list.checkedCount = items.filter((item) => item.checked).length;
+  list.completed = list.itemCount > 0 && list.checkedCount === list.itemCount;
+};
+
+let itemCount = 0;
+
+/** Adds an item to the list, unchecked and without details unless the overrides say so. */
+export const seedItem = (entry: MockList, overrides: Partial<ShoppingListItem> = {}) => {
+  const n = ++itemCount;
+  const item: ShoppingListItem = {
+    uuid: `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`,
+    name: `Item ${n}`,
+    description: null,
+    quantity: null,
+    priceMinor: null,
+    categoryUuid: null,
+    productUuid: null,
+    source: null,
+    checked: false,
+    checkedAt: null,
+    checkedByUuid: null,
+    checkedByUsername: null,
+    checkedByDisplayName: null,
+    createdAt: new Date(Date.UTC(2026, 2, 1, 0, n)).toISOString(),
+    ...overrides,
+  };
+  entry.items.push(item);
+  recount(entry);
+  return item;
 };
 
 /** Tags the way the API stores them: lowercased, unique, sorted. */
@@ -246,6 +289,7 @@ export const resetMockApi = () => {
   mockApi.products = [];
   memoCount = 0;
   listCount = 0;
+  itemCount = 0;
 };
 
 /** Adds a shopping category at the end, as a MOD would, and returns it. */
@@ -400,6 +444,13 @@ const LIST_NO_ACCESS = 'Shopping list not found or you do not have access to it'
 
 const findList = (uuid: unknown) => mockApi.lists.find((entry) => entry.list.uuid === uuid);
 
+/** Like the API: a list's author, MODs and ADMINs edit it and its items. */
+const canEditList = ({ list, role }: MockList) =>
+  list.authorUuid === mockApi.user.uuid || role !== 'USER';
+
+const LIST_EDIT_FORBIDDEN = "Only the shopping list's author, ADMINs and MODs can edit it";
+const ITEM_NOT_FOUND = 'The shopping list has no such item';
+
 const listOnUser = ({ list, role }: MockList): ShoppingListEntry => ({
   listUuid: list.uuid,
   userUuid: mockApi.user.uuid,
@@ -409,7 +460,14 @@ const listOnUser = ({ list, role }: MockList): ShoppingListEntry => ({
   list,
 });
 
-type Pageable = { uuid: string; title: string; createdAt: string; tags: string[] };
+/** What a page is ordered and filtered by; `q` also searches `searched` besides the title. */
+type Pageable = {
+  uuid: string;
+  title: string;
+  createdAt: string;
+  tags: string[];
+  searched?: string[];
+};
 
 /**
  * A page like the API's `GET /memos` and `GET /shopping-lists`: newest first (ties by uuid),
@@ -431,7 +489,7 @@ const pageOf = <T, E>(
     const item = itemOf(entry);
     const hasTag = (tag: string) => item.tags.includes(tag);
     return (
-      foldText(item.title).includes(q) &&
+      [item.title, ...(item.searched ?? [])].some((text) => foldText(text).includes(q)) &&
       (tags.length === 0 || (query.get('match') === 'any' ? tags.some(hasTag) : tags.every(hasTag)))
     );
   };
@@ -849,10 +907,15 @@ export const handlers = [
     return HttpResponse.json(counts.map(([name, listCount]) => ({ name, listCount })));
   }),
 
-  // Like the API, except that `q` only searches the titles: the API searches the items' names too.
+  // Like the API: `q` searches the titles and the items' names.
   http.get(api('/shopping-lists'), ({ request }) =>
     isAuthorized(request)
-      ? pageOf(request, mockApi.lists, ({ list }) => list, listOnUser)
+      ? pageOf(
+          request,
+          mockApi.lists,
+          ({ list, items }) => ({ ...list, searched: items.map(({ name }) => name) }),
+          listOnUser,
+        )
       : unauthorized(),
   ),
 
@@ -880,12 +943,7 @@ export const handlers = [
     if (!isAuthorized(request)) return unauthorized();
     const entry = findList(params.listUuid);
     if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
-    if (entry.list.authorUuid !== mockApi.user.uuid && entry.role === 'USER') {
-      return forbidden(
-        'SHOPPING_LIST_EDIT_FORBIDDEN',
-        "Only the shopping list's author, ADMINs and MODs can edit it",
-      );
-    }
+    if (!canEditList(entry)) return forbidden('SHOPPING_LIST_EDIT_FORBIDDEN', LIST_EDIT_FORBIDDEN);
     const { title, description, tags, expectedVersion } =
       (await request.json()) as ShoppingListUpdateRequest;
     if (expectedVersion !== undefined && expectedVersion !== entry.list.version) {
@@ -962,6 +1020,119 @@ export const handlers = [
     };
     return HttpResponse.json(assigned, { status: 201 });
   }),
+
+  // Like the API: anyone with access reads the items and checks them; editors change them.
+  http.get(api('/shopping-lists/:listUuid/items'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    return entry
+      ? HttpResponse.json(entry.items)
+      : forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+  }),
+
+  http.post(api('/shopping-lists/:listUuid/items'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (!canEditList(entry)) return forbidden('SHOPPING_LIST_EDIT_FORBIDDEN', LIST_EDIT_FORBIDDEN);
+    const body = (await request.json()) as ShoppingListItemCreateRequest;
+    const product = body.productUuid
+      ? visibleProducts().find(({ uuid }) => uuid === body.productUuid)
+      : undefined;
+    if (body.productUuid && !product) {
+      return errorResponse(404, 'PRODUCT_NOT_FOUND', 'Product not found');
+    }
+    if (body.categoryUuid && !mockApi.categories.some(({ uuid }) => uuid === body.categoryUuid)) {
+      return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+    if (entry.items.length >= 200) {
+      return errorResponse(409, 'SHOPPING_LIST_FULL', 'A shopping list can have at most 200 items');
+    }
+    const item = seedItem(entry, {
+      name: catalogName(body.name),
+      description: body.description?.trim() || null,
+      quantity: body.quantity?.trim() || null,
+      priceMinor: body.priceMinor ?? null,
+      categoryUuid: body.categoryUuid ?? null,
+      productUuid: product?.uuid ?? null,
+      source: product?.source ?? null,
+      createdAt: new Date().toISOString(),
+    });
+    return HttpResponse.json(item, { status: 201 });
+  }),
+
+  http.patch(api('/shopping-lists/:listUuid/items/:itemUuid'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (!canEditList(entry)) return forbidden('SHOPPING_LIST_EDIT_FORBIDDEN', LIST_EDIT_FORBIDDEN);
+    const changes = (await request.json()) as ShoppingListItemUpdateRequest;
+    const { categoryUuid } = changes;
+    if (categoryUuid && !mockApi.categories.some(({ uuid }) => uuid === categoryUuid)) {
+      return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+    }
+    const item = entry.items.find(({ uuid }) => uuid === params.itemUuid);
+    if (!item) return errorResponse(404, 'SHOPPING_LIST_ITEM_NOT_FOUND', ITEM_NOT_FOUND);
+    // Like the API: left out stays, null (or an empty text) removes.
+    const text = (value: string | null | undefined, old: string | null) =>
+      value === undefined ? old : value?.trim() || null;
+    Object.assign(item, {
+      name: changes.name === undefined ? item.name : catalogName(changes.name),
+      description: text(changes.description, item.description),
+      quantity: text(changes.quantity, item.quantity),
+      priceMinor: changes.priceMinor === undefined ? item.priceMinor : changes.priceMinor,
+      categoryUuid: categoryUuid === undefined ? item.categoryUuid : categoryUuid,
+    });
+    return HttpResponse.json(item);
+  }),
+
+  http.delete(api('/shopping-lists/:listUuid/items/:itemUuid'), ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (!canEditList(entry)) return forbidden('SHOPPING_LIST_EDIT_FORBIDDEN', LIST_EDIT_FORBIDDEN);
+    if (!entry.items.some(({ uuid }) => uuid === params.itemUuid)) {
+      return errorResponse(404, 'SHOPPING_LIST_ITEM_NOT_FOUND', ITEM_NOT_FOUND);
+    }
+    entry.items = entry.items.filter(({ uuid }) => uuid !== params.itemUuid);
+    recount(entry);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // Like the API: sets the state, so checking a checked item changes nothing.
+  http.put(
+    api('/shopping-lists/:listUuid/items/:itemUuid/checked'),
+    async ({ request, params }) => {
+      if (!isAuthorized(request)) return unauthorized();
+      const entry = findList(params.listUuid);
+      if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+      const item = entry.items.find(({ uuid }) => uuid === params.itemUuid);
+      if (!item) return errorResponse(404, 'SHOPPING_LIST_ITEM_NOT_FOUND', ITEM_NOT_FOUND);
+      const { checked } = (await request.json()) as { checked: boolean };
+      if (checked !== item.checked) {
+        Object.assign(
+          item,
+          checked
+            ? {
+                checked,
+                checkedAt: new Date().toISOString(),
+                checkedByUuid: mockApi.user.uuid,
+                checkedByUsername: mockApi.user.username,
+                checkedByDisplayName: mockApi.user.displayName ?? null,
+              }
+            : {
+                checked,
+                checkedAt: null,
+                checkedByUuid: null,
+                checkedByUsername: null,
+                checkedByDisplayName: null,
+              },
+        );
+        recount(entry);
+      }
+      return HttpResponse.json(item);
+    },
+  ),
 
   http.get(api('/shopping-lists/:listUuid/assignments'), ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();

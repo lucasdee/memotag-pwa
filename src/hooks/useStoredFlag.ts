@@ -7,6 +7,8 @@ export const SHOW_CLOCK_KEY = 'topBarClock';
 export const SHOW_BATTERY_KEY = 'topBarBattery';
 /** Whether signed-in pages keep the screen on (a screen wake lock) on this device. */
 export const KEEP_SCREEN_ON_KEY = 'keepScreenOn';
+/** Whether shopping lists group their items by category on this device; on until turned off. */
+export const GROUP_BY_CATEGORY_KEY = 'shoppingGroupByCategory';
 
 // One store for every flag: the Settings page changes a flag while the top bar, which wraps it,
 // shows it, so every component reading a flag must hear about the change, not only the setter's.
@@ -20,12 +22,15 @@ const subscribe = (listener: () => void) => {
 };
 
 /**
- * An on/off setting kept on this device, off until turned on, and a setter that stores it.
- * Every component using the same key re-renders when it changes. Where storage is blocked,
- * a change lasts until the page is reloaded.
+ * An on/off setting kept on this device, `initially` off unless said otherwise, and a setter
+ * that stores it. Every component using the same key re-renders when it changes. Where storage
+ * is blocked, a change lasts until the page is reloaded.
  */
-export const useStoredFlag = (key: string) => {
-  const on = useSyncExternalStore(subscribe, () => current.get(key) ?? readStored(key) === 'on');
+export const useStoredFlag = (key: string, initially = false) => {
+  const on = useSyncExternalStore(subscribe, () => {
+    const stored = current.has(key) ? current.get(key) : readStored(key);
+    return typeof stored === 'boolean' ? stored : stored === null ? initially : stored === 'on';
+  });
 
   const setOn = (next: boolean) => {
     current.set(key, next);

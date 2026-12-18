@@ -100,7 +100,7 @@ describe('ShoppingListPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Assign' }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Can read the list')).toBeInTheDocument();
+    expect(within(dialog).getByText('Can read the list and check items')).toBeInTheDocument();
     await user.type(within(dialog).getByRole('combobox', { name: 'User' }), 'bob');
     await user.click(await screen.findByRole('option', { name: 'Bob Builder (@bob)' }));
     await user.click(within(dialog).getByRole('button', { name: 'Assign' }));
