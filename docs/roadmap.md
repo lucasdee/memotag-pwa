@@ -20,5 +20,4 @@ The memo and list searches match titles (and lists' item names) only, as the API
 
 ## Docs upkeep
 
-- **A link check in CI.** The docs link to each other and to the API's docs by anchor, and a renamed heading breaks them silently. A small script over `README.md`, `CLAUDE.md` and `docs/*.md` (relative files, anchors as GitHub's heading slugs) would fit in the `check` job, without a new dependency.
 - **Screenshots** in `features.md`, for the screens that are hard to picture: the list page with its summary, the conflict choices, and the update notice.

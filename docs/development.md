@@ -42,6 +42,12 @@ npm run i18n:check
 npm run i18n:types
 ```
 
+Check that every link and `#anchor` in `README.md`, `CLAUDE.md` and `docs/` leads somewhere, including those into memotag-api's docs when it is checked out next to this repo:
+
+```bash
+npm run docs:check
+```
+
 Copy the API's generated types after its `main` changed them (CI's `api-types` job fails until you do):
 
 ```bash
