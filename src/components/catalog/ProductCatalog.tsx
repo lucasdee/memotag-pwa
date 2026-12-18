@@ -29,6 +29,7 @@ import {
 } from '../../hooks/useCatalog';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { USER_SEARCH_DEBOUNCE_MS } from '../../hooks/useUserSearch';
+import { unitSymbol } from '../../utils/items';
 import { canManageCatalog } from '../../utils/permissions';
 import type { Product } from '../../api/types';
 
@@ -115,7 +116,13 @@ const ProductCatalog: FC<{ source: Product['source'] }> = ({ source }) => {
             >
               <ListItemText
                 primary={product.name}
-                secondary={categoryName(product.categoryUuid)}
+                secondary={[
+                  categoryName(product.categoryUuid),
+                  // Pieces are what an item is unless told otherwise.
+                  product.unit !== 'PIECE' && unitSymbol(product.unit),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 sx={{ wordBreak: 'break-word', pr: canManage ? 9 : 0 }}
               />
             </ListItem>

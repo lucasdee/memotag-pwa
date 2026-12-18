@@ -13,6 +13,12 @@
  */
 
 /**
+ * What an item's quantity counts, and what its unit price is per: pieces, kilograms, litres,
+ * packs or metres.
+ */
+export type ItemUnit = "PIECE" | "KG" | "L" | "PACK" | "M";
+
+/**
  * Codes for errors that aren't thrown as an AuthError, ForbiddenError, NotFoundError or
  * ConflictError: validation, database errors caused by the request's data, malformed
  * requests, rate limits and unexpected errors.
@@ -203,7 +209,8 @@ export interface ShoppingListTagCount {
 
 /**
  * An item on a shopping list. Its name and category are its own: picked from a product, they
- * were copied, and `productUuid` links to that product while it exists.
+ * were copied, and `productUuid` links to that product while it exists. It costs its quantity
+ * times its unit price, rounded half up to the minor unit.
  */
 export interface ShoppingListItem {
   /** @example "7d2a1c3e-8f4b-4a6d-9e1c-2b3a4c5d6e7f" */
@@ -213,16 +220,23 @@ export interface ShoppingListItem {
   /** @example "The organic one" */
   description: string | null;
   /**
-   * Free text, such as "2 kg".
-   * @example "2 l"
-   */
-  quantity: string | null;
-  /**
-   * The price of the whole item, in the currency's minor unit (grosze for PLN).
+   * How many units, with at most 2 decimals; 1 unless set.
    * @format double
-   * @example 799
+   * @example 2
    */
-  priceMinor: number | null;
+  quantity: number;
+  /**
+   * What an item's quantity counts, and what its unit price is per: pieces, kilograms, litres,
+   * packs or metres.
+   * @example "L"
+   */
+  unit: ItemUnit;
+  /**
+   * The price of one unit, in the currency's minor unit (grosze for PLN).
+   * @format double
+   * @example 399
+   */
+  unitPriceMinor: number | null;
   /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
   categoryUuid: string | null;
   /**
@@ -259,7 +273,7 @@ export interface ShoppingListItem {
   createdAt: string;
 }
 
-/** A new item. Picked from a product, the client sends its name and category too. */
+/** A new item. Picked from a product, the client sends its name, category and unit too. */
 export interface ShoppingListItemCreateRequest {
   /**
    * Stored trimmed.
@@ -274,18 +288,26 @@ export interface ShoppingListItemCreateRequest {
    */
   description?: string;
   /**
-   * @maxLength 32
-   * @example "2 l"
+   * How many units, with at most 2 decimals. Left out, 1.
+   * @format float
+   * @min 0.01
+   * @max 9999.99
+   * @example 2
    */
-  quantity?: string;
+  quantity?: number;
   /**
-   * The price of the whole item, in the currency's minor unit.
+   * Left out, PIECE.
+   * @example "L"
+   */
+  unit?: ItemUnit;
+  /**
+   * The price of one unit, in the currency's minor unit.
    * @format int32
    * @min 0
    * @max 999999999
-   * @example 799
+   * @example 399
    */
-  priceMinor?: number;
+  unitPriceMinor?: number;
   /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
   categoryUuid?: string;
   /**
@@ -310,17 +332,27 @@ export interface ShoppingListItemUpdateRequest {
    */
   description?: string | null;
   /**
-   * @maxLength 32
-   * @example "3 l"
+   * How many units, with at most 2 decimals.
+   * @format float
+   * @min 0.01
+   * @max 9999.99
+   * @example 3
    */
-  quantity?: string | null;
+  quantity?: number;
   /**
+   * What an item's quantity counts, and what its unit price is per: pieces, kilograms, litres,
+   * packs or metres.
+   * @example "L"
+   */
+  unit?: ItemUnit;
+  /**
+   * The price of one unit; null removes it.
    * @format int32
    * @min 0
    * @max 999999999
-   * @example 1199
+   * @example 449
    */
-  priceMinor?: number | null;
+  unitPriceMinor?: number | null;
   /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
   categoryUuid?: string | null;
 }
@@ -406,6 +438,13 @@ export interface ShoppingList {
    * @example false
    */
   completed: boolean;
+  /**
+   * What the priced items cost together, in the currency's minor unit: each item's quantity times
+   * its unit price, rounded half up per item. Null if no item has a price.
+   * @format double
+   * @example 3247
+   */
+  totalMinor: number | null;
 }
 
 /** Your assignment to a shopping list, with the list where it is included. */
@@ -617,6 +656,11 @@ export interface Product {
    * @example "7c9e6679-7425-40de-944b-e07fc1f90ae7"
    */
   categoryUuid: string | null;
+  /**
+   * The unit an item picked from it starts with.
+   * @example "L"
+   */
+  unit: ItemUnit;
   /** @example "SYSTEM" */
   source: "SYSTEM" | "CUSTOM";
 }
@@ -635,6 +679,11 @@ export interface ProductCreateRequest {
    * @example "7c9e6679-7425-40de-944b-e07fc1f90ae7"
    */
   categoryUuid?: string;
+  /**
+   * The unit an item picked from it starts with. Left out, PIECE.
+   * @example "L"
+   */
+  unit?: ItemUnit;
   /**
    * SYSTEM for everyone, which needs the global role MOD or ADMIN; CUSTOM for only you.
    * @example "CUSTOM"
@@ -656,6 +705,11 @@ export interface ProductUpdateRequest {
    * @example null
    */
   categoryUuid?: string | null;
+  /**
+   * The unit an item picked from it starts with.
+   * @example "KG"
+   */
+  unit?: ItemUnit;
 }
 
 export interface Memo {
@@ -1364,7 +1418,7 @@ export class Api<
       }),
 
     /**
-     * @description Adds an item to a shopping list: typed in, or picked from a product (`productUuid`, with the product's name and category sent too). Only the list's author, ADMINs and MODs can do this, and a list has at most 200 items.
+     * @description Adds an item to a shopping list: typed in, or picked from a product (`productUuid`, with the product's name, category and unit sent too). Only the list's author, ADMINs and MODs can do this, and a list has at most 200 items.
      *
      * @tags Shopping lists
      * @name AddItem
@@ -1387,7 +1441,7 @@ export class Api<
       }),
 
     /**
-     * @description Changes an item's name, description, quantity, price or category; null removes an optional one. Only the list's author, ADMINs and MODs can do this. The last change wins.
+     * @description Changes an item's name, description, quantity, unit, unit price or category; null removes an optional one. Only the list's author, ADMINs and MODs can do this. The last change wins.
      *
      * @tags Shopping lists
      * @name UpdateItem

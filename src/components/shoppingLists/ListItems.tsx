@@ -37,16 +37,14 @@ import {
   useUpdateItem,
 } from '../../hooks/useShoppingLists';
 import { GROUP_BY_CATEGORY_KEY, useStoredFlag } from '../../hooks/useStoredFlag';
-import { useSystemSettingsQuery } from '../../hooks/useSystemSettings';
+import { useCurrency } from '../../hooks/useSystemSettings';
 import { formatPrice } from '../../utils/format';
+import { listSummary } from '../../utils/items';
 import { listPermissions } from '../../utils/permissions';
 import type { ShoppingListEntry, ShoppingListItem } from '../../api/types';
 
 /** The group of the items without a category, as a drop target. */
 const NO_CATEGORY = 'none';
-
-/** The API's default currency, for the moment before the settings have loaded. */
-const DEFAULT_CURRENCY = 'PLN';
 
 type Group = { key: string; name: string; items: ShoppingListItem[] };
 
@@ -54,8 +52,9 @@ type Group = { key: string; name: string; items: ShoppingListItem[] };
  * A shopping list's items, refetched every 15 s while open. Everyone it is shared with checks
  * them off; its author, MODs and ADMINs also add, edit, delete and move them. Grouped by category
  * (in the categories' order, those without one last) unless switched off on this device, and
- * checked items sink to the bottom of their group. Shows how many are checked and what the priced
- * ones cost together.
+ * checked items sink to the bottom of their group. Shows how many are checked, what the priced
+ * ones cost together (and, once some are checked, what is in the cart and what is left), and how
+ * many have no price.
  */
 const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   const { list } = entry;
@@ -65,7 +64,7 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   const { canEdit } = listPermissions(entry, user?.uuid);
   const { data, isPending, isError, error, refetch, isRefetching } = useListItemsQuery(list.uuid);
   const categories = useCategoriesQuery();
-  const currency = useSystemSettingsQuery().data?.currency ?? DEFAULT_CURRENCY;
+  const currency = useCurrency();
   const [groupByCategory, setGroupByCategory] = useStoredFlag(GROUP_BY_CATEGORY_KEY, true);
   const pending = usePendingChanges(list.uuid);
   const check = useCheckItem(list.uuid);
@@ -105,8 +104,21 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
     : [{ key: NO_CATEGORY, name: t('items.title'), items: ordered }];
 
   const checkedCount = items.filter((item) => item.checked).length;
-  const priced = items.filter((item) => item.priceMinor !== null);
-  const total = priced.reduce((sum, item) => sum + (item.priceMinor ?? 0), 0);
+  const { totalMinor, inCartMinor, unpriced } = listSummary(items);
+  const price = (minor: number) => formatPrice(minor, currency);
+  // What the list costs, split once shopping has started, and how many items that leaves out.
+  const summary = [
+    t('shoppingLists.progress', { checked: checkedCount, total: items.length }),
+    totalMinor !== null &&
+      (checkedCount > 0
+        ? t('items.totalSplit', {
+            total: price(totalMinor),
+            inCart: price(inCartMinor),
+            left: price(totalMinor - inCartMinor),
+          })
+        : t('items.total', { total: price(totalMinor) })),
+    totalMinor !== null && unpriced > 0 && t('items.unpriced', { count: unpriced }),
+  ].filter(Boolean);
 
   const failedTo = (item: ShoppingListItem) => (cause: unknown) =>
     setFailure(t('items.changeFailed', { name: item.name, error: errorMessage(cause) }));
@@ -150,8 +162,7 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
         </Typography>
         {items.length > 0 && (
           <Typography variant='body2' color='text.secondary'>
-            {t('shoppingLists.progress', { checked: checkedCount, total: items.length })}
-            {priced.length > 0 && ` · ${t('items.total', { total: formatPrice(total, currency) })}`}
+            {summary.join(' · ')}
           </Typography>
         )}
       </Stack>

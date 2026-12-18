@@ -4,7 +4,7 @@
 // are the API's word for word (the catalogs' `validation` texts).
 
 import i18n from '../i18n/i18n';
-import { currencyDigits, formatPrice, priceInput } from './format';
+import { currencyDigits, formatPrice, priceInput, quantityInput } from './format';
 
 /** Field name to message, for the invalid fields only. */
 export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
@@ -175,23 +175,47 @@ export const validateShoppingList = (values: MemoValues) =>
 export const MAX_PRICE_MINOR = 999_999_999;
 
 /**
- * A price as typed, in the currency's major unit ("12.50", "12,50", "1 299"), in the minor unit
- * the API takes; undefined for an empty field, null for one that isn't a price, such as one with
- * more decimals than the currency has.
+ * A number as typed ("12.50", "12,50", "1 299") in hundredths, thousandths and so on: as a whole
+ * number of 10^-digits. Undefined for an empty field, null for one that isn't such a number, such
+ * as one with more decimals than `digits`.
  */
-export const parsePrice = (text: string, currency: string): number | null | undefined => {
+const parseFixed = (text: string, digits: number): number | null | undefined => {
   const typed = text.replace(/\s/g, '');
   if (!typed) return undefined;
-  const digits = currencyDigits(currency);
   const match = /^(\d+)(?:[.,](\d*))?$/.exec(typed);
   if (!match || (match[2] ?? '').length > digits) return null;
   return Number(match[1]) * 10 ** digits + Number((match[2] ?? '').padEnd(digits, '0') || 0);
 };
 
-/** An item's fields as its form holds them: the price as typed. */
-export type ItemValues = { name: string; quantity: string; description: string; price: string };
+/**
+ * A price as typed, in the currency's major unit, in the minor unit the API takes; undefined for
+ * an empty field, null for one that isn't a price, such as one with more decimals than the
+ * currency has.
+ */
+export const parsePrice = (text: string, currency: string) =>
+  parseFixed(text, currencyDigits(currency));
 
-const MAX_QUANTITY_LENGTH = 32;
+/**
+ * A quantity as typed ("2", "0,73"); undefined for an empty field, null for one that isn't a
+ * number with at most 2 decimals.
+ */
+export const parseQuantity = (text: string): number | null | undefined => {
+  const hundredths = parseFixed(text, 2);
+  return typeof hundredths === 'number' ? hundredths / 100 : hundredths;
+};
+
+/** The API's limits for an item's quantity. */
+export const MIN_QUANTITY = 0.01;
+export const MAX_QUANTITY = 9999.99;
+
+/** An item's fields as its form holds them: the quantity and the unit price as typed. */
+export type ItemValues = {
+  name: string;
+  quantity: string;
+  description: string;
+  unitPrice: string;
+};
+
 const MAX_ITEM_DESCRIPTION_LENGTH = 256;
 
 /** The length the API checks: trimmed and in NFC, as it stores the text. */
@@ -202,18 +226,23 @@ const storedLength = (text: string) => text.normalize('NFC').trim().length;
  * is checked in the major unit it is typed in, as the API's limit is in the minor unit.
  */
 export const validateItem = (values: ItemValues, currency: string) => {
-  const price = parsePrice(values.price, currency);
+  const quantity = parseQuantity(values.quantity);
+  const price = parsePrice(values.unitPrice, currency);
   return compact<keyof ItemValues>({
     name: validateCatalogName(values.name),
     quantity:
-      storedLength(values.quantity) > MAX_QUANTITY_LENGTH
-        ? i18n.t('validation.quantityTooLong', { count: MAX_QUANTITY_LENGTH })
-        : undefined,
+      quantity === null
+        ? i18n.t('validation.quantityInvalid', { example: quantityInput(1.5) })
+        : quantity !== undefined && quantity < MIN_QUANTITY
+          ? i18n.t('validation.quantityTooLow', { min: quantityInput(MIN_QUANTITY) })
+          : quantity !== undefined && quantity > MAX_QUANTITY
+            ? i18n.t('validation.quantityTooHigh', { max: quantityInput(MAX_QUANTITY) })
+            : undefined,
     description:
       storedLength(values.description) > MAX_ITEM_DESCRIPTION_LENGTH
         ? i18n.t('validation.descriptionTooLong', { count: MAX_ITEM_DESCRIPTION_LENGTH })
         : undefined,
-    price:
+    unitPrice:
       price === null
         ? i18n.t('validation.priceInvalid', { example: priceInput(1250, currency) })
         : price !== undefined && price > MAX_PRICE_MINOR

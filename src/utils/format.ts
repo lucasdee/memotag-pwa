@@ -60,6 +60,16 @@ export const priceInput = (minor: number, currency: string) => {
   }).format(minor / 10 ** digits);
 };
 
+/** An item's quantity as the app's language writes it, with its decimals only: "2", "0,73". */
+export const formatQuantity = (quantity: number) =>
+  new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(quantity);
+
+/** A quantity as a quantity field shows it, without grouping: "1250", "0,5". */
+export const quantityInput = (quantity: number) =>
+  new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2, useGrouping: false }).format(
+    quantity,
+  );
+
 /**
  * Text as the API's searches and unique names compare it: without case or accents. Like there,
  * letters that don't decompose, such as ł, stay themselves.

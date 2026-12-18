@@ -12,12 +12,15 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import ConfirmDialog from '../ConfirmDialog';
+import UnitSelect from './UnitSelect';
 import { errorMessage, fieldErrors } from '../../api/errors';
 import { useUpdateItem } from '../../hooks/useShoppingLists';
-import { priceInput } from '../../utils/format';
+import { formatPrice, priceInput, quantityInput } from '../../utils/format';
+import { itemTotalMinor, unitSymbol } from '../../utils/items';
 import {
   hasErrors,
   parsePrice,
+  parseQuantity,
   validateItem,
   type FieldErrors,
   type ItemValues,
@@ -33,7 +36,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Changes an item's name, quantity, price, note and category. */
+/** Changes an item's name, quantity and unit, unit price, note and category, showing its cost. */
 const ItemDialog: FC<Props> = ({ item, onClose, ...rest }) => (
   <ConfirmDialog open={item !== null} onClose={onClose}>
     {item && <ItemForm key={item.uuid} item={item} onDone={onClose} {...rest} />}
@@ -47,10 +50,11 @@ const ItemForm: FC<
   const update = useUpdateItem(listUuid);
   const [values, setValues] = useState<ItemValues>({
     name: item.name,
-    quantity: item.quantity ?? '',
+    quantity: quantityInput(item.quantity),
     description: item.description ?? '',
-    price: item.priceMinor === null ? '' : priceInput(item.priceMinor, currency),
+    unitPrice: item.unitPriceMinor === null ? '' : priceInput(item.unitPriceMinor, currency),
   });
+  const [unit, setUnit] = useState(item.unit);
   // '' for no category: a select's value can't be null.
   const [categoryUuid, setCategoryUuid] = useState(item.categoryUuid ?? '');
   const [errors, setErrors] = useState<FieldErrors<keyof ItemValues>>({});
@@ -66,6 +70,15 @@ const ItemForm: FC<
     helperText: errors[key],
   });
 
+  // An empty quantity is one; one that isn't a number yet (null) shows no total.
+  const typedQuantity = parseQuantity(values.quantity);
+  const quantity = typedQuantity === undefined ? 1 : typedQuantity;
+  const unitPriceMinor = parsePrice(values.unitPrice, currency);
+  const cost =
+    quantity !== null && typeof unitPriceMinor === 'number'
+      ? itemTotalMinor({ quantity, unitPriceMinor })
+      : null;
+
   const save = (event: FormEvent) => {
     event.preventDefault();
     setFormError(undefined);
@@ -79,17 +92,20 @@ const ItemForm: FC<
         item,
         changes: {
           name: values.name,
+          quantity: quantity ?? 1,
+          unit,
           // Empty removes them.
-          quantity: values.quantity.trim() || null,
           description: values.description.trim() || null,
-          priceMinor: parsePrice(values.price, currency) ?? null,
+          unitPriceMinor: unitPriceMinor ?? null,
           categoryUuid: categoryUuid || null,
         },
       },
       {
         onSuccess: onDone,
         onError: (error) => {
-          const forFields = fieldErrors(error);
+          // The API names the price by its minor unit; the form, by what is typed.
+          const { unitPriceMinor: unitPrice, ...forFields } = fieldErrors(error);
+          if (unitPrice) forFields.unitPrice = unitPrice;
           if (hasErrors(forFields)) setErrors(forFields);
           else setFormError(errorMessage(error));
         },
@@ -104,17 +120,35 @@ const ItemForm: FC<
         <Stack spacing={2} sx={{ pt: 1 }}>
           {formError && <Alert severity='error'>{formError}</Alert>}
           <TextField label={t('catalog.name')} autoFocus {...field('name')} />
+          <Stack direction='row' spacing={2}>
+            <TextField
+              label={t('items.quantity')}
+              {...field('quantity')}
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              sx={{ flex: 1 }}
+            />
+            <UnitSelect
+              label={t('items.unit')}
+              value={unit}
+              onChange={setUnit}
+              count={quantity ?? 1}
+              sx={{ minWidth: 100 }}
+            />
+          </Stack>
           <TextField
-            label={t('items.quantity')}
-            {...field('quantity')}
-            helperText={errors.quantity ?? t('items.quantityHelp')}
-          />
-          <TextField
-            label={t('items.price')}
-            {...field('price')}
+            label={t('items.unitPrice')}
+            {...field('unitPrice')}
+            helperText={
+              errors.unitPrice ??
+              (cost === null ? undefined : t('items.total', { total: formatPrice(cost, currency) }))
+            }
             slotProps={{
               htmlInput: { inputMode: 'decimal' },
-              input: { endAdornment: <InputAdornment position='end'>{currency}</InputAdornment> },
+              input: {
+                endAdornment: (
+                  <InputAdornment position='end'>{`${currency}/${unitSymbol(unit)}`}</InputAdornment>
+                ),
+              },
             }}
           />
           <TextField label={t('items.note')} multiline {...field('description')} />

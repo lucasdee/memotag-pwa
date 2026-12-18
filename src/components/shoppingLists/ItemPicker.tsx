@@ -33,7 +33,8 @@ type Props = {
  * The field that adds items to a list: typing suggests the products whose name contains it
  * (everyone's and the user's own, with their category, marked when already on the list), and
  * offers to add the name typed as it is, or to save it to My products and add it. A product added
- * brings its name and category along, and stays linked to the product. Enter adds what was typed.
+ * brings its name, category and unit along, and stays linked to the product. Enter adds what was
+ * typed.
  */
 const ItemPicker: FC<Props> = ({ listUuid, items, categories }) => {
   const { t } = useTranslation();
@@ -83,6 +84,7 @@ const ItemPicker: FC<Props> = ({ listUuid, items, categories }) => {
     addItem({
       name: product.name,
       categoryUuid: product.categoryUuid ?? undefined,
+      unit: product.unit,
       productUuid: product.uuid,
     });
 

@@ -14,6 +14,7 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useTranslation } from 'react-i18next';
 import { formatPrice, userLabel } from '../../utils/format';
+import { itemTotalMinor, quantityText, unitPriceText } from '../../utils/items';
 import type { ShoppingCategory, ShoppingListItem } from '../../api/types';
 
 type Props = {
@@ -36,9 +37,9 @@ type Props = {
 
 /**
  * One item of a shopping list: a checkbox with its name (struck through once checked), its
- * quantity, note and who checked it, and its price. For editors, a menu to edit, move or delete it
- * and, when grouped by category, a handle to drag it into another category; the menu's Move to a
- * category does the same for touch, keyboard and screen readers.
+ * quantity and unit price, note and who checked it, and what it costs. For editors, a menu to
+ * edit, move or delete it and, when grouped by category, a handle to drag it into another
+ * category; the menu's Move to a category does the same for touch, keyboard and screen readers.
  */
 const ItemRow: FC<Props> = ({
   item,
@@ -74,7 +75,17 @@ const ItemRow: FC<Props> = ({
           }),
         })
       : null;
-  const details = [item.quantity, item.description, checkedBy].filter(Boolean).join(' · ');
+  const { quantity, unit, unitPriceMinor } = item;
+  const cost = itemTotalMinor(item);
+  const details = [
+    // One piece is what an item is unless told otherwise, and for one unit the price is the cost.
+    !(quantity === 1 && unit === 'PIECE') && quantityText(quantity, unit),
+    unitPriceMinor !== null && quantity !== 1 && unitPriceText(unitPriceMinor, currency, unit),
+    item.description,
+    checkedBy,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const closeMenu = () => {
     setMenuAnchor(null);
@@ -155,13 +166,13 @@ const ItemRow: FC<Props> = ({
           </Box>
         }
       />
-      {item.priceMinor !== null && (
+      {cost !== null && (
         <Typography
           variant='body2'
           color={item.checked ? 'text.secondary' : undefined}
           sx={{ whiteSpace: 'nowrap' }}
         >
-          {formatPrice(item.priceMinor, currency)}
+          {formatPrice(cost, currency)}
         </Typography>
       )}
       {canEdit && (
