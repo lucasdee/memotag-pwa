@@ -90,6 +90,34 @@ jobs:
             exit 1
           fi
 
+  # Every relative link and #anchor in README.md, CLAUDE.md and docs/ leads somewhere, and so do
+  # the links between them and memotag-api's docs (its main), both ways: renaming a heading
+  # there fails here on the next run, and renaming one here that its docs link to fails at once.
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Side by side, as on a developer's machine: scripts/check-links.mjs finds the API in
+      # ../memotag-api.
+      - uses: actions/checkout@v7
+        with:
+          path: memotag-pwa
+
+      - uses: actions/checkout@v7
+        with:
+          repository: lucasdee/memotag-api
+          path: memotag-api
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # The script uses only Node's built-in modules: no npm ci needed.
+      - name: Check the links in the docs
+        working-directory: memotag-pwa
+        run: node scripts/check-links.mjs
+
   e2e:
     # A lint, type or unit-test failure skips the end-to-end run.
     needs: [check]

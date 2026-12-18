@@ -38,6 +38,7 @@ Open the app at `localhost`, not `127.0.0.1`: the API's refresh cookie only reac
 | `npm run test:e2e:local`                   | End-to-end tests against a throwaway database in Docker            |
 | `npm run lint`, `npm run format:check`     | ESLint and the Prettier check (`lint:fix` and `format` fix)        |
 | `npm run i18n:check`, `npm run i18n:types` | Check the translations, and regenerate their key types             |
+| `npm run docs:check`                       | Check that every link and anchor in the docs leads somewhere       |
 | `npm run types:sync`                       | Copy the API's generated types from `../memotag-api`               |
 
 ## Documentation
