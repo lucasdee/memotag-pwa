@@ -6,9 +6,9 @@ import { assigneeUsernames, card, gotoMemos, NO_ACCESS, openMemoPage } from './s
 
 const NOTICE = 'Your account and your memos have been deleted.';
 
-/** Opens the profile page's "Delete account" dialog. */
+/** Opens the "Delete account" dialog of Settings > Profile. */
 const openDeleteDialog = async (page: Page) => {
-  await page.goto('/profile');
+  await page.goto('/settings/profile');
   await page.getByRole('button', { name: 'Delete account' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Delete your account?' })).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('the delete dialog', () => {
     const dialog = await deleteAccountInUi(page, 'not-my-password');
 
     await expect(dialog.getByRole('alert').getByText('Incorrect password')).toBeVisible();
-    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page).toHaveURL(/\/settings\/profile$/);
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
     await gotoMemos(page);
@@ -73,7 +73,7 @@ test.describe('deleting your account', () => {
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
 
     // A reload starts without a session: the refresh cookie went with the account.
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
     await expect(page).toHaveURL(/\/login$/);
     await fillLoginForm(page, alice.username, alice.password);
     await expect(page.getByText('Invalid username or password.')).toBeVisible();

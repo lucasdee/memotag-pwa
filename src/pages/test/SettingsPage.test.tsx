@@ -36,17 +36,25 @@ const selectedTabs = () =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('SettingsPage', () => {
-  it('opens on the Local tab', async () => {
+  it('opens on the Profile tab, the first one', async () => {
     await renderSettings('/settings');
 
-    const panel = await screen.findByRole('tabpanel', { name: 'Local' });
-    expect(currentLocation()).toHaveTextContent(/^\/settings\/local$/);
+    await screen.findByRole('tabpanel', { name: 'Profile' });
+    expect(currentLocation()).toHaveTextContent(/^\/settings\/profile$/);
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Profile',
       'Local',
       'System',
       'Categories',
       'Products',
     ]);
+    expect(selectedTabs()).toEqual(['Profile']);
+  });
+
+  it('keeps this device’s settings on the Local tab', async () => {
+    await renderSettings('/settings/local');
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Local' });
     expect(selectedTabs()).toEqual(['Local']);
     expect(within(panel).getByRole('group', { name: 'Theme' })).toBeInTheDocument();
     expect(within(panel).getByText('These settings apply to this device only.')).toBeVisible();
@@ -118,6 +126,7 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ustawienia' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Profil',
       'Lokalne',
       'Systemowe',
       'Kategorie',

@@ -3,6 +3,7 @@ import type {
   ShoppingList,
   ShoppingListAssignment,
   ShoppingListCreateRequest,
+  ShoppingListCurrencyRequest,
   ShoppingListItem,
   ShoppingListItemCreateRequest,
   ShoppingListItemUpdateRequest,
@@ -35,6 +36,16 @@ export const getShoppingList = (listUuid: string) =>
 /** Changes a list's title, description and tags; only its author, MODs and ADMINs can. */
 export const updateShoppingList = (listUuid: string, body: ShoppingListUpdateRequest) =>
   authFetch<ShoppingList>(listEndpoint(listUuid), { method: 'PATCH', body });
+
+/**
+ * Sets the currency of a list's prices; only its author, MODs and ADMINs can, and only while no
+ * item has a price (409 SHOPPING_LIST_CURRENCY_LOCKED).
+ */
+export const setListCurrency = (listUuid: string, currency: string) =>
+  authFetch<ShoppingList>(`${listEndpoint(listUuid)}/currency`, {
+    method: 'PUT',
+    body: { currency } satisfies ShoppingListCurrencyRequest,
+  });
 
 /** Deletes a list for everyone it is assigned to; only its author and ADMINs can. */
 export const deleteShoppingList = (listUuid: string) =>

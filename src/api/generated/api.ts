@@ -44,7 +44,8 @@ export type ConflictErrorCode =
   | "CATEGORY_ORDER_CHANGED"
   | "SHOPPING_LIST_CHANGED"
   | "SHOPPING_LIST_ALREADY_ASSIGNED"
-  | "SHOPPING_LIST_FULL";
+  | "SHOPPING_LIST_FULL"
+  | "SHOPPING_LIST_CURRENCY_LOCKED";
 
 /** 404 codes: something the request names doesn't exist. */
 export type NotFoundErrorCode =
@@ -168,10 +169,31 @@ export interface User {
   /** @example "USER" */
   role: "USER" | "MOD" | "ADMIN";
   /**
+   * The ISO 4217 code of the currency your new shopping lists are in; USD for a new account.
+   * @example "PLN"
+   */
+  currency: string;
+  /**
    * @format date-time
    * @example "2024-01-01T00:00:00.000Z"
    */
   createdAt: string;
+}
+
+/** Changes to your own account. Fields left out stay as they are. */
+export interface UserUpdateRequest {
+  /**
+   * Stored trimmed; null or only spaces removes it.
+   * @maxLength 64
+   * @example "John Doe"
+   */
+  displayName?: string | null;
+  /**
+   * The currency your new shopping lists are in. Lists you already have keep theirs.
+   * @pattern ^[A-Z]{3}$
+   * @example "EUR"
+   */
+  currency?: string;
 }
 
 /** Confirms deleting your own account. */
@@ -388,7 +410,8 @@ export interface ShoppingList {
    */
   createdAt: string;
   /**
-   * When the list's title, description or tags were last edited; its creation time if never.
+   * When the list's title, description, tags or currency were last changed; its creation time if
+   * never.
    * @format date-time
    * @example "2024-01-02T00:00:00.000Z"
    */
@@ -445,6 +468,12 @@ export interface ShoppingList {
    * @example 3247
    */
   totalMinor: number | null;
+  /**
+   * The ISO 4217 code of the currency the list's prices are in: its author's default when it was
+   * created. It changes only while no item has a price.
+   * @example "PLN"
+   */
+  currency: string;
 }
 
 /** Your assignment to a shopping list, with the list where it is included. */
@@ -569,6 +598,15 @@ export interface ShoppingListUpdateRequest {
   expectedVersion?: number;
 }
 
+/** A shopping list's new currency. */
+export interface ShoppingListCurrencyRequest {
+  /**
+   * @pattern ^[A-Z]{3}$
+   * @example "EUR"
+   */
+  currency: string;
+}
+
 export interface ShoppingListOnUserCreateRequest {
   /**
    * @pattern ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
@@ -623,11 +661,6 @@ export interface SystemSettings {
    * @example true
    */
   registrationEnabled: boolean;
-  /**
-   * The ISO 4217 code of the currency prices are in.
-   * @example "PLN"
-   */
-  currency: string;
 }
 
 /** Changes system settings. Settings left out stay as they are. */
@@ -637,12 +670,6 @@ export interface SystemSettingsUpdateRequest {
    * @example false
    */
   registrationEnabled?: boolean;
-  /**
-   * The ISO 4217 code of the currency prices are in, in capitals.
-   * @pattern ^[A-Z]{3}$
-   * @example "EUR"
-   */
-  currency?: string;
 }
 
 /** A product to pick for a shopping list: one everyone has (SYSTEM), or one of your own (CUSTOM). */
@@ -1347,6 +1374,25 @@ export class Api<
       }),
 
     /**
+     * @description Changes your display name or the currency your new shopping lists are in. A currency the server doesn't know is 422, like one that isn't three capitals.
+     *
+     * @tags Users
+     * @name UpdateProfile
+     * @request PATCH:/users/me
+     * @secure
+     */
+    updateProfile: (data: UserUpdateRequest, params: RequestParams = {}) =>
+      this.request<User, ErrorResponse>({
+        path: `/users/me`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
      * @description Deletes your account, after checking your password. With it go the memos and shopping lists you wrote (for everyone they are assigned to), the assignments you made to other users' memos and lists, your own assignments to them, your own products, and all your sessions. Tags stay. This can't be undone. Access tokens already issued stay valid until they expire, but no longer find the account.
      *
      * @tags Users
@@ -1664,6 +1710,29 @@ export class Api<
         path: `/shopping-lists/${listUuid}/assignments/${userUuid}`,
         method: "DELETE",
         secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description Sets the currency of a shopping list's prices, while none of its items has a price: prices are kept in the currency's minor unit, so they would change their worth. Setting the currency it has always succeeds. Only the list's author, ADMINs and MODs can do this. It doesn't raise the list's version, so it never blocks an edit of the title.
+     *
+     * @tags Shopping lists
+     * @name SetCurrency
+     * @request PUT:/shopping-lists/{listUuid}/currency
+     * @secure
+     */
+    setCurrency: (
+      listUuid: string,
+      data: ShoppingListCurrencyRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShoppingList, ErrorResponse>({
+        path: `/shopping-lists/${listUuid}/currency`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: "application/json",
+        format: "json",
         ...params,
       }),
 

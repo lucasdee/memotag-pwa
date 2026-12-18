@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { apiAs, getSettings } from './support/api';
+import { apiAs } from './support/api';
 import { expectNoDialog } from './support/memos';
 
 /** A price as the app writes it in the browser's language (playwright.config.ts: en-US). */
@@ -21,9 +21,10 @@ test('an editor adds items, prices them for a total, and deletes one', async ({
   createUser,
   pageFor,
 }) => {
-  const { currency } = await getSettings(request);
   const alice = await createUser('alice');
   const list = await (await apiAs(request, alice)).createList({ title: 'Groceries' });
+  // The list's own currency: its author's default.
+  const { currency } = list;
   const page = await pageFor(alice);
   await page.goto(`/shopping-lists/${list.uuid}`);
   await expect(items(page).getByText('No items yet.')).toBeVisible();
@@ -75,12 +76,12 @@ test('a product brings its unit, and an item costs its quantity times its unit p
   createUser,
   pageFor,
 }) => {
-  const { currency } = await getSettings(request);
   const alice = await createUser('alice');
   const api = await apiAs(request, alice);
   // The user's own product, so the test changes nothing others see.
   await api.createProduct({ name: 'Smoked ham', unit: 'KG', source: 'CUSTOM' });
   const list = await api.createList({ title: 'Deli' });
+  const { currency } = list;
   const page = await pageFor(alice);
   await page.goto(`/shopping-lists/${list.uuid}`);
 

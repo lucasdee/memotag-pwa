@@ -12,7 +12,6 @@ import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
 /** The icon each navigation entry shows, by the test id MUI gives its icons. */
 const icons = [
-  ['Profile', 'AccountCircleIcon'],
   ['Memos', 'StickyNote2Icon'],
   ['Shopping', 'ShoppingCartIcon'],
   ['Settings', 'SettingsIcon'],
@@ -21,8 +20,8 @@ const icons = [
 
 const renderSignedIn = async () => {
   mockApi.session = true;
-  const result = renderWithProviders(<AppRoutes />, { route: '/profile' });
-  await screen.findByRole('heading', { name: 'Alice Liddell' });
+  const result = renderWithProviders(<AppRoutes />, { route: '/memos' });
+  await screen.findByRole('heading', { name: 'My memos' });
   return result;
 };
 
@@ -33,10 +32,10 @@ describe('AppLayout', () => {
     expect(
       within(screen.getByRole('banner')).getByRole('img', { name: 'Memotag' }),
     ).toHaveAttribute('src', '/logo.svg');
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Memos' })).not.toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Memos' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Settings' })).not.toHaveClass('active');
     expect(screen.getByRole('main')).toContainElement(
-      screen.getByRole('heading', { name: 'Alice Liddell' }),
+      screen.getByRole('heading', { name: 'My memos' }),
     );
   });
 
@@ -52,24 +51,24 @@ describe('AppLayout', () => {
     }
   });
 
-  it('navigates to the memos', async () => {
+  it('navigates to the shopping lists', async () => {
     const { user } = await renderSignedIn();
 
-    await user.click(screen.getByRole('link', { name: 'Memos' }));
+    await user.click(screen.getByRole('link', { name: 'Shopping' }));
 
-    expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Memos' })).toHaveClass('active');
+    expect(await screen.findByRole('heading', { name: 'Shopping lists' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Shopping' })).toHaveClass('active');
   });
 
-  it('navigates to the settings, which open on the Local tab', async () => {
+  it('navigates to the settings, which open on the Profile tab', async () => {
     const { user } = await renderSignedIn();
 
     await user.click(screen.getByRole('link', { name: 'Settings' }));
 
-    expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/settings/local');
+    expect(await screen.findByRole('tabpanel', { name: 'Profile' })).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Profile' })).not.toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Memos' })).not.toHaveClass('active');
   });
 
   it('logs out and returns to the home screen', async () => {
@@ -130,8 +129,8 @@ describe('AppLayout', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
-      ).toEqual(['Profile', 'Memos', 'Shopping', 'Settings', 'Log out']);
-      expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute(
+      ).toEqual(['Memos', 'Shopping', 'Settings', 'Log out']);
+      expect(within(menu).getByRole('menuitem', { name: 'Memos' })).toHaveAttribute(
         'aria-current',
         'page',
       );
@@ -143,8 +142,8 @@ describe('AppLayout', () => {
 
       await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
 
-      expect(await screen.findByRole('tabpanel', { name: 'Local' })).toBeInTheDocument();
-      expect(currentLocation()).toHaveTextContent('/settings/local');
+      expect(await screen.findByRole('tabpanel', { name: 'Profile' })).toBeInTheDocument();
+      expect(currentLocation()).toHaveTextContent('/settings/profile');
       await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     });
 

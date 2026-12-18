@@ -71,7 +71,7 @@ test.describe('language', () => {
     }) => {
       const page = await pageFor(await createUser('alice'));
       await page.setViewportSize({ width: 900, height: 740 });
-      await page.goto('/profile');
+      await page.goto('/settings/profile');
 
       await expect(page.getByRole('button', { name: 'Wyloguj się' })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -87,7 +87,7 @@ test.describe('language', () => {
     test('words the API’s errors in Polish', async ({ createUser, pageFor, errors }) => {
       errors.allow(/^\[alice\] DELETE \/users\/me -> 403$/);
       const page = await pageFor(await createUser('alice'), 'alice');
-      await page.goto('/profile');
+      await page.goto('/settings/profile');
 
       await page.getByRole('button', { name: 'Usuń konto' }).click();
       const dialog = page.getByRole('dialog');

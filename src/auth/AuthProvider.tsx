@@ -3,8 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as authApi from '../api/auth';
 import { onSessionExpired, refreshSession } from '../api/session';
 import { tokenStore } from '../api/tokenStore';
-import { deleteMe, getMe } from '../api/users';
-import type { LoginRequest, RegisterRequest, User } from '../api/types';
+import { deleteMe, getMe, updateMe } from '../api/users';
+import type { LoginRequest, RegisterRequest, User, UserUpdateRequest } from '../api/types';
 import { removeUserDrafts } from '../utils/memoDrafts';
 import {
   AuthContext,
@@ -98,9 +98,14 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     }
   }, []);
 
+  const updateProfile = useCallback(async (changes: UserUpdateRequest) => {
+    const user = await updateMe(changes);
+    setState((current) => (current.status === 'authenticated' ? { ...current, user } : current));
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout, deleteAccount, refreshUser }),
-    [state, login, register, logout, deleteAccount, refreshUser],
+    () => ({ ...state, login, register, logout, deleteAccount, refreshUser, updateProfile }),
+    [state, login, register, logout, deleteAccount, refreshUser, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

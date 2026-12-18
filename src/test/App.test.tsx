@@ -66,7 +66,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
   });
 
   it('sends a signed-in user from the home screen to their profile', async () => {
@@ -74,11 +74,11 @@ describe('App', () => {
     renderWithProviders(<App />);
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
   });
 
   it('asks an anonymous visitor of a protected page to log in, then shows that page', async () => {
-    const { user } = renderWithProviders(<App />, { route: '/profile' });
+    const { user } = renderWithProviders(<App />, { route: '/settings/profile' });
 
     await screen.findByRole('heading', { name: 'Log in' });
     expect(currentLocation()).toHaveTextContent('/login');
@@ -87,12 +87,12 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
   });
 
   it('asks to log in again when the session expires, then returns to the page', async () => {
     mockApi.session = true;
-    const { user } = renderWithProviders(<App />, { route: '/profile' });
+    const { user } = renderWithProviders(<App />, { route: '/settings/profile' });
     await screen.findByRole('heading', { name: 'Alice Liddell' });
 
     act(() => expireSession());
@@ -104,7 +104,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     expect(await screen.findByRole('heading', { name: 'Alice Liddell' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
   });
 
   it('logs in, opens the memos, creates one and sees it in the list', async () => {
@@ -133,7 +133,7 @@ describe('App', () => {
 
   it('deletes the account from the profile and returns to the home screen', async () => {
     mockApi.session = true;
-    const { user } = renderWithProviders(<App />, { route: '/profile' });
+    const { user } = renderWithProviders(<App />, { route: '/settings/profile' });
 
     await user.click(await screen.findByRole('button', { name: 'Delete account' }));
     const dialog = screen.getByRole('dialog');

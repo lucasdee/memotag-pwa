@@ -38,6 +38,8 @@ const inGroup = (page: Page, category: string) =>
 const dragItem = async (page: Page, name: string, onto: string) => {
   const handle = (item: string) =>
     page.getByRole('button', { name: `Drag ${item} to another category`, exact: true });
+  // The mouse only reaches what is in the window, and the items start below the fields above.
+  await handle(name).scrollIntoViewIfNeeded();
   const from = await handle(name).boundingBox();
   const to = await handle(onto).boundingBox();
   if (!from || !to) throw new Error('A drag handle is not visible');

@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { LoginRequest, RegisterRequest, User } from '../api/types';
+import type { LoginRequest, RegisterRequest, User, UserUpdateRequest } from '../api/types';
 
 /** `loading` until the app knows whether the refresh-token cookie holds a session. */
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
@@ -30,6 +30,8 @@ export type AuthContextValue = {
    * were if that fails.
    */
   refreshUser: () => Promise<void>;
+  /** Changes the signed-in user's display name or default currency, and keeps the result. */
+  updateProfile: (changes: UserUpdateRequest) => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

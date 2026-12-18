@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 import ItemDialog from './ItemDialog';
 import ItemPicker from './ItemPicker';
 import ItemRow from './ItemRow';
+import CurrencyPicker from '../CurrencyPicker';
 import RetryButton from '../RetryButton';
 import { useAuth } from '../../auth/useAuth';
 import { errorMessage } from '../../api/errors';
@@ -34,10 +35,10 @@ import {
   useDeleteItem,
   useListItemsQuery,
   usePendingChanges,
+  useSetListCurrency,
   useUpdateItem,
 } from '../../hooks/useShoppingLists';
 import { GROUP_BY_CATEGORY_KEY, useStoredFlag } from '../../hooks/useStoredFlag';
-import { useCurrency } from '../../hooks/useSystemSettings';
 import { formatPrice } from '../../utils/format';
 import { listSummary } from '../../utils/items';
 import { listPermissions } from '../../utils/permissions';
@@ -64,7 +65,12 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   const { canEdit } = listPermissions(entry, user?.uuid);
   const { data, isPending, isError, error, refetch, isRefetching } = useListItemsQuery(list.uuid);
   const categories = useCategoriesQuery();
-  const currency = useCurrency();
+  const setCurrency = useSetListCurrency();
+  // The currency picked shows while it is saved. It is kept here rather than read from the
+  // pending mutation: a refusal that comes at once never renders as pending, so the picker's
+  // value wouldn't change back, and it would go on showing the refused currency.
+  const [pickedCurrency, setPickedCurrency] = useState<string>();
+  const currency = pickedCurrency ?? list.currency;
   const [groupByCategory, setGroupByCategory] = useStoredFlag(GROUP_BY_CATEGORY_KEY, true);
   const pending = usePendingChanges(list.uuid);
   const check = useCheckItem(list.uuid);
@@ -105,6 +111,7 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
 
   const checkedCount = items.filter((item) => item.checked).length;
   const { totalMinor, inCartMinor, unpriced } = listSummary(items);
+  const priced = totalMinor !== null;
   const price = (minor: number) => formatPrice(minor, currency);
   // What the list costs, split once shopping has started, and how many items that leaves out.
   const summary = [
@@ -176,6 +183,29 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
         label={t('items.groupByCategory')}
         sx={{ mb: 1 }}
       />
+
+      {canEdit && (
+        <Box sx={{ mb: 2 }}>
+          <CurrencyPicker
+            value={currency}
+            onChange={(picked) => {
+              setPickedCurrency(picked);
+              setCurrency.mutate(
+                { listUuid: list.uuid, currency: picked },
+                {
+                  onError: (cause) =>
+                    setFailure(t('currency.changeFailed', { error: errorMessage(cause) })),
+                  // Saved, the list has it (useSetListCurrency); refused, it goes back.
+                  onSettled: () => setPickedCurrency(undefined),
+                },
+              );
+            }}
+            // Prices are kept in the currency's minor unit: another currency would change them.
+            disabled={priced || pickedCurrency !== undefined}
+            helperText={t(priced ? 'currency.lockedHelp' : 'currency.listHelp')}
+          />
+        </Box>
+      )}
 
       {canEdit && <ItemPicker listUuid={list.uuid} items={items} categories={known} />}
 

@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures';
-import { apiAs, getSettings } from './support/api';
+import { apiAs } from './support/api';
 import { setGlobalRole } from './support/db';
 import type { RegisteredUser } from './support/users';
 
 // Runs in the system-settings project (playwright.config.ts): the categories, their order, the
-// SYSTEM products and the currency are the same for everyone.
+// SYSTEM products are the same for everyone.
 
 const test = base.extend<{ tag: string; mod: RegisteredUser }>({
   /**
@@ -173,33 +173,5 @@ test.describe('shopping catalog', () => {
       .getByRole('button', { name: 'Delete' })
       .click();
     await expect(page.getByText('No products found')).toBeVisible();
-  });
-
-  test('an admin sets the currency, which others see greyed out', async ({
-    createUser,
-    pageFor,
-    request,
-  }) => {
-    const admin = await createUser('admin');
-    await setGlobalRole(admin.username, 'ADMIN');
-    const { currency: before } = await getSettings(request);
-    // Another currency than the one set now, so the change shows.
-    const [code, label] = before === 'EUR' ? ['CHF', 'CHF – Swiss Franc'] : ['EUR', 'EUR – Euro'];
-    try {
-      const page = await pageFor(admin, 'admin');
-      await page.goto('/settings/system');
-      const currency = page.getByRole('combobox', { name: 'Currency' });
-      await currency.fill(code);
-      await page.getByRole('option', { name: label }).click();
-      await expect.poll(async () => (await getSettings(request)).currency).toBe(code);
-
-      const user = await createUser('user');
-      const userPage = await pageFor(user, 'user');
-      await userPage.goto('/settings/system');
-      await expect(userPage.getByRole('combobox', { name: 'Currency' })).toHaveValue(label);
-      await expect(userPage.getByRole('combobox', { name: 'Currency' })).toBeDisabled();
-    } finally {
-      await (await apiAs(request, admin)).updateSettings({ currency: before });
-    }
   });
 });
