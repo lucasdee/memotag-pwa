@@ -133,6 +133,13 @@ jobs:
     needs: [check]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Temporary: measures the run time with 2, 3 and 4 workers, twice each, side by side.
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: [2, 3, 4]
+        run: [1, 2]
+    name: e2e (${{ matrix.workers }} workers, run ${{ matrix.run }})
 
     # A throwaway database for this run. MariaDB, because the API connects through Prisma's
     # MariaDB adapter (the mariadb driver); its migrations are MySQL SQL, which MariaDB runs.
@@ -164,6 +171,7 @@ jobs:
       RATE_LIMIT_ENABLED: 'false'
       # The API is built here, so Playwright runs the build instead of the watcher.
       E2E_API_CMD: npm start
+      E2E_WORKERS: ${{ matrix.workers }}
 
     steps:
       # Side by side, as on a developer's machine: playwright.config.ts finds the API in
@@ -216,7 +224,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.workers }}-${{ matrix.run }}
           path: |
             memotag-pwa/playwright-report/
             memotag-pwa/test-results/
