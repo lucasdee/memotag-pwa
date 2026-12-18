@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type FC, type FormEvent } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import TagInput from './TagInput';
+import TagInput from '../memos/TagInput';
 import MarkdownEditor from '../markdown/MarkdownEditor';
 import { useAuth } from '../../auth/useAuth';
-import { useTagsQuery } from '../../hooks/useMemos';
+import type { KindTexts, SharedKind } from '../../hooks/useSharing';
 import { onSessionExpired } from '../../api/session';
 import { errorMessage, fieldErrors, hasStatus } from '../../api/errors';
 import { formatDateTime } from '../../utils/format';
@@ -13,6 +13,23 @@ import { readMemoDraft, removeMemoDraft, saveMemoDraft } from '../../utils/memoD
 import { hasErrors, validateMemo, type FieldErrors, type MemoValues } from '../../utils/validation';
 
 const EMPTY: MemoValues = { title: '', content: '', tags: [] };
+
+/** Where each kind keeps its drafts, and how its values are checked. */
+const KINDS = {
+  memo: {
+    drafts: { read: readMemoDraft, save: saveMemoDraft, remove: removeMemoDraft },
+    validate: validateMemo,
+  },
+} satisfies Record<SharedKind, unknown>;
+
+// Texts that name the kind of item, one flat map each, which i18next-cli can follow.
+const CONTENT = { memo: 'memoForm.content' } as const satisfies KindTexts;
+const RESTORED_CHANGED_SINCE = {
+  memo: 'memoForm.restoredChangedSince',
+} as const satisfies KindTexts;
+const CONFLICT = { memo: 'memoForm.conflict' } as const satisfies KindTexts;
+const SAVE_AS_NEW = { memo: 'memoForm.saveAsNew' } as const satisfies KindTexts;
+const LOCKED = { memo: 'memoForm.locked' } as const satisfies KindTexts;
 
 /** Whether saving `values` would change anything, compared as they would be saved. */
 const differs = (values: MemoValues, initial: MemoValues) =>
@@ -22,16 +39,19 @@ const differs = (values: MemoValues, initial: MemoValues) =>
   values.tags.some((tag, index) => tag !== initial.tags[index]);
 
 type Props = {
-  /** The memo being edited; leave it out for a new memo. Its draft is kept under it. */
-  memoUuid?: string;
+  kind: SharedKind;
+  /** The item being edited; leave it out for a new one. Its draft is kept under it. */
+  uuid?: string;
   initialValues?: MemoValues;
   /**
    * Values the form starts from instead of `initialValues`, counted as unsaved changes: a
    * copy of another memo. A kept draft still comes first, and discarding it gives these.
    */
   startValues?: MemoValues;
-  /** The edited memo's current version, following refetches; leave it out for a new memo. */
+  /** The edited item's current version, following refetches; leave it out for a new one. */
   version?: number;
+  /** The user's tags, offered as they type one. */
+  tagSuggestions: string[];
   submitLabel: string;
   /**
    * Saves the checked values, with title and content trimmed, and for an edited memo the
@@ -57,7 +77,8 @@ type Props = {
 };
 
 /**
- * A memo's title, content and tags, checked like the API checks them before saving.
+ * A memo's (or other shared item's) title, content and tags, checked like the API checks them
+ * before saving.
  * While the form has unsaved changes they are kept on this device as a draft (see
  * memoDrafts), so a reload, a closed tab or an expired session doesn't lose them: the form
  * starts from that draft when the same user opens it again, and says so. Saving, discarding
@@ -68,11 +89,13 @@ type Props = {
  * keeps the changes and offers to save them over the other version, to load that one, or to
  * save them as a new memo. When the memo is locked, only the last of these is left.
  */
-const MemoForm: FC<Props> = ({
-  memoUuid,
+const SharedForm: FC<Props> = ({
+  kind,
+  uuid,
   initialValues = EMPTY,
   startValues,
   version,
+  tagSuggestions,
   submitLabel,
   onSubmit,
   onSaveAsNew,
@@ -84,9 +107,9 @@ const MemoForm: FC<Props> = ({
   const { user } = useAuth();
   const { t } = useTranslation();
   const userUuid = user?.uuid ?? null;
-  const draftFor = memoUuid ?? null;
-  const { data: tagCounts = [] } = useTagsQuery();
-  const [restored] = useState(() => (userUuid ? readMemoDraft(userUuid, draftFor) : null));
+  const draftFor = uuid ?? null;
+  const { drafts, validate } = KINDS[kind];
+  const [restored] = useState(() => (userUuid ? drafts.read(userUuid, draftFor) : null));
   const [showRestored, setShowRestored] = useState(restored !== null);
   const [values, setValues] = useState<MemoValues>(
     restored?.values ?? startValues ?? initialValues,
@@ -116,16 +139,16 @@ const MemoForm: FC<Props> = ({
   useEffect(() => {
     if (!userUuid) return;
     if (dirty) {
-      saveMemoDraft(userUuid, draftFor, {
+      drafts.save(userUuid, draftFor, {
         values,
         base,
         baseVersion,
         savedAt: new Date().toISOString(),
       });
     } else {
-      removeMemoDraft(userUuid, draftFor);
+      drafts.remove(userUuid, draftFor);
     }
-  }, [userUuid, draftFor, values, base, baseVersion, dirty]);
+  }, [drafts, userUuid, draftFor, values, base, baseVersion, dirty]);
 
   // Unmounting within the app means the user saved, deleted or left the memo, or chose to
   // discard the changes, so the draft goes with the form. A reload or a closed tab never
@@ -139,9 +162,9 @@ const MemoForm: FC<Props> = ({
     });
     return () => {
       unsubscribe();
-      if (!sessionExpired.current) removeMemoDraft(userUuid, draftFor);
+      if (!sessionExpired.current) drafts.remove(userUuid, draftFor);
     };
-  }, [userUuid, draftFor]);
+  }, [drafts, userUuid, draftFor]);
 
   const set = <K extends keyof MemoValues>(field: K, value: MemoValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -163,7 +186,7 @@ const MemoForm: FC<Props> = ({
 
   /** Checks the values, then hands them to `action` trimmed, showing why it failed if it does. */
   const attempt = async (action: (values: MemoValues) => Promise<unknown>) => {
-    const invalid = validateMemo(values);
+    const invalid = validate(values);
     setErrors(invalid);
     setFormError(null);
     if (hasErrors(invalid)) return;
@@ -224,12 +247,12 @@ const MemoForm: FC<Props> = ({
           }
         >
           {t('memoForm.restored', { date: formatDateTime(restored.savedAt) })}
-          {legacyChangedSince && ` ${t('memoForm.restoredChangedSince')}`}
+          {legacyChangedSince && ` ${t(RESTORED_CHANGED_SINCE[kind])}`}
         </Alert>
       )}
       {conflict && (
         <Alert severity='warning'>
-          <Box>{t('memoForm.conflict')}</Box>
+          <Box>{t(CONFLICT[kind])}</Box>
           <Stack direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
             <Button color='inherit' size='small' onClick={loadCurrent} loading={!outdated}>
               {t('memoForm.loadTheirs')}
@@ -244,7 +267,7 @@ const MemoForm: FC<Props> = ({
             </Button>
             {onSaveAsNew && (
               <Button color='inherit' size='small' onClick={saveAsNew} loading={saving}>
-                {t('memoForm.saveAsNew')}
+                {t(SAVE_AS_NEW[kind])}
               </Button>
             )}
           </Stack>
@@ -262,12 +285,12 @@ const MemoForm: FC<Props> = ({
                 loading={saving}
                 sx={{ whiteSpace: 'nowrap' }}
               >
-                {t('memoForm.saveAsNew')}
+                {t(SAVE_AS_NEW[kind])}
               </Button>
             )
           }
         >
-          {t('memoForm.locked')}
+          {t(LOCKED[kind])}
         </Alert>
       )}
       {formError && <Alert severity='error'>{formError}</Alert>}
@@ -281,7 +304,7 @@ const MemoForm: FC<Props> = ({
       />
       <MarkdownEditor
         key={editor.key}
-        label={t('memoForm.content')}
+        label={t(CONTENT[kind])}
         initialValue={editor.content}
         onChange={(content) => set('content', content)}
         error={!!errors.content}
@@ -292,7 +315,7 @@ const MemoForm: FC<Props> = ({
         <TagInput
           value={values.tags}
           onChange={(tags) => set('tags', tags)}
-          suggestions={tagCounts.map((tag) => tag.name)}
+          suggestions={tagSuggestions}
           error={errors.tags}
         />
       </Box>
@@ -308,4 +331,4 @@ const MemoForm: FC<Props> = ({
   );
 };
 
-export default MemoForm;
+export default SharedForm;

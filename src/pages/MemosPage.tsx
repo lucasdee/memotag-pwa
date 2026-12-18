@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FC } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type FC } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import {
   Alert,
@@ -13,17 +13,19 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import { useTranslation } from 'react-i18next';
 import MemoCard from '../components/memos/MemoCard';
-import AssignMemoDialog from '../components/memos/AssignMemoDialog';
+import AssignDialog from '../components/shared/AssignDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
-import MemoSearch from '../components/memos/MemoSearch';
+import SharedSearch from '../components/shared/SharedSearch';
 import RetryButton from '../components/RetryButton';
 import {
   isMemoSearchActive,
   NO_MEMO_SEARCH,
   titleSearch,
   useMemosQuery,
+  useTagsQuery,
   type MemoSearch as Search,
 } from '../hooks/useMemos';
+import { memoTarget } from '../hooks/useSharing';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useAuth } from '../auth/useAuth';
 import { useNotice } from '../hooks/useNotice';
@@ -53,6 +55,21 @@ const useSearchInUrl = (): [Search, (search: Search) => void] => {
     void setParams(next, { replace: true, flushSync: true });
   };
   return [search, setSearch];
+};
+
+type MemoSearchProps = Pick<
+  ComponentProps<typeof SharedSearch>,
+  'value' | 'onChange' | 'titleSuggestions'
+>;
+
+/**
+ * The memo list's search, with the user's tags and how many memos carry each. The tags are
+ * only loaded once the search shows, that is once the user has memos.
+ */
+const MemoSearch: FC<MemoSearchProps> = (props) => {
+  const { data: tags = [] } = useTagsQuery();
+  const tagCounts = tags.map(({ name, memoCount }) => ({ name, count: memoCount }));
+  return <SharedSearch kind='memo' tagCounts={tagCounts} {...props} />;
 };
 
 /**
@@ -196,8 +213,8 @@ const MemosPage: FC = () => {
           </Box>
         ))}
 
-      <AssignMemoDialog
-        item={assigning}
+      <AssignDialog
+        target={assigning && memoTarget(assigning)}
         onClose={() => setAssigning(null)}
         onAssigned={(user, role) => {
           setAssigning(null);

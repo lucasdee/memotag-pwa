@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { http } from 'msw';
-import AssignMemoDialog from '../AssignMemoDialog';
+import AssignDialog from '../AssignDialog';
+import { memoTarget } from '../../../hooks/useSharing';
 import { server } from '../../../test/server';
 import {
   errorResponse,
@@ -33,7 +34,7 @@ const renderDialog = (item: MemoListItem | null) => {
   const onClose = vi.fn();
   const onAssigned = vi.fn();
   const result = renderWithProviders(
-    <AssignMemoDialog item={item} onClose={onClose} onAssigned={onAssigned} />,
+    <AssignDialog target={item && memoTarget(item)} onClose={onClose} onAssigned={onAssigned} />,
     { withoutAuth: true },
   );
   return { ...result, onClose, onAssigned };
@@ -54,7 +55,7 @@ const chooseRole = async (user: ReturnType<typeof renderDialog>['user'], role: R
 const submit = (user: ReturnType<typeof renderDialog>['user']) =>
   user.click(within(dialog()).getByRole('button', { name: 'Assign' }));
 
-describe('AssignMemoDialog', () => {
+describe('AssignDialog', () => {
   it('is closed without a memo', () => {
     renderDialog(null);
 

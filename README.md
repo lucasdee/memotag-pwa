@@ -139,7 +139,8 @@ To redeploy or roll back, run the workflow by hand (Actions → Deploy → Run w
 - `src/utils/storage.ts` — `localStorage` access that keeps working when storage is blocked or full
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/pages/` — home, login, register, profile, settings (with its Local, System, Categories and Products tabs), memo list, new memo, memo (read-only) and memo editor pages
-- `src/components/memos/` — memo card, the Edit, Assign and Delete buttons (`MemoActions`), the memo list's search (`MemoSearch`), tag input, user search, assignee list, and the assign, delete and remove-assignee dialogs
+- `src/components/memos/` — memo card, the Edit, Assign and Delete buttons (`MemoActions`), tag input, and the delete dialog
+- `src/components/shared/` — what memos (and, next, shopping lists) share: the form (`SharedForm`), the loader that keeps an item on screen when a refetch fails (`SharedLoader`), the list search (`SharedSearch`), the assignee list, user search, and the assign and remove-assignee dialogs; each keeps the texts that name the kind of item in small maps by `SharedKind` (`hooks/useSharing.ts`)
 - `src/components/ConfirmDialog.tsx` — the dialog that asks before something that can't be undone (deleting a memo or the account, removing an assignee, discarding changes)
 - `src/components/markdown/` — the markdown editor and viewer for memo content (Milkdown, and CodeMirror for the markdown source, both loaded lazily)
 - `src/hooks/useMemos.ts`, `src/hooks/useUserSearch.ts` — React Query hooks for memos, tags and users

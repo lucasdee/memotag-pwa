@@ -3,16 +3,18 @@ import { Link as RouterLink, useParams } from 'react-router';
 import { Box, Button, Container, Paper, Typography } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useTranslation } from 'react-i18next';
-import AssignMemoDialog from '../components/memos/AssignMemoDialog';
+import AssignDialog from '../components/shared/AssignDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import MemoActions from '../components/memos/MemoActions';
-import MemoAssignees from '../components/memos/MemoAssignees';
-import MemoLoader from '../components/memos/MemoLoader';
+import Assignees from '../components/shared/Assignees';
+import SharedLoader from '../components/shared/SharedLoader';
 import MemoMeta from '../components/memos/MemoMeta';
 import MemoTags from '../components/memos/MemoTags';
 import MarkdownViewer from '../components/markdown/MarkdownViewer';
 import { useAuth } from '../auth/useAuth';
 import { useNavigateWithNotice, useNotice } from '../hooks/useNotice';
+import { useMemoQuery } from '../hooks/useMemos';
+import { memoTarget } from '../hooks/useSharing';
 import { memoPermissions } from '../utils/permissions';
 import { userLabel } from '../utils/format';
 import type { MemoListItem } from '../api/types';
@@ -25,13 +27,16 @@ import { memoSectionSx } from '../components/memos/memoSectionSx';
 const MemoPage: FC = () => {
   const { memoUuid = '' } = useParams();
   const { t } = useTranslation();
+  const query = useMemoQuery(memoUuid);
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
       <Button component={RouterLink} to='/memos' startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
         {t('memo.backToMemos')}
       </Button>
-      <MemoLoader memoUuid={memoUuid}>{(item) => <MemoView item={item} />}</MemoLoader>
+      <SharedLoader kind='memo' query={query} keyOf={(item) => item.memo.uuid}>
+        {(item) => <MemoView item={item} />}
+      </SharedLoader>
     </Container>
   );
 };
@@ -67,14 +72,14 @@ const MemoView: FC<{ item: MemoListItem }> = ({ item }) => {
         <MemoTags tags={memo.tags} />
       </Box>
       <Paper sx={{ p: { xs: 1.5, sm: 4 }, mt: 3 }}>
-        <MemoAssignees
-          item={item}
-          onLeft={(left) => backToList(t('notices.left', { title: left.title }))}
+        <Assignees
+          target={memoTarget(item)}
+          onLeft={() => backToList(t('notices.left', { title: memo.title }))}
         />
       </Paper>
 
-      <AssignMemoDialog
-        item={assigning ? item : null}
+      <AssignDialog
+        target={assigning ? memoTarget(item) : null}
         onClose={() => setAssigning(false)}
         onAssigned={(assignee, assignedRole) => {
           setAssigning(false);
