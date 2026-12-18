@@ -12,6 +12,34 @@
  * ---------------------------------------------------------------
  */
 
+/** The icon a category shows: one of the drawings the PWA has. */
+export type CategoryIcon =
+  | "FRUIT"
+  | "VEGETABLES"
+  | "BREAD"
+  | "DAIRY"
+  | "MEAT"
+  | "COLD_CUTS"
+  | "FISH_SEAFOOD"
+  | "FROZEN"
+  | "PASTA_RICE_GRAINS"
+  | "BAKING"
+  | "CANNED_PRESERVES"
+  | "SPICES"
+  | "SAUCES_CONDIMENTS"
+  | "OILS_VINEGARS"
+  | "SWEETS"
+  | "SALTY_SNACKS"
+  | "COFFEE_TEA"
+  | "DRINKS"
+  | "ALCOHOL"
+  | "READY_MEALS"
+  | "HOUSEHOLD_CHEMICALS"
+  | "COSMETICS_HYGIENE"
+  | "PAPER_PRODUCTS"
+  | "BABY"
+  | "PETS";
+
 /**
  * What an item's quantity counts, and what its unit price is per: pieces, kilograms, litres,
  * packs or metres.
@@ -626,15 +654,20 @@ export interface ShoppingListOnUserCreateRequest {
   role?: "USER" | "MOD" | "ADMIN";
 }
 
-/** A category that products, and later shopping list items, are grouped by, such as Dairy. */
+/** A category that products and shopping list items are grouped by, such as Dairy. */
 export interface ShoppingCategory {
   /** @example "7c9e6679-7425-40de-944b-e07fc1f90ae7" */
   uuid: string;
   /** @example "Dairy" */
   name: string;
+  /**
+   * The icon it shows; null if it has none.
+   * @example "DAIRY"
+   */
+  icon: CategoryIcon | null;
 }
 
-/** A new category, or a category's new name. */
+/** A new category. */
 export interface ShoppingCategoryRequest {
   /**
    * Stored trimmed. Unique ignoring case and accents.
@@ -643,6 +676,11 @@ export interface ShoppingCategoryRequest {
    * @example "Dairy"
    */
   name: string;
+  /**
+   * The icon it shows. Left out, it has none.
+   * @example "DAIRY"
+   */
+  icon?: CategoryIcon;
 }
 
 /** The categories' new order. */
@@ -652,6 +690,22 @@ export interface ShoppingCategoryOrderRequest {
    * @example ["7c9e6679-7425-40de-944b-e07fc1f90ae7","16fd2706-8baf-433b-82eb-8c7fada847da"]
    */
   uuids: string[];
+}
+
+/** Changes to a category. Fields left out stay as they are. */
+export interface ShoppingCategoryUpdateRequest {
+  /**
+   * Stored trimmed. Unique ignoring case and accents.
+   * @minLength 1
+   * @maxLength 64
+   * @example "Dairy"
+   */
+  name?: string;
+  /**
+   * The icon it shows; null for none.
+   * @example "DAIRY"
+   */
+  icon?: CategoryIcon | null;
 }
 
 /** The settings of the whole system. Anyone may read them; only admins change them. */
@@ -1821,16 +1875,16 @@ export class Api<
       }),
 
     /**
-     * @description Renames a category. Only global MODs and ADMINs can do this.
+     * @description Changes a category's name or icon; fields left out stay as they are. Only global MODs and ADMINs can do this.
      *
      * @tags Shopping catalog
-     * @name RenameCategory
+     * @name UpdateCategory
      * @request PATCH:/shopping-categories/{categoryUuid}
      * @secure
      */
-    renameCategory: (
+    updateCategory: (
       categoryUuid: string,
-      data: ShoppingCategoryRequest,
+      data: ShoppingCategoryUpdateRequest,
       params: RequestParams = {},
     ) =>
       this.request<ShoppingCategory, ErrorResponse>({

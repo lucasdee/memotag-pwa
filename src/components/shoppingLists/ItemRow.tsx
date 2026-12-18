@@ -13,6 +13,7 @@ import {
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useTranslation } from 'react-i18next';
+import CategoryLabel from '../catalog/CategoryLabel';
 import { formatPrice, userLabel } from '../../utils/format';
 import { itemTotalMinor, quantityText, unitPriceText } from '../../utils/items';
 import type { ShoppingCategory, ShoppingListItem } from '../../api/types';
@@ -189,17 +190,19 @@ const ItemRow: FC<Props> = ({
           </IconButton>
           <Menu id={menuId} anchorEl={menuAnchor} open={menuAnchor !== null} onClose={closeMenu}>
             {choosingCategory
-              ? [{ uuid: null, name: t('catalog.noCategory') }, ...categories].map((category) => (
-                  <MenuItem
-                    key={category.uuid ?? ''}
-                    selected={category.uuid === item.categoryUuid}
-                    onClick={then(() => {
-                      if (category.uuid !== item.categoryUuid) onMove(category.uuid);
-                    })}
-                  >
-                    {category.name}
-                  </MenuItem>
-                ))
+              ? [{ uuid: null, name: t('catalog.noCategory'), icon: null }, ...categories].map(
+                  (category) => (
+                    <MenuItem
+                      key={category.uuid ?? ''}
+                      selected={category.uuid === item.categoryUuid}
+                      onClick={then(() => {
+                        if (category.uuid !== item.categoryUuid) onMove(category.uuid);
+                      })}
+                    >
+                      <CategoryLabel name={category.name} icon={category.icon} />
+                    </MenuItem>
+                  ),
+                )
               : [
                   <MenuItem key='edit' onClick={then(onEdit)}>
                     {t('common.edit')}

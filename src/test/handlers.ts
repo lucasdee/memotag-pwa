@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { API_URL } from '../config';
 import type {
   AuthResponse,
+  CategoryIcon,
   DeleteAccountRequest,
   ErrorCode,
   ErrorResponse,
@@ -18,6 +19,8 @@ import type {
   RegisterRequest,
   Role,
   ShoppingCategory,
+  ShoppingCategoryRequest,
+  ShoppingCategoryUpdateRequest,
   ShoppingList,
   ShoppingListAssignment,
   ShoppingListCreateRequest,
@@ -307,8 +310,8 @@ export const resetMockApi = () => {
 };
 
 /** Adds a shopping category at the end, as a MOD would, and returns it. */
-export const seedCategory = (name: string): ShoppingCategory => {
-  const category = { uuid: crypto.randomUUID(), name };
+export const seedCategory = (name: string, icon: CategoryIcon | null = null): ShoppingCategory => {
+  const category = { uuid: crypto.randomUUID(), name, icon };
   mockApi.categories.push(category);
   return category;
 };
@@ -589,11 +592,12 @@ export const handlers = [
   http.post(api('/shopping-categories'), async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
     if (!isCatalogMod()) return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
-    const name = catalogName(((await request.json()) as { name: string }).name);
+    const body = (await request.json()) as ShoppingCategoryRequest;
+    const name = catalogName(body.name);
     if (mockApi.categories.some((category) => sameName(category.name, name))) {
       return errorResponse(409, 'CATEGORY_NAME_TAKEN', 'A category with this name already exists');
     }
-    return HttpResponse.json(seedCategory(name), { status: 201 });
+    return HttpResponse.json(seedCategory(name, body.icon ?? null), { status: 201 });
   }),
 
   // Like the API: every category once, or 409 and nothing changes.
@@ -613,16 +617,19 @@ export const handlers = [
     return HttpResponse.json(mockApi.categories);
   }),
 
+  // Like the API: fields left out stay as they are.
   http.patch(api('/shopping-categories/:uuid'), async ({ request, params }) => {
     if (!isAuthorized(request)) return unauthorized();
     if (!isCatalogMod()) return forbidden('CATALOG_MOD_ONLY', CATALOG_MOD_ONLY);
     const category = mockApi.categories.find(({ uuid }) => uuid === params.uuid);
     if (!category) return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
-    const name = catalogName(((await request.json()) as { name: string }).name);
+    const body = (await request.json()) as ShoppingCategoryUpdateRequest;
+    const name = body.name === undefined ? category.name : catalogName(body.name);
     if (mockApi.categories.some((c) => c !== category && sameName(c.name, name))) {
       return errorResponse(409, 'CATEGORY_NAME_TAKEN', 'A category with this name already exists');
     }
     category.name = name;
+    if (body.icon !== undefined) category.icon = body.icon;
     return HttpResponse.json(category);
   }),
 

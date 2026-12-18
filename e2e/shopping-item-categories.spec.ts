@@ -50,14 +50,14 @@ const dragItem = async (page: Page, name: string, onto: string) => {
   await page.mouse.up();
 };
 
-test('items are grouped by category, and move between them by dragging or from their menu', async ({
+test('items are grouped by category, under its icon, and move between them by dragging or from their menu', async ({
   mod,
   tag,
   request,
   pageFor,
 }) => {
   const api = await apiAs(request, mod);
-  const dairy = await api.createCategory(`${tag} Dairy`);
+  const dairy = await api.createCategory(`${tag} Dairy`, 'DAIRY');
   const bakery = await api.createCategory(`${tag} Bakery`);
   const list = await api.createList({ title: 'Groceries' });
   await api.addItem(list, { name: 'Butter', categoryUuid: dairy.uuid });
@@ -70,6 +70,11 @@ test('items are grouped by category, and move between them by dragging or from t
   await expect.poll(() => inGroup(page, dairy.name)).toEqual(['Butter']);
   await expect.poll(() => inGroup(page, bakery.name)).toEqual(['Milk', 'Bread']);
   await expect.poll(() => inGroup(page, 'No category')).toEqual(['Batteries']);
+  // A category's icon shows before its name. It is decorative, so it has no role.
+  const icon = (category: string) =>
+    items(page).getByRole('heading', { name: category, exact: true }).locator('[data-icon]');
+  await expect(icon(dairy.name)).toHaveAttribute('data-icon', 'DAIRY');
+  await expect(icon(bakery.name)).toHaveCount(0);
 
   await dragItem(page, 'Milk', 'Butter');
   await expect.poll(() => inGroup(page, dairy.name)).toEqual(['Butter', 'Milk']);

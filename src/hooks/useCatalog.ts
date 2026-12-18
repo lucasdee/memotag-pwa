@@ -5,12 +5,17 @@ import {
   deleteCategory,
   deleteProduct,
   listCategories,
-  renameCategory,
   reorderCategories,
   searchProducts,
+  updateCategory,
   updateProduct,
 } from '../api/catalog';
-import type { ProductSearchQuery, ProductUpdateRequest, ShoppingCategory } from '../api/types';
+import type {
+  ProductSearchQuery,
+  ProductUpdateRequest,
+  ShoppingCategory,
+  ShoppingCategoryUpdateRequest,
+} from '../api/types';
 
 const categoriesKey = ['shoppingCategories'] as const;
 const productsKey = ['products'] as const;
@@ -32,10 +37,11 @@ export const useCreateCategory = () => {
   return useMutation({ mutationFn: createCategory, onSuccess: refetch });
 };
 
-export const useRenameCategory = () => {
+export const useUpdateCategory = () => {
   const refetch = useRefetchCategories();
   return useMutation({
-    mutationFn: ({ uuid, name }: { uuid: string; name: string }) => renameCategory(uuid, name),
+    mutationFn: ({ uuid, changes }: { uuid: string; changes: ShoppingCategoryUpdateRequest }) =>
+      updateCategory(uuid, changes),
     onSuccess: refetch,
   });
 };

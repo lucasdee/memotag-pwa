@@ -56,6 +56,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/hooks/useSystemSettings.ts` — the system settings (`useRegistrationEnabled` for the pages shown before logging in)
 - `src/components/GlobalRoles.tsx`, `src/hooks/useGlobalRoles.ts` — the System tab's Roles, where admins give users global roles
 - `src/pages/CategorySettingsPage.tsx`, `src/pages/ProductSettingsPage.tsx`, `src/pages/MyProductsPage.tsx`, `src/components/catalog/`, `src/hooks/useCatalog.ts` — the shopping catalog: categories (ordered with dnd-kit), and products, everyone's and each user's own (`ProductCatalog` shows either)
+- `src/assets/categoryIcons/`, `src/utils/categoryIcons.ts`, `src/components/catalog/CategoryLabel.tsx`, `CategoryIconSelect.tsx` — the categories' icons: a drawing and a label for each of the API's `CategoryIcon` keys, a category's name after its icon, and the picker
 - `src/utils/permissions.ts` — what each role on a memo or shopping list allows
 - `src/utils/validation.ts` — form and tag checks mirroring the API's rules
 - `src/utils/items.ts` — item units and their texts, and what items and lists cost, rounded as the API rounds it

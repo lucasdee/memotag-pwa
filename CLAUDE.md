@@ -50,7 +50,9 @@ src/
                          locales/<lang>/translation.json (the texts: en, pl), languagePreference.ts and
                          useLanguagePreference.ts (System, English or Polski, in localStorage),
                          generated/ (key types from `npm run i18n:types`: never edit resources.d.ts)
-  utils/                 permissions.ts, validation.ts, items.ts, memoDrafts.ts, storage.ts, paths.ts, format.ts
+  utils/                 permissions.ts, validation.ts, items.ts, memoDrafts.ts, storage.ts, paths.ts, format.ts,
+                         categoryIcons.ts
+  assets/categoryIcons/  the shopping categories' icons, one SVG per API CategoryIcon key (see Styling)
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover
 e2e/                     Playwright specs, fixtures.ts, support/ helpers, compose.yml, cleanup.ts
@@ -129,6 +131,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - Use MUI components and `sx`. Don't use `:first-child` / `:nth-child` in `sx`: Emotion logs a console error for them in development, which fails every E2E test that renders the component (the `errors` fixture), and unit tests don't notice. Use sibling selectors such as `* + p`.
 - Pages should work in all four themes (System, Light, Dark, Extra dark); Extra dark uses pure black surfaces separated by borders (`createAppTheme`).
+- The category icons (`src/assets/categoryIcons/`) are single-colour 24×24 outlines (stroke 2, round caps and joins). `CategoryLabel` paints them in the text colour through a CSS mask, so one file serves every theme and its own colours are ignored. They are decorative (`aria-hidden`), as the category's name always shows. A new icon starts as a value of the API's `CategoryIcon` enum; after `types:sync`, `utils/categoryIcons.ts` fails to compile until it has a drawing and a label in both catalogs.
 
 ## Tests
 
@@ -148,7 +151,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - Memo content is a Milkdown editor, not a textarea: use `contentEditor`, `typeContent`, `memoContent`, and for the source editor `setEditorMode`, `sourceLines`, `sourceLineNumbers` (`e2e/support/memos.ts`). Each test gets a fresh browser context, so it starts in Formatted mode, the default theme and the System language. `playwright.config.ts` sets the browser's locale to `en-US`, as Playwright would otherwise use the machine's (a Polish one would turn every spec Polish); a spec about another language sets its own with `test.use({ locale: 'pl-PL' })`, which `pageFor` contexts follow.
 - System settings are global: a spec that changes them would break the tests running beside it (turning registration off fails every `createUser`). Such specs belong to the `system-settings` project in `playwright.config.ts` (one worker, after all other tests), restore what they change in a fixture, and get admins from `setGlobalRole` (`e2e/support/db.ts`). Repeat them with `--no-deps`, on their own.
 - The shopping catalog (categories, their order, SYSTEM products) is global too, so its specs are in the `system-settings` project as well, and so is any spec that creates categories (`shopping-item-categories.spec.ts`): one added meanwhile makes the catalog spec's reordering fail with a 409. They name what they create with a tag unique to the test, check only their own entries (a shared database may hold others), and delete them in a fixture.
-- A keyboard drag with dnd-kit waits for each announcement before the next key (`e2e/shopping-catalog.spec.ts`): an arrow key pressed before dnd-kit has measured the rows moves nothing, and Playwright presses keys faster than anyone. Right after a pick-up, dnd-kit announces the item over its own place.
+- A keyboard drag with dnd-kit waits for each announcement before the next key (`e2e/shopping-catalog.spec.ts`): an arrow key pressed before dnd-kit has measured the rows moves nothing, and Playwright presses keys faster than anyone. Right after a pick-up, dnd-kit announces the item over its own place. That announcement can still come before dnd-kit listens for the arrow keys, which it starts in a `setTimeout` (Chrome handles input before timers): after it, run one zero-delay timer in the page before the first arrow key.
 - Specs about updating the app (`e2e/app-update.spec.ts`) need a production build with its service worker, which the dev server doesn't have: they build and serve one themselves (`e2e/support/preview.ts`) and run in the `app-build` project, one at a time, as Vite refuses a second build of the project while one runs. The preview server can hold back the new version's `index.html` (`/__e2e/hold`, `/__e2e/release`), so the install can be seen going on: Playwright's routing doesn't reach the service worker's requests.
 - Use `exact: true` for user names, which the "Shared with" list repeats in "Assigned by …". Run new or changed specs with `--repeat-each=3`; repeats have found real races before.
 - Controls whose state comes from the address, such as the memo search's radio buttons, change a moment after the click, once the router has updated the URL. Playwright's `check()` checks at once and fails there: `click()` them, then `expect(…).toBeChecked()`.
