@@ -3,7 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { QueryClient } from '@tanstack/react-query';
 import { assignmentsKey, memoKey, memosKey, tagsKey, useMemosQuery } from '../useMemos';
 import { useAssign, useAssignmentsQuery, useRemoveAssignment } from '../useSharing';
-import { authoredBy, mockApi, otherUsers, seedMemo } from '../../test/handlers';
+import { authoredBy, mockApi, otherUsers, seedList, seedMemo } from '../../test/handlers';
+import { listAssignmentsKey, listKey, useShoppingListsQuery } from '../useShoppingLists';
 import { createTestQueryClient, queryClientWrapper } from '../../test/renderWithProviders';
 
 let queryClient: QueryClient;
@@ -123,5 +124,60 @@ describe('sharing a memo', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(entry.assignees).toHaveLength(1);
     expect(invalidate).not.toHaveBeenCalled();
+  });
+});
+
+describe('sharing a list', () => {
+  it('useAssign assigns a list and refetches only its assignees', async () => {
+    const { list } = seedList();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useAssign(), { wrapper });
+
+    await act(() =>
+      result.current.mutateAsync({
+        kind: 'list',
+        uuid: list.uuid,
+        userUuid: bob.uuid,
+        role: 'MOD',
+      }),
+    );
+
+    expect(mockApi.lists[0].assignees).toEqual([{ userUuid: bob.uuid, role: 'MOD' }]);
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: listAssignmentsKey(list.uuid) }]]);
+  });
+
+  it('useAssignmentsQuery loads everyone the list is assigned to', async () => {
+    const entry = seedList({ role: 'USER', ...authoredBy(bob) });
+    const { result } = renderHook(
+      () => useAssignmentsQuery({ kind: 'list', uuid: entry.list.uuid }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.map((a) => [a.username, a.role])).toEqual([
+      ['bob', 'ADMIN'],
+      ['alice', 'USER'],
+    ]);
+  });
+
+  it('useRemoveAssignment forgets a list the user left', async () => {
+    const { list } = seedList({ title: 'Left', role: 'USER', ...authoredBy(bob) });
+    seedList({ title: 'Kept' });
+    const lists = renderHook(() => useShoppingListsQuery(), { wrapper });
+    await waitFor(() => expect(lists.result.current.data).toHaveLength(2));
+    queryClient.setQueryData(listKey(list.uuid), { listUuid: list.uuid });
+    const { result } = renderHook(() => useRemoveAssignment(), { wrapper });
+
+    await act(() =>
+      result.current.mutateAsync({
+        kind: 'list',
+        uuid: list.uuid,
+        userUuid: mockApi.user.uuid,
+        leaving: true,
+      }),
+    );
+
+    expect(lists.result.current.data?.map((entry) => entry.list.title)).toEqual(['Kept']);
+    expect(queryClient.getQueryState(listKey(list.uuid))).toBeUndefined();
   });
 });

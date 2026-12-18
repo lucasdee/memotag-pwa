@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   readMemoDraft,
   removeMemoDraft,
-  removeMemoDrafts,
+  listDrafts,
+  removeUserDrafts,
   saveMemoDraft,
   type MemoDraft,
 } from '../memoDrafts';
@@ -51,9 +52,12 @@ describe('memo drafts', () => {
     saveMemoDraft('bob', 'memo-1', draft('Bob’s'));
     localStorage.setItem('themePreference', 'dark');
 
-    removeMemoDrafts('alice');
+    listDrafts.save('alice', 'list-1', draft('List'));
+
+    removeUserDrafts('alice');
 
     expect(readMemoDraft('alice', 'memo-1')).toBeNull();
+    expect(listDrafts.read('alice', 'list-1')).toBeNull();
     expect(readMemoDraft('alice', null)).toBeNull();
     expect(readMemoDraft('bob', 'memo-1')).toEqual(draft('Bob’s'));
     expect(localStorage.getItem('themePreference')).toBe('dark');
@@ -83,6 +87,6 @@ describe('memo drafts', () => {
 
     expect(() => saveMemoDraft('alice', 'memo-1', draft('One'))).not.toThrow();
     expect(readMemoDraft('alice', 'memo-1')).toBeNull();
-    expect(() => removeMemoDrafts('alice')).not.toThrow();
+    expect(() => removeUserDrafts('alice')).not.toThrow();
   });
 });

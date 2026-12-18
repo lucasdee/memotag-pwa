@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type FC } from 'react';
-import { Link as RouterLink, useSearchParams } from 'react-router';
+import { Link as RouterLink } from 'react-router';
 import {
   Alert,
   Box,
@@ -27,6 +27,7 @@ import {
 } from '../hooks/useMemos';
 import { memoTarget } from '../hooks/useSharing';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useSearchInUrl } from '../hooks/useSearchInUrl';
 import { useAuth } from '../auth/useAuth';
 import { useNotice } from '../hooks/useNotice';
 import { errorMessage } from '../api/errors';
@@ -35,27 +36,6 @@ import type { MemoListItem } from '../api/types';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const TITLE_SUGGESTIONS = 5;
-
-/** The search in the page's URL (`?q=…&tag=a&tag=b&match=any`), so Back and reloads keep it. */
-const useSearchInUrl = (): [Search, (search: Search) => void] => {
-  const [params, setParams] = useSearchParams();
-  const search: Search = {
-    q: params.get('q') ?? '',
-    tags: params.getAll('tag'),
-    match: params.get('match') === 'any' ? 'any' : 'all',
-  };
-  const setSearch = ({ q, tags, match }: Search) => {
-    const next = new URLSearchParams();
-    if (q) next.set('q', q);
-    for (const tag of tags) next.append('tag', tag);
-    if (match === 'any') next.set('match', match);
-    // flushSync: the router otherwise renders the new address in a transition, which input
-    // events keep interrupting, so the fields would still hold the old search at the next
-    // keystroke or pick and build on it: picking two tags quickly kept only the second.
-    void setParams(next, { replace: true, flushSync: true });
-  };
-  return [search, setSearch];
-};
 
 type MemoSearchProps = Pick<
   ComponentProps<typeof SharedSearch>,

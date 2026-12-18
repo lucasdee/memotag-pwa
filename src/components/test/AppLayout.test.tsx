@@ -14,6 +14,7 @@ import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 const icons = [
   ['Profile', 'AccountCircleIcon'],
   ['Memos', 'StickyNote2Icon'],
+  ['Shopping', 'ShoppingCartIcon'],
   ['Settings', 'SettingsIcon'],
   ['Log out', 'LogoutIcon'],
 ];
@@ -129,7 +130,7 @@ describe('AppLayout', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
-      ).toEqual(['Profile', 'Memos', 'Settings', 'Log out']);
+      ).toEqual(['Profile', 'Memos', 'Shopping', 'Settings', 'Log out']);
       expect(within(menu).getByRole('menuitem', { name: 'Profile' })).toHaveAttribute(
         'aria-current',
         'page',
@@ -160,7 +161,8 @@ describe('AppLayout', () => {
     });
 
     it('keeps the links in the bar on wider screens', async () => {
-      stubScreenWidth(600);
+      // 900 px is the narrowest screen that gets the links.
+      stubScreenWidth(900);
       await renderSignedIn();
 
       expect(screen.queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument();

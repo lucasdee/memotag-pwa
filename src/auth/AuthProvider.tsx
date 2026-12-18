@@ -5,7 +5,7 @@ import { onSessionExpired, refreshSession } from '../api/session';
 import { tokenStore } from '../api/tokenStore';
 import { deleteMe, getMe } from '../api/users';
 import type { LoginRequest, RegisterRequest, User } from '../api/types';
-import { removeMemoDrafts } from '../utils/memoDrafts';
+import { removeUserDrafts } from '../utils/memoDrafts';
 import {
   AuthContext,
   type AuthContextValue,
@@ -73,7 +73,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
     } catch {
       // Already signed out on the server, or unreachable: sign out here anyway.
     }
-    if (userUuid) removeMemoDrafts(userUuid);
+    if (userUuid) removeUserDrafts(userUuid);
     signOutLocally('logout');
   }, [signOutLocally, userUuid]);
 
@@ -82,7 +82,7 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
       await deleteMe(password);
       // The API deleted the sessions too; the access token no longer finds the account.
       tokenStore.clear();
-      if (userUuid) removeMemoDrafts(userUuid);
+      if (userUuid) removeUserDrafts(userUuid);
       signOutLocally('deleted');
     },
     [signOutLocally, userUuid],

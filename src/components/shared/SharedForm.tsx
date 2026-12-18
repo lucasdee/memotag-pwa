@@ -9,8 +9,14 @@ import type { KindTexts, SharedKind } from '../../hooks/useSharing';
 import { onSessionExpired } from '../../api/session';
 import { errorMessage, fieldErrors, hasStatus } from '../../api/errors';
 import { formatDateTime } from '../../utils/format';
-import { readMemoDraft, removeMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
-import { hasErrors, validateMemo, type FieldErrors, type MemoValues } from '../../utils/validation';
+import { listDrafts, readMemoDraft, removeMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
+import {
+  hasErrors,
+  validateMemo,
+  validateShoppingList,
+  type FieldErrors,
+  type MemoValues,
+} from '../../utils/validation';
 
 const EMPTY: MemoValues = { title: '', content: '', tags: [] };
 
@@ -20,16 +26,27 @@ const KINDS = {
     drafts: { read: readMemoDraft, save: saveMemoDraft, remove: removeMemoDraft },
     validate: validateMemo,
   },
+  list: { drafts: listDrafts, validate: validateShoppingList },
 } satisfies Record<SharedKind, unknown>;
 
 // Texts that name the kind of item, one flat map each, which i18next-cli can follow.
-const CONTENT = { memo: 'memoForm.content' } as const satisfies KindTexts;
+const CONTENT = {
+  memo: 'memoForm.content',
+  list: 'listForm.description',
+} as const satisfies KindTexts;
 const RESTORED_CHANGED_SINCE = {
   memo: 'memoForm.restoredChangedSince',
+  list: 'listForm.restoredChangedSince',
 } as const satisfies KindTexts;
-const CONFLICT = { memo: 'memoForm.conflict' } as const satisfies KindTexts;
-const SAVE_AS_NEW = { memo: 'memoForm.saveAsNew' } as const satisfies KindTexts;
-const LOCKED = { memo: 'memoForm.locked' } as const satisfies KindTexts;
+const CONFLICT = {
+  memo: 'memoForm.conflict',
+  list: 'listForm.conflict',
+} as const satisfies KindTexts;
+const SAVE_AS_NEW = {
+  memo: 'memoForm.saveAsNew',
+  list: 'listForm.saveAsNew',
+} as const satisfies KindTexts;
+const LOCKED = { memo: 'memoForm.locked', list: 'listForm.locked' } as const satisfies KindTexts;
 
 /** Whether saving `values` would change anything, compared as they would be saved. */
 const differs = (values: MemoValues, initial: MemoValues) =>

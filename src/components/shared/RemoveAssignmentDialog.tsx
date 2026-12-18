@@ -12,8 +12,14 @@ import { errorMessage, hasStatus } from '../../api/errors';
 import { userLabel } from '../../utils/format';
 
 // Texts that name the kind of item, one flat map each, which i18next-cli can follow.
-const NOT_ASSIGNED = { memo: 'removeAssignment.notAssigned' } as const satisfies KindTexts;
-const LEAVE_TEXT = { memo: 'removeAssignment.leaveText' } as const satisfies KindTexts;
+const NOT_ASSIGNED = {
+  memo: 'removeAssignment.notAssigned',
+  list: 'removeAssignment.listNotAssigned',
+} as const satisfies KindTexts;
+const LEAVE_TEXT = {
+  memo: 'removeAssignment.leaveText',
+  list: 'removeAssignment.listLeaveText',
+} as const satisfies KindTexts;
 
 type Props = {
   target: SharedTarget;

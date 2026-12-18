@@ -1,6 +1,13 @@
 // The API's request and response types, generated from its OpenAPI spec
 // (see scripts/sync-api-types.mjs). Nothing here is written by hand.
-import type { Api, Memo, MemoOnUser, User } from './generated/api';
+import type {
+  Api,
+  Memo,
+  MemoOnUser,
+  ShoppingList,
+  ShoppingListOnUser,
+  User,
+} from './generated/api';
 
 export type {
   AuthResponse,
@@ -21,6 +28,14 @@ export type {
   ProductUpdateRequest,
   RegisterRequest,
   ShoppingCategory,
+  ShoppingList,
+  ShoppingListAssignment,
+  ShoppingListCreateRequest,
+  ShoppingListOnUser,
+  ShoppingListOnUserCreateRequest,
+  ShoppingListPage,
+  ShoppingListTagCount,
+  ShoppingListUpdateRequest,
   SystemSettings,
   SystemSettingsUpdateRequest,
   TagCount,
@@ -51,3 +66,11 @@ export type MemoListQuery = NonNullable<Parameters<GeneratedApi['memos']['listMy
 
 /** An entry of `GET /memos`' `items`, which always include the memo. */
 export type MemoListItem = MemoOnUser & { memo: Memo };
+
+/** Query parameters of `GET /shopping-lists`. */
+export type ShoppingListQuery = NonNullable<
+  Parameters<GeneratedApi['shoppingLists']['listMyLists']>[0]
+>;
+
+/** An entry of `GET /shopping-lists`' `items`, which always include the list. */
+export type ShoppingListEntry = ShoppingListOnUser & { list: ShoppingList };

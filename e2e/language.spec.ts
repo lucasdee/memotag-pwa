@@ -70,7 +70,7 @@ test.describe('language', () => {
       pageFor,
     }) => {
       const page = await pageFor(await createUser('alice'));
-      await page.setViewportSize({ width: 600, height: 740 });
+      await page.setViewportSize({ width: 900, height: 740 });
       await page.goto('/profile');
 
       await expect(page.getByRole('button', { name: 'Wyloguj się' })).toBeVisible();

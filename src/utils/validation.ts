@@ -155,3 +155,17 @@ export const validateMemo = (values: MemoValues) =>
     content: validateContent(values.content),
     tags: validateTags(values.tags),
   });
+
+/**
+ * A shopping list's title, description (in `content`) and tags, like the API checks them:
+ * the title and tags as a memo's, while the description may be empty.
+ */
+export const validateShoppingList = (values: MemoValues) =>
+  compact<keyof MemoValues>({
+    title: validateTitle(values.title),
+    content:
+      values.content.length > MAX_CONTENT_LENGTH
+        ? i18n.t('validation.descriptionTooLong', { count: MAX_CONTENT_LENGTH })
+        : undefined,
+    tags: validateTags(values.tags),
+  });

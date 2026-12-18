@@ -4,7 +4,8 @@ import { readStored, removeStored, removeStoredWithPrefix, writeStored } from '.
 /**
  * Unsaved memo changes kept on this device (in localStorage) while the memo form has them,
  * so the form can offer them again after a reload, a closed tab or an expired session.
- * Each user's drafts are kept apart, one per memo plus one for a new memo. The form removes
+ * Each user's drafts are kept apart, one per memo plus one for a new memo. Shopping lists keep
+ * theirs the same way, under their own prefix (`listDrafts`). The form removes
  * a draft when its changes are saved, discarded or undone, and all of a user's drafts are
  * removed when they log out or delete their account.
  */
@@ -24,10 +25,11 @@ export type MemoDraft = {
 };
 
 const PREFIX = 'memoDraft:';
+const LIST_PREFIX = 'listDraft:';
 
-/** `memoUuid` null for the new-memo form. */
-const draftKey = (userUuid: string, memoUuid: string | null) =>
-  `${PREFIX}${userUuid}:${memoUuid ?? 'new'}`;
+/** `uuid` null for the form of a new memo or list. */
+const draftKey = (prefix: string, userUuid: string, uuid: string | null) =>
+  `${prefix}${userUuid}:${uuid ?? 'new'}`;
 
 const isMemoValues = (value: unknown): value is MemoValues => {
   const v = value as MemoValues | null;
@@ -65,12 +67,17 @@ export const copiedValues = (state: unknown): MemoValues | null => {
   return isMemoValues(copyOf) ? copyOf : null;
 };
 
-export const saveMemoDraft = (userUuid: string, memoUuid: string | null, draft: MemoDraft) =>
-  writeStored(draftKey(userUuid, memoUuid), JSON.stringify(draft));
+/** Keeps, reads and removes drafts under a prefix: one per kind of item. */
+const draftsUnder = (prefix: string) => ({
+  save: (userUuid: string, uuid: string | null, draft: MemoDraft) =>
+    writeStored(draftKey(prefix, userUuid, uuid), JSON.stringify(draft)),
+  read: (userUuid: string, uuid: string | null) =>
+    readDraft(readStored(draftKey(prefix, userUuid, uuid))),
+  remove: (userUuid: string, uuid: string | null) => removeStored(draftKey(prefix, userUuid, uuid)),
+});
 
-/** The kept draft, or null when there is none or it can't be read. */
-export const readMemoDraft = (userUuid: string, memoUuid: string | null): MemoDraft | null => {
-  const stored = readStored(draftKey(userUuid, memoUuid));
+/** A kept draft as stored, or null when there is none or it can't be read. */
+const readDraft = (stored: string | null): MemoDraft | null => {
   if (stored === null) return null;
   try {
     const parsed: unknown = JSON.parse(stored);
@@ -81,9 +88,20 @@ export const readMemoDraft = (userUuid: string, memoUuid: string | null): MemoDr
   }
 };
 
-export const removeMemoDraft = (userUuid: string, memoUuid: string | null) =>
-  removeStored(draftKey(userUuid, memoUuid));
+const memoDrafts = draftsUnder(PREFIX);
 
-/** Removes all of a user's drafts, when they log out or delete their account. */
-export const removeMemoDrafts = (userUuid: string) =>
+export const saveMemoDraft = memoDrafts.save;
+
+/** The kept draft, or null when there is none or it can't be read. */
+export const readMemoDraft = memoDrafts.read;
+
+export const removeMemoDraft = memoDrafts.remove;
+
+/** Shopping lists' drafts: a list's title, description (as `content`) and tags. */
+export const listDrafts = draftsUnder(LIST_PREFIX);
+
+/** Removes all of a user's drafts, of memos and lists, when they log out or delete their account. */
+export const removeUserDrafts = (userUuid: string) => {
   removeStoredWithPrefix(`${PREFIX}${userUuid}:`);
+  removeStoredWithPrefix(`${LIST_PREFIX}${userUuid}:`);
+};

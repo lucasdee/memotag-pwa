@@ -1,8 +1,8 @@
-import type { Memo, MemoAssignment, MemoListItem, Role } from '../api/types';
+import type { Memo, MemoAssignment, MemoListItem, Role, ShoppingListEntry } from '../api/types';
 
-/** Whether the user with this uuid wrote the memo. */
-export const isAuthor = (memo: Memo, userUuid: string | undefined): boolean =>
-  userUuid !== undefined && memo.authorUuid === userUuid;
+/** Whether the user with this uuid wrote the memo, or other shared item. */
+export const isAuthor = (item: Pick<Memo, 'authorUuid'>, userUuid: string | undefined): boolean =>
+  userUuid !== undefined && item.authorUuid === userUuid;
 
 // What a user may do with a memo depends on whether they wrote it and on their role on
 // that memo (not their global role). These mirror the API's rules, so the UI only
@@ -24,9 +24,12 @@ export const assignableRoles = (role: Role): Role[] => {
 
 export const canAssign = (role: Role): boolean => assignableRoles(role).length > 0;
 
-/** What the signed-in user may do with a memo, from whether they wrote it and their role on it. */
-export const memoPermissions = ({ memo, role }: MemoListItem, userUuid: string | undefined) => {
-  const author = isAuthor(memo, userUuid);
+/**
+ * What the signed-in user may do with a memo or another shared item, from whether they wrote it
+ * and their role on it.
+ */
+const permissionsFor = (role: Role, authorUuid: string, userUuid: string | undefined) => {
+  const author = isAuthor({ authorUuid }, userUuid);
   return {
     canEdit: canEditMemo(role, author),
     canDelete: canDeleteMemo(role, author),
@@ -34,7 +37,15 @@ export const memoPermissions = ({ memo, role }: MemoListItem, userUuid: string |
   };
 };
 
+/** What the signed-in user may do with a memo. */
+export const memoPermissions = ({ memo, role }: MemoListItem, userUuid: string | undefined) =>
+  permissionsFor(role, memo.authorUuid, userUuid);
+
 export type MemoPermissions = ReturnType<typeof memoPermissions>;
+
+/** What the signed-in user may do with a shopping list: the same rules as for memos. */
+export const listPermissions = ({ list, role }: ShoppingListEntry, userUuid: string | undefined) =>
+  permissionsFor(role, list.authorUuid, userUuid);
 
 const ROLE_ORDER: Role[] = ['USER', 'MOD', 'ADMIN'];
 

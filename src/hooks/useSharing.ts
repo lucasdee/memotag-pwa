@@ -1,11 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { assignMemo, listAssignments, removeAssignment } from '../api/memos';
+import {
+  assignShoppingList,
+  listListAssignments,
+  removeListAssignment,
+} from '../api/shoppingLists';
 import { hasStatus } from '../api/errors';
 import { assignmentsKey, useForgetMemo } from './useMemos';
-import type { MemoAssignment, MemoListItem, Role } from '../api/types';
+import { listAssignmentsKey, useForgetShoppingList } from './useShoppingLists';
+import type { MemoAssignment, MemoListItem, Role, ShoppingListEntry } from '../api/types';
 
-/** What users can be given a role on, by assigning them. Shopping lists join next. */
-export type SharedKind = 'memo';
+/** What users can be given a role on, by assigning them: memos and shopping lists. */
+export type SharedKind = 'memo' | 'list';
 
 /** A text key for each kind, for the texts that name the kind of item. */
 export type KindTexts = Record<SharedKind, string>;
@@ -22,7 +28,7 @@ export type SharedTarget = {
   role: Role;
 };
 
-/** One user's assignment to a shared item, as its assignees are listed. */
+/** One user's assignment to a shared item, as its assignees are listed (the same for every kind). */
 export type Assignment = MemoAssignment;
 
 /** A memo, with the signed-in user's role on it, as a shared item. */
@@ -34,6 +40,15 @@ export const memoTarget = ({ memo, role }: MemoListItem): SharedTarget => ({
   role,
 });
 
+/** A shopping list, with the signed-in user's role on it, as a shared item. */
+export const listTarget = ({ list, role }: ShoppingListEntry): SharedTarget => ({
+  kind: 'list',
+  uuid: list.uuid,
+  title: list.title,
+  authorUuid: list.authorUuid,
+  role,
+});
+
 /** Each kind's API calls for sharing, and the cache key of an item's assignees. */
 const SHARING = {
   memo: {
@@ -42,6 +57,13 @@ const SHARING = {
     assign: (memoUuid: string, userUuid: string, role?: Role) =>
       assignMemo({ memoUuid, userUuid, role }),
     removeAssignment,
+  },
+  list: {
+    assignmentsKey: listAssignmentsKey,
+    listAssignments: listListAssignments,
+    assign: (listUuid: string, userUuid: string, role?: Role) =>
+      assignShoppingList({ listUuid, userUuid, role }),
+    removeAssignment: removeListAssignment,
   },
 } satisfies Record<SharedKind, unknown>;
 
@@ -61,7 +83,13 @@ export const useAssignmentsQuery = ({ kind, uuid }: Target) =>
 export const useAssign = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ kind, uuid, userUuid, role }: Target & { userUuid: string; role?: Role }) =>
+    // The new assignment itself isn't needed: the assignees are refetched.
+    mutationFn: ({
+      kind,
+      uuid,
+      userUuid,
+      role,
+    }: Target & { userUuid: string; role?: Role }): Promise<unknown> =>
       SHARING[kind].assign(uuid, userUuid, role),
     onSuccess: (_data, { kind, uuid }) =>
       queryClient.invalidateQueries({ queryKey: SHARING[kind].assignmentsKey(uuid) }),
@@ -81,7 +109,10 @@ type RemoveAssignmentVariables = Target & {
  */
 export const useRemoveAssignment = () => {
   const queryClient = useQueryClient();
-  const forget = { memo: useForgetMemo() } satisfies Record<SharedKind, (uuid: string) => void>;
+  const forget = {
+    memo: useForgetMemo(),
+    list: useForgetShoppingList(),
+  } satisfies Record<SharedKind, (uuid: string) => void>;
   const refetchAssignments = ({ kind, uuid }: Target) =>
     queryClient.invalidateQueries({ queryKey: SHARING[kind].assignmentsKey(uuid) });
   return useMutation({

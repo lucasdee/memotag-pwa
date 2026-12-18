@@ -37,6 +37,7 @@ test.describe('app bar', () => {
     await expect(page.getByRole('menuitem')).toHaveText([
       'Profile',
       'Memos',
+      'Shopping',
       'Settings',
       'Log out',
     ]);
@@ -65,7 +66,7 @@ test.describe('app bar', () => {
 
   test('keeps the links in the bar on wider screens', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
-    await page.setViewportSize({ width: 600, height: 740 });
+    await page.setViewportSize({ width: 900, height: 740 });
     await page.goto('/profile');
 
     await expect(
@@ -73,7 +74,7 @@ test.describe('app bar', () => {
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
     await expect(menuButton(page)).toHaveCount(0);
-    // 600 px is the narrowest screen that gets the links: they must still fit.
+    // 900 px is the narrowest screen that gets the links: they must still fit.
     await page.evaluate(() => document.fonts.ready);
     expect(await horizontalOverflow(page)).toBe(0);
   });
