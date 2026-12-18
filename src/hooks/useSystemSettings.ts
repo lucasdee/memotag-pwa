@@ -19,9 +19,6 @@ export const useSystemSettingsQuery = () =>
 export const useRegistrationEnabled = (): boolean =>
   useSystemSettingsQuery().data?.registrationEnabled ?? true;
 
-/** The currency prices are in; the API's default, PLN, while the settings load. */
-export const useCurrency = (): string => useSystemSettingsQuery().data?.currency ?? 'PLN';
-
 /** Changes the system settings (admins only) and keeps the returned ones. */
 export const useUpdateSystemSettings = () => {
   const queryClient = useQueryClient();

@@ -226,6 +226,67 @@ describe('the items of a list', () => {
   });
 });
 
+describe('the list’s currency', () => {
+  const currency = (section: HTMLElement) =>
+    within(section).getByRole('combobox', { name: 'Currency' });
+
+  it('lets an editor change it while no item has a price', async () => {
+    const entry = seedList();
+    seedItem(entry, { name: 'Milk' });
+    const { user, section } = await openList(entry);
+    expect(currency(section)).toHaveValue('PLN – Polish Zloty');
+    expect(currency(section)).toHaveAccessibleDescription('The currency of this list’s prices.');
+
+    await user.clear(currency(section));
+    await user.type(currency(section), 'euro');
+    await user.click(await screen.findByRole('option', { name: 'EUR – Euro' }));
+
+    await waitFor(() => expect(entry.list.currency).toBe('EUR'));
+    expect(currency(section)).toHaveValue('EUR – Euro');
+    expect(entry.list.version).toBe(1);
+  });
+
+  it('shows prices in it, and locks it once an item has a price', async () => {
+    const entry = seedList({ currency: 'EUR' });
+    seedItem(entry, { name: 'Milk', unitPriceMinor: 399 });
+    const { section } = await openList(entry);
+
+    expect(within(section).getByText('€3.99')).toBeVisible();
+    expect(currency(section)).toBeDisabled();
+    expect(currency(section)).toHaveAccessibleDescription(
+      'It can’t be changed once items have prices.',
+    );
+  });
+
+  it('says why a change was refused, keeping the currency it had', async () => {
+    server.use(
+      http.put(api('/shopping-lists/:listUuid/currency'), () =>
+        errorResponse(
+          409,
+          'SHOPPING_LIST_CURRENCY_LOCKED',
+          "The currency can't change once items have prices",
+        ),
+      ),
+    );
+    const { user, section } = await openList(seedList());
+
+    await user.clear(currency(section));
+    await user.type(currency(section), 'euro');
+    await user.click(await screen.findByRole('option', { name: 'EUR – Euro' }));
+
+    expect(await within(section).findByRole('alert')).toHaveTextContent(
+      "Could not change the currency. The currency can't change once items have prices",
+    );
+    expect(currency(section)).toHaveValue('PLN – Polish Zloty');
+  });
+
+  it('isn’t offered to a USER of the list', async () => {
+    const { section } = await openList(seedList({ role: 'USER', ...authoredBy(bob) }));
+
+    expect(within(section).queryByRole('combobox', { name: 'Currency' })).toBeNull();
+  });
+});
+
 describe('adding items', () => {
   /** Records the bodies posted for new items; the default handler still answers. */
   const captureAdds = () => {

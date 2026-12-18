@@ -5,7 +5,6 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlin
 import { useTranslation } from 'react-i18next';
 import MemoTags from '../memos/MemoTags';
 import SharedMeta from '../shared/SharedMeta';
-import { useCurrency } from '../../hooks/useSystemSettings';
 import { formatPrice } from '../../utils/format';
 import { listPath } from '../../utils/paths';
 import type { ShoppingListEntry } from '../../api/types';
@@ -23,7 +22,6 @@ type Props = {
 const ShoppingListCard: FC<Props> = ({ entry: { list, role }, currentUserUuid }) => {
   const { t } = useTranslation();
   const titleId = `list-title-${list.uuid}`;
-  const currency = useCurrency();
 
   return (
     <Card component='article' aria-labelledby={titleId} variant='outlined'>
@@ -40,7 +38,7 @@ const ShoppingListCard: FC<Props> = ({ entry: { list, role }, currentUserUuid })
           <Stack direction='row' sx={{ gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             {list.totalMinor !== null && (
               <Chip
-                label={t('items.total', { total: formatPrice(list.totalMinor, currency) })}
+                label={t('items.total', { total: formatPrice(list.totalMinor, list.currency) })}
                 size='small'
                 variant='outlined'
               />

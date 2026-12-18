@@ -5,7 +5,6 @@ import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
 import { renderWithProviders } from '../../test/renderWithProviders';
-import i18n from '../../i18n/i18n';
 import type { Role, SystemSettingsUpdateRequest } from '../../api/types';
 
 const SWITCH = 'Allow new users to register';
@@ -129,37 +128,10 @@ describe('SystemSettingsPage', () => {
     expect(await registrationSwitch()).toBeChecked();
   });
 
-  it('shows others the currency greyed out', async () => {
-    await renderSystemSettings('MOD');
+  it('has no currency: each list has its own, and each user a default (Profile)', async () => {
+    await renderSystemSettings('ADMIN');
 
-    const currency = await screen.findByRole('combobox', { name: 'Currency' });
-    expect(currency).toHaveValue('PLN – Polish Zloty');
-    expect(currency).toBeDisabled();
-    expect(currency).toHaveAccessibleDescription('The currency of prices on shopping lists.');
-  });
-
-  it('lets an admin pick the currency, found by its name', async () => {
-    const patches = capturePatches();
-    const { user } = await renderSystemSettings('ADMIN');
-    const currency = await screen.findByRole('combobox', { name: 'Currency' });
-
-    await user.clear(currency);
-    await user.type(currency, 'euro');
-    await user.click(await screen.findByRole('option', { name: 'EUR – Euro' }));
-
-    await expect.poll(() => mockApi.settings.currency).toBe('EUR');
-    expect(patches).toEqual([{ currency: 'EUR' }]);
-    expect(screen.getByRole('combobox', { name: 'Currency' })).toHaveValue('EUR – Euro');
-  });
-
-  it('names the currencies in the app’s language', async () => {
-    await i18n.changeLanguage('pl');
-    mockApi.session = true;
-    mockApi.user = { ...mockApi.user, role: 'ADMIN' };
-    renderWithProviders(<AppRoutes />, { route: '/settings/system' });
-
-    expect(await screen.findByRole('combobox', { name: 'Waluta' })).toHaveValue(
-      'PLN – złoty polski',
-    );
+    await registrationSwitch();
+    expect(screen.queryByRole('combobox', { name: 'Currency' })).toBeNull();
   });
 });

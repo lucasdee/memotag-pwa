@@ -16,7 +16,6 @@
     "logOut": "Wyloguj się"
   },
   "nav": {
-    "profile": "Profil",
     "memos": "Notatki",
     "shoppingLists": "Zakupy",
     "settings": "Ustawienia",
@@ -96,6 +95,7 @@
     "SHOPPING_LIST_CHANGED": "Lista zakupów została zmieniona po rozpoczęciu edycji",
     "SHOPPING_LIST_ALREADY_ASSIGNED": "Ten użytkownik ma już dostęp do listy zakupów",
     "SHOPPING_LIST_FULL": "Lista zakupów może mieć najwyżej 200 pozycji",
+    "SHOPPING_LIST_CURRENCY_LOCKED": "Nie można zmienić waluty, gdy pozycje mają już ceny",
     "DUPLICATE_VALUE": "Taka wartość już istnieje",
     "VALUE_TOO_LONG": "Podana wartość jest za długa",
     "REFERENCE_MISSING": "Wskazany zasób nie istnieje",
@@ -170,8 +170,18 @@
     "role": "Rola",
     "memberSince": "Data rejestracji",
     "userId": "Identyfikator użytkownika",
-    "myMemos": "Moje notatki",
+    "save": "Zapisz",
+    "saved": "Zapisano.",
+    "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
+    "defaultCurrencyHelp": "Waluta list zakupów, które tworzysz. Twoje dotychczasowe listy zachowują swoją.",
     "deleteAccount": "Usuń konto"
+  },
+  "currency": {
+    "label": "Waluta",
+    "option": "{{code}} – {{name}}",
+    "listHelp": "Waluta cen na tej liście.",
+    "lockedHelp": "Nie można jej zmienić, gdy pozycje mają już ceny.",
+    "changeFailed": "Nie udało się zmienić waluty. {{error}}"
   },
   "deleteAccount": {
     "title": "Usunąć konto?",
@@ -185,6 +195,7 @@
   "settings": {
     "title": "Ustawienia",
     "tabs": {
+      "profile": "Profil",
       "local": "Lokalne",
       "system": "Systemowe",
       "categories": "Kategorie",
@@ -225,10 +236,7 @@
     "adminsOnly": "Zmieniać je mogą tylko administratorzy.",
     "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
     "allowRegistration": "Zezwalaj na rejestrację nowych użytkowników",
-    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy.",
-    "currency": "Waluta",
-    "currencyHelp": "Waluta cen na listach zakupów.",
-    "currencyOption": "{{code}} – {{name}}"
+    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy."
   },
   "globalRoles": {
     "title": "Role",

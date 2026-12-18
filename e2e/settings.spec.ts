@@ -9,21 +9,29 @@ const editorModeButton = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Editor mode' }).getByRole('button', { name, exact: true });
 
 test.describe('settings', () => {
-  test('opens from the app bar on the Local tab, with the theme', async ({
+  test('opens from the app bar on the Profile tab, the first one', async ({
     createUser,
     pageFor,
   }) => {
     const alice = await createUser('alice');
     const page = await pageFor(alice);
-    await page.goto('/profile');
-    await expect(page.getByRole('heading', { name: shownName(alice), exact: true })).toBeVisible();
-    await expect(themes(page)).toHaveCount(0);
+    await page.goto('/memos');
 
     await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click();
 
-    await expect(page).toHaveURL(/\/settings\/local$/);
+    await expect(page).toHaveURL(/\/settings\/profile$/);
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-    await expect(tab(page, 'Local')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab').first()).toHaveText('Profile');
+    await expect(tab(page, 'Profile')).toHaveAttribute('aria-selected', 'true');
+    await expect(
+      page
+        .getByRole('tabpanel', { name: 'Profile' })
+        .getByRole('heading', { name: shownName(alice), exact: true }),
+    ).toBeVisible();
+    await expect(themes(page)).toHaveCount(0);
+
+    await tab(page, 'Local').click();
+    await expect(page).toHaveURL(/\/settings\/local$/);
     await expect(
       page.getByRole('tabpanel', { name: 'Local' }).getByRole('group', { name: 'Theme' }),
     ).toBeVisible();
@@ -31,8 +39,7 @@ test.describe('settings', () => {
 
   test('keeps each tab at its own address', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
-    await page.goto('/settings');
-    await expect(page).toHaveURL(/\/settings\/local$/);
+    await page.goto('/settings/local');
 
     await tab(page, 'System').click();
     await expect(page).toHaveURL(/\/settings\/system$/);

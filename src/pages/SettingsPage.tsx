@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LabelKey } from '../i18n/i18n';
 
 const tabs: { path: string; labelKey: LabelKey }[] = [
+  { path: '/settings/profile', labelKey: 'settings.tabs.profile' },
   { path: '/settings/local', labelKey: 'settings.tabs.local' },
   { path: '/settings/system', labelKey: 'settings.tabs.system' },
   { path: '/settings/categories', labelKey: 'settings.tabs.categories' },
@@ -12,9 +13,10 @@ const tabs: { path: string; labelKey: LabelKey }[] = [
 ];
 
 /**
- * The settings, one tab per sub-page: Local (this device's settings), System, and the shopping
- * catalog's Categories and Products. Each tab is its own route, rendered in the panel below the
- * tabs, so a tab can be linked to and reloaded. On narrow screens the tabs scroll.
+ * The settings, one tab per sub-page: Profile (the user's account, where signing in lands), Local
+ * (this device's settings), System, and the shopping catalog's Categories and Products. Each tab
+ * is its own route, rendered in the panel below the tabs, so a tab can be linked to and reloaded.
+ * On narrow screens the tabs scroll.
  */
 const SettingsPage: FC = () => {
   const { pathname } = useLocation();

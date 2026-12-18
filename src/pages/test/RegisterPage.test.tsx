@@ -75,7 +75,7 @@ describe('RegisterPage', () => {
     await fillAndSubmit(user, { ...VALID, displayName: '  New Bie  ' });
 
     expect(await screen.findByRole('heading', { name: 'New Bie' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
     expect(bodies).toEqual([
       {
         username: 'newbie',

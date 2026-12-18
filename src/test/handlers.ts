@@ -21,6 +21,7 @@ import type {
   ShoppingList,
   ShoppingListAssignment,
   ShoppingListCreateRequest,
+  ShoppingListCurrencyRequest,
   ShoppingListEntry,
   ShoppingListOnUser,
   ShoppingListOnUserCreateRequest,
@@ -33,6 +34,7 @@ import type {
   User,
   UserRoleUpdateRequest,
   UserSummary,
+  UserUpdateRequest,
   UserWithRole,
 } from '../api/types';
 
@@ -58,6 +60,7 @@ export const testUser: User = {
   email: 'alice@example.com',
   displayName: 'Alice Liddell',
   role: 'USER',
+  currency: 'PLN',
   createdAt: '2026-01-15T10:00:00.000Z',
 };
 
@@ -114,7 +117,7 @@ export const mockApi = {
   /** Set once `DELETE /users/me` succeeded. */
   accountDeleted: false,
   /** The system settings, which only a user with the global role ADMIN may change. */
-  settings: { registrationEnabled: true, currency: 'PLN' } as SystemSettings,
+  settings: { registrationEnabled: true } as SystemSettings,
   /** The global roles of `otherUsers`, by uuid; USER when missing. */
   globalRoles: {} as Record<string, Role>,
   /** The shopping categories, in their order. */
@@ -222,6 +225,8 @@ export const seedList = (
       checkedCount: 0,
       completed: false,
       totalMinor: null,
+      // A new list's currency is its author's default, as the API sets it.
+      currency: mockApi.user.currency,
       ...list,
     },
     role,
@@ -292,7 +297,7 @@ export const resetMockApi = () => {
   mockApi.memos = [];
   mockApi.lists = [];
   mockApi.accountDeleted = false;
-  mockApi.settings = { registrationEnabled: true, currency: 'PLN' };
+  mockApi.settings = { registrationEnabled: true };
   mockApi.globalRoles = {};
   mockApi.categories = [];
   mockApi.products = [];
@@ -461,6 +466,7 @@ const canEditList = ({ list, role }: MockList) =>
 
 const LIST_EDIT_FORBIDDEN = "Only the shopping list's author, ADMINs and MODs can edit it";
 const ITEM_NOT_FOUND = 'The shopping list has no such item';
+const CURRENCY_INVALID = 'Please provide a currency as a three-letter ISO 4217 code, such as PLN';
 
 const listOnUser = ({ list, role }: MockList): ShoppingListEntry => ({
   listUuid: list.uuid,
@@ -571,12 +577,6 @@ export const handlers = [
       return forbidden('SETTINGS_ADMIN_ONLY', 'Only admins can change the system settings');
     }
     const changes = (await request.json()) as SystemSettingsUpdateRequest;
-    if (changes.currency && !Intl.supportedValuesOf('currency').includes(changes.currency)) {
-      const message = 'Please provide a currency as a three-letter ISO 4217 code, such as PLN';
-      return errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
-        'body.currency': { message },
-      });
-    }
     mockApi.settings = { ...mockApi.settings, ...changes };
     return HttpResponse.json(mockApi.settings);
   }),
@@ -727,6 +727,23 @@ export const handlers = [
   http.get(api('/users/me'), ({ request }) =>
     isAuthorized(request) ? HttpResponse.json(mockApi.user) : unauthorized(),
   ),
+
+  // Like the API: the display name trimmed (empty removes it), and only a currency Intl knows.
+  http.patch(api('/users/me'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const { displayName, currency } = (await request.json()) as UserUpdateRequest;
+    if (currency !== undefined && !Intl.supportedValuesOf('currency').includes(currency)) {
+      return errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+        'body.currency': { message: CURRENCY_INVALID },
+      });
+    }
+    mockApi.user = {
+      ...mockApi.user,
+      ...(displayName !== undefined && { displayName: displayName?.trim() || null }),
+      ...(currency !== undefined && { currency }),
+    };
+    return HttpResponse.json(mockApi.user);
+  }),
 
   // Like the API: admins only. Without `search` the MODs and ADMINs, with it anyone whose
   // username or display name contains it, ignoring case and accents; by username, `limit` of them.
@@ -978,6 +995,36 @@ export const handlers = [
       ...(description !== undefined && { description }),
       ...(tags !== undefined && { tags: storedTags(tags) }),
       version: entry.list.version + 1,
+      updatedAt: new Date().toISOString(),
+      ...updatedBy(mockApi.user),
+    };
+    return HttpResponse.json(entry.list);
+  }),
+
+  // Like the API: editors only, while no item has a price (or to the currency it has), and
+  // without raising the version.
+  http.put(api('/shopping-lists/:listUuid/currency'), async ({ request, params }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const entry = findList(params.listUuid);
+    if (!entry) return forbidden('SHOPPING_LIST_NO_ACCESS', LIST_NO_ACCESS);
+    if (!canEditList(entry)) return forbidden('SHOPPING_LIST_EDIT_FORBIDDEN', LIST_EDIT_FORBIDDEN);
+    const { currency } = (await request.json()) as ShoppingListCurrencyRequest;
+    if (!Intl.supportedValuesOf('currency').includes(currency)) {
+      return errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+        'body.currency': { message: CURRENCY_INVALID },
+      });
+    }
+    const priced = entry.items.some(({ unitPriceMinor }) => unitPriceMinor !== null);
+    if (priced && currency !== entry.list.currency) {
+      return errorResponse(
+        409,
+        'SHOPPING_LIST_CURRENCY_LOCKED',
+        "The currency can't change once items have prices",
+      );
+    }
+    entry.list = {
+      ...entry.list,
+      currency,
       updatedAt: new Date().toISOString(),
       ...updatedBy(mockApi.user),
     };

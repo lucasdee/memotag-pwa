@@ -28,7 +28,7 @@ const TestRoutes = () => (
       }
     />
     <Route element={<RequireAuth />}>
-      <Route path='/profile' element={<p>profile page</p>} />
+      <Route path='/settings/profile' element={<p>profile page</p>} />
     </Route>
   </Routes>
 );
@@ -56,7 +56,7 @@ describe('RequireAuth', () => {
 
   it('renders the nested route for a signed-in user', async () => {
     mockApi.session = true;
-    renderWithProviders(<TestRoutes />, { route: '/profile' });
+    renderWithProviders(<TestRoutes />, { route: '/settings/profile' });
 
     expect(await screen.findByText('profile page')).toBeInTheDocument();
   });
@@ -80,7 +80,7 @@ describe('PublicOnly', () => {
     renderWithProviders(<TestRoutes />, { route: '/login' });
 
     expect(await screen.findByText('profile page')).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
   });
 
   it('sends a signed-in user back to the page RequireAuth sent them from', async () => {

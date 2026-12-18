@@ -15,7 +15,6 @@ import {
   type Theme,
 } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import StickyNote2Icon from '@mui/icons-material/StickyNote2';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -31,7 +30,6 @@ import type { LabelKey } from '../i18n/i18n';
 
 // Icons as components, so the bar and the menu can each give them their own size.
 const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
-  { to: '/profile', labelKey: 'nav.profile', Icon: AccountCircleIcon },
   { to: '/memos', labelKey: 'nav.memos', Icon: StickyNote2Icon },
   { to: '/shopping-lists', labelKey: 'nav.shoppingLists', Icon: ShoppingCartIcon },
   { to: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon },
@@ -40,7 +38,7 @@ const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
 /**
  * The signed-in part of the app: a top bar with the logo, navigation, logout and, when turned
  * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones and
- * tablets held upright (below 900 px) the navigation and Log out are in a menu, as the four
+ * tablets held upright (below 900 px) the navigation and Log out are in a menu, as the links
  * links don't fit next to the logo, and the date, time and battery stay left of its button.
  * After logging out, RequireAuth takes the user to the home screen. Logging out from a
  * page with unsaved changes asks first. When turned on in Settings > Local, it keeps the

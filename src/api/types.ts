@@ -32,6 +32,7 @@ export type {
   ShoppingList,
   ShoppingListAssignment,
   ShoppingListCreateRequest,
+  ShoppingListCurrencyRequest,
   ShoppingListItem,
   ShoppingListItemCreateRequest,
   ShoppingListItemUpdateRequest,
@@ -45,6 +46,7 @@ export type {
   TagCount,
   User,
   UserRoleUpdateRequest,
+  UserUpdateRequest,
   UserSummary,
   UserWithRole,
 } from './generated/api';

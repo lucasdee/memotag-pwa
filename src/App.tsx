@@ -10,7 +10,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import ProfilePage from './pages/ProfilePage';
+import ProfileSettingsPage from './pages/ProfileSettingsPage';
 import MemosPage from './pages/MemosPage';
 import CreateMemoPage from './pages/CreateMemoPage';
 import MemoPage from './pages/MemoPage';
@@ -35,7 +35,6 @@ export const AppRoutes: FC = () => (
     </Route>
     <Route element={<RequireAuth />}>
       <Route element={<AppLayout />}>
-        <Route path='profile' element={<ProfilePage />} />
         <Route path='memos' element={<MemosPage />} />
         <Route path='memos/new' element={<CreateMemoPage />} />
         <Route path='memos/:memoUuid' element={<MemoPage />} />
@@ -46,7 +45,8 @@ export const AppRoutes: FC = () => (
         <Route path='shopping-lists/:listUuid' element={<ShoppingListPage />} />
         <Route path='shopping-lists/:listUuid/edit' element={<ShoppingListEditorPage />} />
         <Route path='settings' element={<SettingsPage />}>
-          <Route index element={<Navigate to='local' replace />} />
+          <Route index element={<Navigate to='profile' replace />} />
+          <Route path='profile' element={<ProfileSettingsPage />} />
           <Route path='local' element={<LocalSettingsPage />} />
           <Route path='system' element={<SystemSettingsPage />} />
           <Route path='categories' element={<CategorySettingsPage />} />

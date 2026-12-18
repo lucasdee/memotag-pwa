@@ -1,14 +1,5 @@
-import { useMemo, useState, type FC } from 'react';
-import {
-  Alert,
-  Autocomplete,
-  Box,
-  CircularProgress,
-  Divider,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { useState, type FC } from 'react';
+import { Alert, Box, CircularProgress, Divider, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import GlobalRoles from '../components/GlobalRoles';
@@ -18,17 +9,14 @@ import { errorMessage } from '../api/errors';
 import { useSystemSettingsQuery, useUpdateSystemSettings } from '../hooks/useSystemSettings';
 import type { SystemSettings, SystemSettingsUpdateRequest } from '../api/types';
 
-/** The currencies the browser can format, as the API only accepts those `Intl` knows. */
-const CURRENCIES = Intl.supportedValuesOf('currency');
-
 /**
  * The Settings page's System tab: settings for everyone, such as whether new users may
- * register and the currency of prices. Every user sees them; only admins (global role ADMIN)
- * can change them, and only admins see the users' global roles below them.
+ * register. Every user sees them; only admins (global role ADMIN) can change them, and only
+ * admins see the users' global roles below them.
  */
 const SystemSettingsPage: FC = () => {
   const { user } = useAuth();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { data, isPending, isError, error, refetch, isRefetching } = useSystemSettingsQuery();
   const update = useUpdateSystemSettings();
   // What the admin just changed, and the settings they changed it in. React Query reports a
@@ -38,10 +26,6 @@ const SystemSettingsPage: FC = () => {
     changes: SystemSettingsUpdateRequest;
     in: SystemSettings;
   }>();
-  const currencyNames = useMemo(
-    () => new Intl.DisplayNames([i18n.language], { type: 'currency' }),
-    [i18n.language],
-  );
   // Only decides what the page offers: the API checks the role again.
   const isAdmin = user?.role === 'ADMIN';
 
@@ -85,23 +69,6 @@ const SystemSettingsPage: FC = () => {
         checked={settings.registrationEnabled}
         onChange={(registrationEnabled) => change({ registrationEnabled })}
         disabled={!isAdmin || update.isPending}
-      />
-      <Autocomplete
-        options={CURRENCIES}
-        value={settings.currency}
-        onChange={(_event, currency) => change({ currency })}
-        getOptionLabel={(code) =>
-          t('systemSettings.currencyOption', { code, name: currencyNames.of(code) ?? code })
-        }
-        disableClearable
-        disabled={!isAdmin || update.isPending}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            label={t('systemSettings.currency')}
-            helperText={t('systemSettings.currencyHelp')}
-          />
-        )}
       />
       {isAdmin && (
         <>

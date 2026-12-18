@@ -20,7 +20,7 @@ test.describe('creating memos', () => {
   test('an empty list invites you to create your first memo', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
 
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
     await page.getByRole('link', { name: 'Memos', exact: true }).click();
 
     await expect(page.getByRole('heading', { name: 'My memos' })).toBeVisible();

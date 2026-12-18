@@ -13,7 +13,7 @@ const horizontalOverflow = (page: Page) =>
 test.describe('app bar', () => {
   test('shows the logo, loaded', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
 
     const logo = page.getByRole('banner').getByRole('img', { name: 'Memotag' });
     await expect(logo).toBeVisible();
@@ -26,7 +26,7 @@ test.describe('app bar', () => {
   test('on a phone, puts the links and Log out in a menu', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
     await page.setViewportSize(PHONE);
-    await page.goto('/profile');
+    await page.goto('/memos');
 
     await expect(menuButton(page)).toBeVisible();
     await expect(page.getByRole('banner').getByRole('link')).toHaveCount(0);
@@ -35,21 +35,20 @@ test.describe('app bar', () => {
 
     await menuButton(page).click();
     await expect(page.getByRole('menuitem')).toHaveText([
-      'Profile',
       'Memos',
       'Shopping',
       'Settings',
       'Log out',
     ]);
-    await expect(menuItem(page, 'Profile')).toHaveAttribute('aria-current', 'page');
+    await expect(menuItem(page, 'Memos')).toHaveAttribute('aria-current', 'page');
 
     await menuItem(page, 'Settings').click();
-    await expect(page).toHaveURL(/\/settings\/local$/);
+    await expect(page).toHaveURL(/\/settings\/profile$/);
     await expect(page.getByRole('menu')).toBeHidden();
 
     await menuButton(page).click();
-    await menuItem(page, 'Memos').click();
-    await expect(page).toHaveURL(/\/memos$/);
+    await menuItem(page, 'Shopping').click();
+    await expect(page).toHaveURL(/\/shopping-lists$/);
   });
 
   test('on a phone, logs out from the menu', async ({ createUser, pageFor }) => {
@@ -67,7 +66,7 @@ test.describe('app bar', () => {
   test('keeps the links in the bar on wider screens', async ({ createUser, pageFor }) => {
     const page = await pageFor(await createUser('alice'));
     await page.setViewportSize({ width: 900, height: 740 });
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
 
     await expect(
       page.getByRole('navigation').getByRole('link', { name: 'Settings' }),

@@ -17,6 +17,7 @@ import {
   listShoppingLists,
   listShoppingListTags,
   setItemChecked,
+  setListCurrency,
   updateItem,
   updateShoppingList,
 } from '../api/shoppingLists';
@@ -127,6 +128,30 @@ export const useUpdateShoppingList = () => {
     mutationFn: ({ listUuid, changes }: { listUuid: string; changes: ShoppingListUpdateRequest }) =>
       updateShoppingList(listUuid, changes),
     onSuccess: invalidate,
+    onError: (error) => {
+      if (hasStatus(error, 403, 409)) void invalidate();
+    },
+  });
+};
+
+/**
+ * Sets a list's currency. A 409 (an item got a price meanwhile) or a 403 also refetches the
+ * list and its items, so the page shows why.
+ */
+export const useSetListCurrency = () => {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateLists();
+  return useMutation({
+    mutationFn: ({ listUuid, currency }: { listUuid: string; currency: string }) =>
+      setListCurrency(listUuid, currency),
+    onSuccess: (list, { listUuid }) => {
+      // The open list shows the new currency at once, rather than the old one until the refetch.
+      queryClient.setQueryData<ShoppingListEntry>(
+        listKey(listUuid),
+        (entry) => entry && { ...entry, list },
+      );
+      return invalidate();
+    },
     onError: (error) => {
       if (hasStatus(error, 403, 409)) void invalidate();
     },

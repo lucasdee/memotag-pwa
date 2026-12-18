@@ -7,10 +7,15 @@ import type {
   UserRolesQuery,
   UserSearchQuery,
   UserSummary,
+  UserUpdateRequest,
   UserWithRole,
 } from './types';
 
 export const getMe = () => authFetch<User>('/users/me');
+
+/** Changes the signed-in user's display name or default currency, and returns them. */
+export const updateMe = (changes: UserUpdateRequest) =>
+  authFetch<User>('/users/me', { method: 'PATCH', body: changes });
 
 /** Other users, ordered by username, optionally filtered by username or display name. */
 export const searchUsers = (query: UserSearchQuery = {}, signal?: AbortSignal) =>

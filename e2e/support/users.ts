@@ -46,5 +46,5 @@ export const makeUser = (
 export const userLabel = (user: TestUser) =>
   user.displayName ? `${user.displayName} (@${user.username})` : `@${user.username}`;
 
-/** The name the profile page's heading shows. */
+/** The name the Profile tab's heading shows. */
 export const shownName = (user: TestUser) => user.displayName ?? user.username;

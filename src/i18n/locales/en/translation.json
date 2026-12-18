@@ -16,7 +16,6 @@
     "logOut": "Log out"
   },
   "nav": {
-    "profile": "Profile",
     "memos": "Memos",
     "shoppingLists": "Shopping",
     "settings": "Settings",
@@ -96,6 +95,7 @@
     "SHOPPING_LIST_CHANGED": "This shopping list was changed since you started editing it",
     "SHOPPING_LIST_ALREADY_ASSIGNED": "The user is already assigned to the shopping list",
     "SHOPPING_LIST_FULL": "A shopping list can have at most 200 items",
+    "SHOPPING_LIST_CURRENCY_LOCKED": "The currency can't change once items have prices",
     "DUPLICATE_VALUE": "A resource with the same unique value already exists",
     "VALUE_TOO_LONG": "A provided value is too long",
     "REFERENCE_MISSING": "A referenced resource does not exist",
@@ -162,8 +162,18 @@
     "role": "Role",
     "memberSince": "Member since",
     "userId": "User ID",
-    "myMemos": "My memos",
+    "save": "Save",
+    "saved": "Saved.",
+    "saveFailed": "Could not save the change. {{error}}",
+    "defaultCurrencyHelp": "The currency of the shopping lists you create. Lists you already have keep theirs.",
     "deleteAccount": "Delete account"
+  },
+  "currency": {
+    "label": "Currency",
+    "option": "{{code}} – {{name}}",
+    "listHelp": "The currency of this list’s prices.",
+    "lockedHelp": "It can’t be changed once items have prices.",
+    "changeFailed": "Could not change the currency. {{error}}"
   },
   "deleteAccount": {
     "title": "Delete your account?",
@@ -177,6 +187,7 @@
   "settings": {
     "title": "Settings",
     "tabs": {
+      "profile": "Profile",
       "local": "Local",
       "system": "System",
       "categories": "Categories",
@@ -217,10 +228,7 @@
     "adminsOnly": "Only administrators can change them.",
     "saveFailed": "Could not save the change. {{error}}",
     "allowRegistration": "Allow new users to register",
-    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in.",
-    "currency": "Currency",
-    "currencyHelp": "The currency of prices on shopping lists.",
-    "currencyOption": "{{code}} – {{name}}"
+    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in."
   },
   "globalRoles": {
     "title": "Roles",

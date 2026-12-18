@@ -20,7 +20,7 @@ test('a new list, created from the Shopping link, opens with its description and
   pageFor,
 }) => {
   const page = await pageFor(await createUser('alice'));
-  await page.goto('/profile');
+  await page.goto('/settings/profile');
 
   await page.getByRole('link', { name: 'Shopping', exact: true }).click();
   await expect(page.getByText('No shopping lists yet')).toBeVisible();

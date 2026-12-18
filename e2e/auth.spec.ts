@@ -6,10 +6,10 @@ import { shownName, type TestUser } from './support/users';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
-/** Waits for the profile page of the user. */
+/** Waits for the user's Settings > Profile tab, where signing in lands. */
 const expectProfile = async (page: Page, user: TestUser) => {
   await expect(heading(page, shownName(user))).toBeVisible();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/settings\/profile$/);
 };
 
 test.describe('signed out', () => {
@@ -27,7 +27,7 @@ test.describe('signed out', () => {
     errors.allow(/POST \/auth\/login -> 401$/);
     const user = await createUser('alice');
 
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
     await expect(heading(page, 'Log in')).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
 
@@ -119,7 +119,7 @@ test.describe('session', () => {
     const user = await createUser('alice');
     const page = await pageFor(user);
 
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
     await expectProfile(page, user);
     await page.reload();
     await expectProfile(page, user);
@@ -137,7 +137,7 @@ test.describe('session', () => {
 
     // Both tabs start without an access token, so both refresh at once. The API rotates the
     // refresh token on every use, so without the Web Lock one of them would be signed out.
-    await Promise.all([first.goto('/profile'), second.goto('/profile')]);
+    await Promise.all([first.goto('/settings/profile'), second.goto('/settings/profile')]);
 
     await expectProfile(first, user);
     await expectProfile(second, user);
@@ -149,7 +149,7 @@ test.describe('session', () => {
   }) => {
     const user = await createUser('alice');
     const page = await pageFor(user);
-    await page.goto('/profile');
+    await page.goto('/settings/profile');
     await expectProfile(page, user);
     expect(await refreshCookie(page.context())).toBeDefined();
 

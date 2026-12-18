@@ -39,6 +39,7 @@ export default interface Resources {
       "SHOPPING_LIST_ASSIGN_FORBIDDEN": "Only users with sufficient permissions can assign shopping lists to other users",
       "SHOPPING_LIST_AUTHOR_NOT_REMOVABLE": "The shopping list's author can't be removed from it",
       "SHOPPING_LIST_CHANGED": "This shopping list was changed since you started editing it",
+      "SHOPPING_LIST_CURRENCY_LOCKED": "The currency can't change once items have prices",
       "SHOPPING_LIST_DELETE_FORBIDDEN": "Only the shopping list's author and ADMINs can delete it",
       "SHOPPING_LIST_EDIT_FORBIDDEN": "Only the shopping list's author, ADMINs and MODs can edit it",
       "SHOPPING_LIST_FULL": "A shopping list can have at most 200 items",
@@ -143,6 +144,13 @@ export default interface Resources {
       "retry": "Retry",
       "tags": "Tags",
       "username": "Username"
+    },
+    "currency": {
+      "changeFailed": "Could not change the currency. {{error}}",
+      "label": "Currency",
+      "listHelp": "The currency of this list’s prices.",
+      "lockedHelp": "It can’t be changed once items have prices.",
+      "option": "{{code}} – {{name}}"
     },
     "deleteAccount": {
       "access": "your access to the memos others shared with you.",
@@ -349,7 +357,6 @@ export default interface Resources {
     "nav": {
       "memos": "Memos",
       "menu": "Menu",
-      "profile": "Profile",
       "settings": "Settings",
       "shoppingLists": "Shopping"
     },
@@ -381,10 +388,13 @@ export default interface Resources {
       "search": "Find a product"
     },
     "profile": {
+      "defaultCurrencyHelp": "The currency of the shopping lists you create. Lists you already have keep theirs.",
       "deleteAccount": "Delete account",
       "memberSince": "Member since",
-      "myMemos": "My memos",
       "role": "Role",
+      "save": "Save",
+      "saveFailed": "Could not save the change. {{error}}",
+      "saved": "Saved.",
       "userId": "User ID"
     },
     "register": {
@@ -411,6 +421,7 @@ export default interface Resources {
         "categories": "Categories",
         "local": "Local",
         "products": "Products",
+        "profile": "Profile",
         "system": "System"
       },
       "title": "Settings"
@@ -447,9 +458,6 @@ export default interface Resources {
       "adminsOnly": "Only administrators can change them.",
       "allowRegistration": "Allow new users to register",
       "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in.",
-      "currency": "Currency",
-      "currencyHelp": "The currency of prices on shopping lists.",
-      "currencyOption": "{{code}} – {{name}}",
       "intro": "These settings apply to everyone who uses Memotag.",
       "loadFailed": "Could not load the system settings. {{error}}",
       "loading": "Loading system settings",

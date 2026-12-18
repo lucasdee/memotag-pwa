@@ -47,7 +47,7 @@ describe('LoginPage', () => {
     await fillAndSubmit(user, testUser.username, TEST_PASSWORD);
 
     expect(await screen.findByRole('heading', { name: testUser.displayName! })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/profile');
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
   });
 
   it('says so when the credentials are wrong, and lets the user try again', async () => {
