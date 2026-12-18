@@ -4,7 +4,7 @@ Suggested next steps for the app, from what the code, its `shortcut:` comments a
 
 ## Change your password
 
-Nobody can change their password, as the API has no way to yet (its roadmap plans `PUT /users/me/password`). Once it does, the Profile tab would get a form with the current password and the new one twice, checked with `validatePassword` (`utils/validation.ts`) before it is sent. A wrong current password is a 403 that shows on its field. The API logs out the user's other devices; this one stays signed in.
+Nobody can change their password, as the API has no way to yet (its roadmap plans `PUT /users/me/password`). Once it does, the Profile tab would get a form with the current password and the new one twice, checked with `validatePassword` (`utils/validation.ts`) before it is sent. A wrong current password is a 403 that shows on its field. The API logs out every device and answers with a new login; the app keeps its access token in `tokenStore` as after logging in (the new refresh cookie replaces the old one), so this device stays signed in.
 
 ## Check items off while offline
 
@@ -47,7 +47,7 @@ With a `share_target` in the manifest (`VitePWA` in `vite.config.ts`), the insta
 
 ## Notifications for shared lists
 
-Once the API sends Web Push (its roadmap), a switch in Settings > Local would ask the browser's permission and register the subscription. The service worker needs a `push` handler that shows the notification and a `notificationclick` one that opens the list. The worker is generated now (`generateSW` in `vite.config.ts`, see [pwa.md](pwa.md)), so adding them means `injectManifest` with a worker file of the app's own. Safari delivers push only to an installed app (iOS 16.4 and later).
+Once the API sends Web Push (its roadmap), a switch in Settings > Local would ask the browser's permission and register the subscription. The service worker needs a `push` handler that shows the notification and a `notificationclick` one that opens the list. The worker is generated now (`generateSW` in `vite.config.ts`, see [pwa.md](pwa.md)), so adding them means `injectManifest` with a worker file of the app's own. On iPhone and iPad, Safari delivers push only to an app added to the Home Screen (iOS 16.4 and later); on a Mac it delivers it to the website too.
 
 ## Known shortcuts
 
