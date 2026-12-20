@@ -263,6 +263,7 @@ export const seedItem = (entry: MockList, overrides: Partial<ShoppingListItem> =
     uuid: `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`,
     name: `Item ${n}`,
     description: null,
+    variant: null,
     quantity: 1,
     unit: 'PIECE',
     unitPriceMinor: null,
@@ -323,6 +324,8 @@ export const seedProduct = (name: string, overrides: Partial<MockProduct> = {}):
     name,
     categoryUuid: null,
     unit: 'PIECE',
+    variants: [],
+    defaultVariant: null,
     source: 'SYSTEM',
     ...overrides,
   };
@@ -350,13 +353,37 @@ const visibleProducts = () =>
   );
 
 /** A product without the fake's owner, as the API sends it. */
-const publicProduct = ({ uuid, name, categoryUuid, unit, source }: MockProduct): Product => ({
+const publicProduct = ({
   uuid,
   name,
   categoryUuid,
   unit,
+  variants,
+  defaultVariant,
   source,
-});
+}: MockProduct): Product => ({ uuid, name, categoryUuid, unit, variants, defaultVariant, source });
+
+/** Variants as the API stores them: trimmed, in NFC, without empty ones or duplicates (ignoring case). */
+const storedVariants = (variants: string[]) =>
+  variants
+    .map((variant) => variant.normalize('NFC').trim())
+    .filter(
+      (variant, index, all) =>
+        variant &&
+        all.findIndex((other) => other.toLowerCase() === variant.toLowerCase()) === index,
+    );
+
+/** The variant `wanted` names, ignoring case, spelled as among `variants`; null if none is. */
+const variantNamed = (variants: string[], wanted: string | null | undefined) =>
+  variants.find((variant) => variant.toLowerCase() === wanted?.trim().toLowerCase()) ?? null;
+
+/** Like the API: a default must be one of the product's variants. */
+const defaultNotAVariant = () =>
+  errorResponse(422, 'VALIDATION_FAILED', 'Validation failed', {
+    'body.defaultVariant': {
+      message: 'Please provide a default variant that is one of the variants',
+    },
+  });
 
 /** Every user of the fake API with their global role: the signed-in one, then the others. */
 const usersWithRoles = (): UserWithRole[] => [
@@ -682,6 +709,9 @@ export const handlers = [
     if (categoryUuid && !mockApi.categories.some(({ uuid }) => uuid === categoryUuid)) {
       return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
     }
+    const variants = storedVariants(body.variants ?? []);
+    const defaultVariant = variantNamed(variants, body.defaultVariant);
+    if (body.defaultVariant && !defaultVariant) return defaultNotAVariant();
     // Unique among the SYSTEM products, or among the user's own.
     if (visibleProducts().some((p) => p.source === body.source && sameName(p.name, name))) {
       return errorResponse(409, 'PRODUCT_NAME_TAKEN', 'A product with this name already exists');
@@ -689,6 +719,8 @@ export const handlers = [
     const product = seedProduct(name, {
       categoryUuid,
       unit: body.unit ?? 'PIECE',
+      variants,
+      defaultVariant,
       source: body.source,
     });
     return HttpResponse.json(publicProduct(product), { status: 201 });
@@ -707,6 +739,15 @@ export const handlers = [
     if (categoryUuid && !mockApi.categories.some(({ uuid }) => uuid === categoryUuid)) {
       return errorResponse(404, 'CATEGORY_NOT_FOUND', 'Category not found');
     }
+    // Like the API: new variants replace the old, and the default must be one of them; a default
+    // left out stays while its variant does.
+    const variants =
+      changes.variants === undefined ? product.variants : storedVariants(changes.variants);
+    const defaultVariant = variantNamed(
+      variants,
+      changes.defaultVariant === undefined ? product.defaultVariant : changes.defaultVariant,
+    );
+    if (changes.defaultVariant && !defaultVariant) return defaultNotAVariant();
     const name = changes.name === undefined ? product.name : catalogName(changes.name);
     const taken = visibleProducts().some(
       (p) => p !== product && p.source === product.source && sameName(p.name, name),
@@ -717,6 +758,7 @@ export const handlers = [
     product.name = name;
     if (categoryUuid !== undefined) product.categoryUuid = categoryUuid;
     product.unit = changes.unit ?? product.unit;
+    Object.assign(product, { variants, defaultVariant });
     return HttpResponse.json(publicProduct(product));
   }),
 
@@ -1121,6 +1163,7 @@ export const handlers = [
     const item = seedItem(entry, {
       name: catalogName(body.name),
       description: body.description?.trim() || null,
+      variant: body.variant?.trim() || null,
       quantity: body.quantity ?? 1,
       unit: body.unit ?? 'PIECE',
       unitPriceMinor: body.unitPriceMinor ?? null,
@@ -1150,6 +1193,7 @@ export const handlers = [
     Object.assign(item, {
       name: changes.name === undefined ? item.name : catalogName(changes.name),
       description: text(changes.description, item.description),
+      variant: text(changes.variant, item.variant),
       quantity: changes.quantity ?? item.quantity,
       unit: changes.unit ?? item.unit,
       unitPriceMinor:

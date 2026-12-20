@@ -97,7 +97,8 @@ From the app bar's Shopping link (`/shopping-lists`).
 - **Checking off** is for everyone the list is shared with. A check shows at once; checked items sink to the bottom and say who checked them, if someone else did.
 - **Adding, editing, moving and deleting** items is for the list's author, MODs and ADMINs.
 - **Add an item** suggests the products whose name contains what is typed (everyone's and your own, with their category, marked "On the list" when they are). It adds a product with its category and unit, the name typed on its own (Enter), or the name saved to My products first.
-- **Each item's menu** edits its name, quantity (a number with up to 2 decimals) and unit (pieces, kg, l, packs or metres), price per unit, note and category, moves it to a category, or deletes it. The dialog shows what the item costs as you type.
+- **A product with variants** (bin bags: 35 l, 60 l, 120 l) asks "Which variant of …?" before it is added, with a button for each: its default variant first, selected and focused, so Enter takes it, then the others, marked "on the list" when they are, and Any for none. Escape, or typing on, closes the question. The item is then named with its variant, such as "Bin bags · 60 l".
+- **Each item's menu** edits its name, variant (its product's variants are suggested, but any text will do), quantity (a number with up to 2 decimals) and unit (pieces, kg, l, packs or metres), price per unit, note and category, moves it to a category, or deletes it. The dialog shows what the item costs as you type.
 - **Grouped by category,** in the categories' order, with those without one last; an editor can drag an item by its handle into another category's group. A switch shows them in one list instead, remembered on the device.
 - **Others' changes show up** without reloading: an open list refetches its items every 15 seconds.
 
@@ -110,14 +111,14 @@ From the app bar's Shopping link (`/shopping-lists`).
 
 ### My products
 
-Your own products (`/shopping-lists/products`, linked from the shopping lists), which only you can pick for your lists, each with the category it goes in by default and the unit its items start with. They are added, changed and deleted there, or added from a list's Add an item field.
+Your own products (`/shopping-lists/products`, linked from the shopping lists), which only you can pick for your lists, each with the category it goes in by default, the unit its items start with, and its variants, if it comes in several (up to 20, such as sizes), with the one offered first. They are added, changed and deleted there, or added from a list's Add an item field.
 
 ## Shopping catalog
 
 On the Settings page's Categories and Products tabs. Everyone sees them; global MODs and ADMINs change them.
 
 - **Categories** are what lists group items by, in an order like the aisles of a shop. Each can have an icon, one of 25 drawings that come with the app (Fruit, Dairy, Cleaning products, …), shown before its name wherever the category appears: a list's group headings, the Add an item suggestions, an item's menu and dialog, and the products. The icons are drawn in the colour of the text around them, so they suit every theme. Categories are added and edited (a name and, picked from a list, an icon), deleted, and put in order by dragging a category's handle (with a mouse, a finger, or the keyboard: Space, the arrow keys, Space, with each step announced to screen readers in the app's language) or with its up and down buttons. A new order shows at once and is saved; if someone added or deleted a category meanwhile, the page says so and shows the categories as they are now.
-- **Products** are what everyone can pick, each with the category it goes in by default and the unit its items start with (pieces unless set). They are searched by name, ignoring case and accents, and the first 40 shown.
+- **Products** are what everyone can pick, each with the category it goes in by default, the unit its items start with (pieces unless set), and its variants with an optional default, as in My products: typed as chips, with duplicates merged ignoring case; removing the default's chip removes the default. They are searched by name, ignoring case and accents, and the first 40 shown.
 - A name already taken, ignoring case and accents, is shown at the name field.
 
 ## Never losing work

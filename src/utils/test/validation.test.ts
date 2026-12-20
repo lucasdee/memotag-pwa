@@ -4,6 +4,8 @@ import {
   MAX_TAGS,
   hasErrors,
   normalizeTags,
+  normalizeVariants,
+  validateVariants,
   validateContent,
   validateMemo,
   validateShoppingList,
@@ -193,6 +195,28 @@ describe('normalizeTags', () => {
   });
 });
 
+describe('normalizeVariants', () => {
+  it('trims and merges duplicates ignoring case into the first, dropping empty ones', () => {
+    expect(normalizeVariants([' 35 l', '60 l', '60 L', '', '  ', '120 l'])).toEqual([
+      '35 l',
+      '60 l',
+      '120 l',
+    ]);
+  });
+});
+
+describe('validateVariants', () => {
+  it('takes up to 20 variants of up to 32 characters, worded as the API words them', () => {
+    const many = Array.from({ length: 20 }, (_, i) => `${i} l`);
+    expect(validateVariants([])).toBeUndefined();
+    expect(validateVariants([...many.slice(1), 'v'.repeat(32)])).toBeUndefined();
+    expect(validateVariants([...many, '20 l'])).toBe('Please provide at most 20 variants');
+    expect(validateVariants(['v'.repeat(33)])).toBe(
+      'Please provide a variant that is at most 32 characters long',
+    );
+  });
+});
+
 describe('validateTag', () => {
   it.each(['a', 'home', 'to-do', 'v1_2', 'A'.repeat(32)])('accepts %s', (tag) => {
     expect(validateTag(tag)).toBeUndefined();
@@ -317,11 +341,17 @@ describe('in Polish', () => {
     expect(validateTags(Array.from({ length: MAX_TAGS + 1 }, (_, i) => `t${i}`))).toBe(
       'Możesz dodać najwyżej 10 tagów',
     );
-    const item = { name: 'Mleko', description: '', unitPrice: '' };
+    const item = { name: 'Mleko', description: '', variant: '', unitPrice: '' };
     expect(validateItem({ ...item, quantity: '0' }, 'PLN').quantity).toBe(
       'Ilość musi wynosić co najmniej 0,01',
     );
     expect(validateItem({ ...item, quantity: 'dwa' }, 'PLN').quantity).toBe('Podaj ilość, np. 1,5');
+    expect(validateVariants(Array.from({ length: 21 }, (_, i) => `${i} l`))).toBe(
+      'Możesz dodać najwyżej 20 wariantów',
+    );
+    expect(validateItem({ ...item, quantity: '1', variant: 'v'.repeat(33) }, 'PLN').variant).toBe(
+      'Wariant może mieć najwyżej 32 znaki',
+    );
   });
 
   it('titles a copy in Polish', async () => {
@@ -369,20 +399,33 @@ describe('parseQuantity', () => {
 });
 
 describe('validateItem', () => {
-  const values = { name: ' Milk ', quantity: '2', description: '', unitPrice: '3,49' };
+  const values = {
+    name: ' Milk ',
+    quantity: '2',
+    description: '',
+    variant: ' 60 l ',
+    unitPrice: '3,49',
+  };
 
   it('reports each invalid field as the API would, in the length it stores', () => {
     expect(validateItem(values, 'PLN')).toEqual({});
     expect(validateItem({ ...values, quantity: '' }, 'PLN')).toEqual({});
     expect(
       validateItem(
-        { name: '  ', quantity: '2 l', description: 'a'.repeat(257), unitPrice: '1.234' },
+        {
+          name: '  ',
+          quantity: '2 l',
+          description: 'a'.repeat(257),
+          variant: ` ${'v'.repeat(33)} `,
+          unitPrice: '1.234',
+        },
         'PLN',
       ),
     ).toEqual({
       name: 'Please provide a name that is at least 1 character long',
       quantity: 'Please provide a quantity such as 1.5',
       description: 'Please provide a description that is at most 256 characters long',
+      variant: 'Please provide a variant that is at most 32 characters long',
       unitPrice: 'Please provide a price such as 12.50',
     });
   });

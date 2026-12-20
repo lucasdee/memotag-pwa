@@ -108,6 +108,67 @@ test('a product brings its unit, and an item costs its quantity times its unit p
   ).toBeVisible();
 });
 
+test('a product’s variants are asked for when it is added, the default first', async ({
+  request,
+  createUser,
+  pageFor,
+}) => {
+  const alice = await createUser('alice');
+  const list = await (await apiAs(request, alice)).createList({ title: 'Household' });
+  const page = await pageFor(alice);
+
+  await test.step('variants and a default are set on a product of the user’s own', async () => {
+    await page.goto('/shopping-lists/products');
+    await page.getByRole('button', { name: 'Add product' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a product' });
+    await dialog.getByLabel('Name').fill('Bin bags');
+    const variants = dialog.getByRole('combobox', { name: 'Variants' });
+    for (const variant of ['35 l', '60 l', '80 l']) {
+      await variants.fill(variant);
+      await variants.press('Enter');
+    }
+    await dialog.getByRole('combobox', { name: 'Default variant' }).click();
+    await page.getByRole('option', { name: '60 l' }).click();
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expectNoDialog(page);
+  });
+
+  await test.step('adding it asks which variant, with the default ready for Enter', async () => {
+    await page.goto(`/shopping-lists/${list.uuid}`);
+    await addField(page).fill('Bin');
+    await page.getByRole('option', { name: /^Bin bags/ }).click();
+    const question = page.getByRole('group', { name: 'Which variant of “Bin bags”?' });
+    await expect(question.getByRole('button', { name: '60 l' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(items(page).getByRole('checkbox', { name: 'Bin bags · 60 l' })).toBeAttached();
+    await expect(question).toHaveCount(0);
+    await expect(addField(page)).toBeFocused();
+
+    await addField(page).fill('bin bags');
+    await page.keyboard.press('Enter');
+    await expect(question.getByRole('button', { name: '60 l · on the list' })).toBeVisible();
+    await question.getByRole('button', { name: '80 l' }).click();
+    await expect(items(page).getByRole('checkbox', { name: 'Bin bags · 80 l' })).toBeAttached();
+  });
+
+  await test.step('an item’s variant is changed in its dialog', async () => {
+    await fromMenu(page, 'Bin bags · 80 l', 'Edit');
+    const dialog = page.getByRole('dialog', { name: 'Edit “Bin bags · 80 l”' });
+    await dialog.getByRole('combobox', { name: 'Variant' }).fill('120 l');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expectNoDialog(page);
+
+    await page.reload();
+    await expect
+      .poll(() =>
+        items(page)
+          .getByRole('checkbox')
+          .evaluateAll((boxes) => boxes.map((box) => box.getAttribute('aria-label'))),
+      )
+      .toEqual(['Bin bags · 60 l', 'Bin bags · 120 l']);
+  });
+});
+
 test('a USER checks items off, and the author sees it without reloading', async ({
   request,
   createUser,

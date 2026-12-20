@@ -7,6 +7,7 @@ const makeItem = (overrides: Partial<ShoppingListItem>): ShoppingListItem => ({
   uuid: crypto.randomUUID(),
   name: 'Milk',
   description: null,
+  variant: null,
   quantity: 1,
   unit: 'PIECE',
   unitPriceMinor: null,

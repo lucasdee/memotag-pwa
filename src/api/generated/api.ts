@@ -270,6 +270,11 @@ export interface ShoppingListItem {
   /** @example "The organic one" */
   description: string | null;
   /**
+   * The variant it was picked as, such as a size; null for none.
+   * @example "60 l"
+   */
+  variant: string | null;
+  /**
    * How many units, with at most 2 decimals; 1 unless set.
    * @format double
    * @example 2
@@ -323,7 +328,10 @@ export interface ShoppingListItem {
   createdAt: string;
 }
 
-/** A new item. Picked from a product, the client sends its name, category and unit too. */
+/**
+ * A new item. Picked from a product, the client sends its name, category and unit too, and the
+ * variant chosen.
+ */
 export interface ShoppingListItemCreateRequest {
   /**
    * Stored trimmed.
@@ -337,6 +345,13 @@ export interface ShoppingListItemCreateRequest {
    * @example "The organic one"
    */
   description?: string;
+  /**
+   * The variant picked, such as a size. Its own text, like the name: it needn't be one of the
+   * product's variants.
+   * @maxLength 32
+   * @example "60 l"
+   */
+  variant?: string;
   /**
    * How many units, with at most 2 decimals. Left out, 1.
    * @format float
@@ -381,6 +396,12 @@ export interface ShoppingListItemUpdateRequest {
    * @example null
    */
   description?: string | null;
+  /**
+   * The variant, such as a size; null removes it.
+   * @maxLength 32
+   * @example "80 l"
+   */
+  variant?: string | null;
   /**
    * How many units, with at most 2 decimals.
    * @format float
@@ -742,9 +763,26 @@ export interface Product {
    * @example "L"
    */
   unit: ItemUnit;
+  /**
+   * Its variants, such as sizes, in the order they are offered; empty for none.
+   * @example ["35 l","60 l","120 l"]
+   */
+  variants: string[];
+  /**
+   * The variant offered first when it is picked: one of `variants`, or null for none.
+   * @example "60 l"
+   */
+  defaultVariant: string | null;
   /** @example "SYSTEM" */
   source: "SYSTEM" | "CUSTOM";
 }
+
+/**
+ * One of a product's variants, such as a size (60 l). Stored trimmed and in NFC.
+ * @minLength 1
+ * @maxLength 32
+ */
+export type VariantLabel = string;
 
 /** A new product. */
 export interface ProductCreateRequest {
@@ -765,6 +803,18 @@ export interface ProductCreateRequest {
    * @example "L"
    */
   unit?: ItemUnit;
+  /**
+   * Its variants, such as sizes, in the order they are offered. Duplicates (ignoring case) are
+   * merged. Left out, none.
+   * @maxItems 20
+   * @example ["35 l","60 l","120 l"]
+   */
+  variants?: VariantLabel[];
+  /**
+   * The variant offered first when it is picked: one of `variants`. Left out, none.
+   * @example "60 l"
+   */
+  defaultVariant?: VariantLabel;
   /**
    * SYSTEM for everyone, which needs the global role MOD or ADMIN; CUSTOM for only you.
    * @example "CUSTOM"
@@ -791,6 +841,18 @@ export interface ProductUpdateRequest {
    * @example "KG"
    */
   unit?: ItemUnit;
+  /**
+   * Replaces its variants. Duplicates (ignoring case) are merged, and a default that isn't among
+   * them any more is removed.
+   * @maxItems 20
+   * @example ["35 l","60 l","80 l","120 l"]
+   */
+  variants?: VariantLabel[];
+  /**
+   * The variant offered first when it is picked: one of its variants; null for none.
+   * @example "80 l"
+   */
+  defaultVariant?: VariantLabel | null;
 }
 
 export interface Memo {
@@ -2015,7 +2077,7 @@ export class Api<
       }),
 
     /**
-     * @description Changes a product's name or category: a SYSTEM product if you are a global MOD or ADMIN, or one of your own. Anyone else's CUSTOM product is answered like one that doesn't exist (404).
+     * @description Changes a product's name, category, unit or variants: a SYSTEM product if you are a global MOD or ADMIN, or one of your own. Anyone else's CUSTOM product is answered like one that doesn't exist (404).
      *
      * @tags Shopping catalog
      * @name UpdateProduct
