@@ -13,6 +13,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import { useTranslation } from 'react-i18next';
 import MemoCard from '../components/memos/MemoCard';
+import { MarkdownViewerPreload } from '../components/markdown/MarkdownViewer';
 import AssignDialog from '../components/shared/AssignDialog';
 import DeleteMemoDialog from '../components/memos/DeleteMemoDialog';
 import SharedSearch from '../components/shared/SharedSearch';
@@ -112,6 +113,7 @@ const MemosPage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
+      <MarkdownViewerPreload />
       <Stack direction='row' sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
         <Typography variant='h4' component='h1'>
           {t('memos.title')}

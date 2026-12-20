@@ -13,7 +13,7 @@ import SharedMeta from '../components/shared/SharedMeta';
 import DeleteShoppingListDialog from '../components/shoppingLists/DeleteShoppingListDialog';
 import ListItems from '../components/shoppingLists/ListItems';
 import MemoTags from '../components/memos/MemoTags';
-import MarkdownViewer from '../components/markdown/MarkdownViewer';
+import MarkdownViewer, { MarkdownViewerPreload } from '../components/markdown/MarkdownViewer';
 import { useAuth } from '../auth/useAuth';
 import { useNavigateWithNotice, useNotice } from '../hooks/useNotice';
 import { useShoppingListQuery } from '../hooks/useShoppingLists';
@@ -37,6 +37,7 @@ const ShoppingListPage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
+      <MarkdownViewerPreload />
       <Button
         component={RouterLink}
         to='/shopping-lists'

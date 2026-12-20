@@ -124,7 +124,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 **Markdown**
 
 - dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`) orders the shopping categories. Every drag has another way to do the same (the up and down buttons), its handle gets `touch-action: none` so a finger drags instead of scrolling, and its screen reader texts (instructions, announcements, `roleDescription`) come from the catalogs, as dnd-kit's own are in English.
-- Milkdown and CodeMirror are large and load lazily, each in its own chunk: only `MarkdownEditor` and `MarkdownViewer` import them, through `lazy()`. Don't import from `@milkdown/*` or `@codemirror/*` anywhere else that pages load eagerly.
+- Milkdown and CodeMirror are large and load lazily, each in its own chunk: only `MarkdownEditor` and `MarkdownViewer` import them, with `import()`: through `lazy()`, and for the viewer also `MarkdownViewerPreload`, which the pages that show markdown render so it loads before their content arrives. Don't import from `@milkdown/*` or `@codemirror/*` anywhere else that pages load eagerly.
 - The source editor's colours keep a contrast of at least 4.5:1 for text and 3:1 for dimmed markup and line numbers in every theme; `codemirrorMarkdown.test.ts` checks this. Keep it when changing colours or adding a theme.
 
 **Styling**

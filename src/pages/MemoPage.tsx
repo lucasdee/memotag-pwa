@@ -10,7 +10,7 @@ import Assignees from '../components/shared/Assignees';
 import SharedLoader from '../components/shared/SharedLoader';
 import SharedMeta from '../components/shared/SharedMeta';
 import MemoTags from '../components/memos/MemoTags';
-import MarkdownViewer from '../components/markdown/MarkdownViewer';
+import MarkdownViewer, { MarkdownViewerPreload } from '../components/markdown/MarkdownViewer';
 import { useAuth } from '../auth/useAuth';
 import { useNavigateWithNotice, useNotice } from '../hooks/useNotice';
 import { useMemoQuery } from '../hooks/useMemos';
@@ -31,6 +31,7 @@ const MemoPage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
+      <MarkdownViewerPreload />
       <Button component={RouterLink} to='/memos' startIcon={<ArrowBackIcon />} sx={{ mb: 2 }}>
         {t('memo.backToMemos')}
       </Button>
