@@ -1361,7 +1361,7 @@ export class HttpClient<SecurityDataType = unknown> {
  * @baseUrl /
  * @contact lucasdee
  *
- * The REST API behind Memotag: memos written in markdown, tagged, and shared between users with a role per memo. Node.js, TypeScript, Express, Prisma (MySQL/MariaDB) and tsoa for OpenAPI.
+ * The REST API behind Memotag: memos written in markdown, tagged, and shared between users with a role per memo. Node.js, TypeScript, Express, Prisma (MySQL) and tsoa for OpenAPI.
  */
 export class Api<
   SecurityDataType extends unknown,

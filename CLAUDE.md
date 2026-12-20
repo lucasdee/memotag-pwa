@@ -21,7 +21,7 @@ npm run i18n:check        # translations: key types up to date, no text in compo
 npm run docs:check        # every link and #anchor in README.md, CLAUDE.md and docs/ leads somewhere, and those between them and ../memotag-api's docs, both ways
 npm run i18n:types        # regenerate src/i18n/generated/ after changing src/i18n/locales/en/translation.json
 npm run types:sync        # copy ../memotag-api/generated/api.ts into src/api/generated/
-npm run test:e2e:local    # Playwright against a throwaway MariaDB in Docker (needs the API checked out)
+npm run test:e2e:local    # Playwright against a throwaway MySQL 8.0.43 in Docker (needs the API checked out)
 npm run test:e2e:local -- e2e/memos.spec.ts --repeat-each=3
 ```
 
@@ -156,6 +156,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - Use `exact: true` for user names, which the "Shared with" list repeats in "Assigned by …". Run new or changed specs with `--repeat-each=3`; repeats have found real races before.
 - Controls whose state comes from the address, such as the memo search's radio buttons, change a moment after the click, once the router has updated the URL. Playwright's `check()` checks at once and fails there: `click()` them, then `expect(…).toBeChecked()`.
 - Test users are named `e2e_…` and their passwords follow from their usernames (`passwordFor`), so only run the suite against a test database. `npm run test:e2e:local` uses a throwaway Docker database and needs no approval. `npm run test:e2e` (and `test:e2e:cleanup`) use the database in the API's `.env`, which may be a shared hosted database: ask before running them.
+- The E2E database is MySQL 8.0.43, the version the hosted databases run, in `e2e/compose.yml` and in CI's `e2e` service, as for memotag-api's db tests: when the host's version changes, change all three.
 
 ## Style
 
@@ -170,5 +171,5 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 - One branch per change, made from an up-to-date `main`, named `<type>/<short-topic>` (`feat/memo-drafts-on-expiry`, `fix/email-rules-like-api`, `docs/…`, `test/…`, `ci/…`, `refactor/…`, `chore/…`).
 - Conventional commit subjects with an optional scope: `feat(memos): …`, `fix: …`, `test(e2e): …`, `ci: …`. The body explains the problem and why this fix, in prose.
 - Push the branch, then print a concise PR description (a title, plus a short body: what changed and why, and how it was tested) as raw Markdown in a code block, for the owner to paste into the PR. Then stop: the owner opens and merges the PR. Start the next change only after the merge.
-- CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main`: `check` (npm audit at high, lint, format check, build, unit tests with coverage), `api-types` (the generated types match the API's `main`), `docs` (the docs' links lead somewhere, and those between them and the API's docs, both ways, against its `main`), and `e2e` (after `check`: builds the API's `main`, migrates a MariaDB service, runs Playwright, uploads the report on failure).
+- CI (`.github/workflows/ci.yml`) runs on PRs and on pushes to `main`: `check` (npm audit at high, lint, format check, build, unit tests with coverage), `api-types` (the generated types match the API's `main`), `docs` (the docs' links lead somewhere, and those between them and the API's docs, both ways, against its `main`), and `e2e` (after `check`: builds the API's `main`, migrates a MySQL 8.0.43 service, runs Playwright, uploads the report on failure).
 - Every merge to `main` that passes CI is deployed (`.github/workflows/deploy.yml`, see `docs/deployment.md`): to `test` at once, to `production` after approval. A new build-time setting (`VITE_*`) must be added to the build step of `deploy-environment.yml` and to both GitHub Environments.

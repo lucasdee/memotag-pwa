@@ -245,7 +245,7 @@ const recount = ({ list, items }: MockList) => {
   list.itemCount = items.length;
   list.checkedCount = items.filter((item) => item.checked).length;
   list.completed = list.itemCount > 0 && list.checkedCount === list.itemCount;
-  // Each priced item rounded half up, like MariaDB's ROUND on the API's exact DECIMAL product.
+  // Each priced item rounded half up, like MySQL's ROUND on the API's exact DECIMAL product.
   const costs = items.flatMap(({ quantity, unitPriceMinor }) =>
     unitPriceMinor === null
       ? []

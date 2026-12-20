@@ -45,7 +45,7 @@ export const unitPriceText = (minor: number, currency: string, unit: ItemUnit) =
 /**
  * What an item costs in the currency's minor unit, or null without a price. The quantity is
  * counted in hundredths, so the product is a whole number, and one ending in half a minor unit is
- * exact in binary: Math.round rounds it up, as MariaDB's ROUND does in the API.
+ * exact in binary: Math.round rounds it up, as MySQL's ROUND does in the API.
  */
 export const itemTotalMinor = ({
   quantity,
