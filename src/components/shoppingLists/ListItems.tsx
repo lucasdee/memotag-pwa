@@ -14,13 +14,18 @@ import {
 import {
   Alert,
   Box,
+  Button,
   CircularProgress,
-  FormControlLabel,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
   List,
   Stack,
-  Switch,
   Typography,
 } from '@mui/material';
+import TuneIcon from '@mui/icons-material/Tune';
 import { useTranslation } from 'react-i18next';
 import ItemDialog from './ItemDialog';
 import ItemPicker from './ItemPicker';
@@ -28,6 +33,7 @@ import ItemRow from './ItemRow';
 import CategoryLabel from '../catalog/CategoryLabel';
 import CurrencyPicker from '../CurrencyPicker';
 import RetryButton from '../RetryButton';
+import SwitchSetting from '../SwitchSetting';
 import { useAuth } from '../../auth/useAuth';
 import { errorMessage } from '../../api/errors';
 import { useCategoriesQuery } from '../../hooks/useCatalog';
@@ -73,6 +79,7 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   const [pickedCurrency, setPickedCurrency] = useState<string>();
   const currency = pickedCurrency ?? list.currency;
   const [groupByCategory, setGroupByCategory] = useStoredFlag(GROUP_BY_CATEGORY_KEY, true);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const pending = usePendingChanges(list.uuid);
   const check = useCheckItem(list.uuid);
   const update = useUpdateItem(list.uuid);
@@ -129,6 +136,14 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
     totalMinor !== null && unpriced > 0 && t('items.unpriced', { count: unpriced }),
   ].filter(Boolean);
 
+  const currencyFailure =
+    setCurrency.isError && t('currency.changeFailed', { error: errorMessage(setCurrency.error) });
+  const closeOptions = () => {
+    setOptionsOpen(false);
+    // Only after a failure: resetting a change still being saved would drop its onSettled.
+    if (setCurrency.isError) setCurrency.reset();
+  };
+
   const failedTo = (item: ShoppingListItem) => (cause: unknown) =>
     setFailure(t('items.changeFailed', { name: itemLabel(item), error: errorMessage(cause) }));
 
@@ -167,56 +182,79 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
     <Box component='section' aria-labelledby={titleId}>
       <Stack
         direction='row'
-        sx={{ alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
+        sx={{
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1,
+          mb: 1.5,
+        }}
       >
-        <Typography id={titleId} variant='h6' component='h2'>
-          {t('items.title')}
-        </Typography>
+        <Stack direction='row' sx={{ alignItems: 'center', gap: 0.5 }}>
+          <Typography id={titleId} variant='h6' component='h2'>
+            {t('items.title')}
+          </Typography>
+          <IconButton
+            size='small'
+            aria-label={t('items.options')}
+            aria-haspopup='dialog'
+            onClick={() => setOptionsOpen(true)}
+          >
+            <TuneIcon fontSize='small' />
+          </IconButton>
+        </Stack>
         {items.length > 0 && (
           <Typography variant='body2' color='text.secondary'>
             {summary.join(' · ')}
           </Typography>
         )}
       </Stack>
-      <FormControlLabel
-        control={
-          <Switch
-            checked={groupByCategory}
-            onChange={(event) => setGroupByCategory(event.target.checked)}
-          />
-        }
-        label={t('items.groupByCategory')}
-        sx={{ mb: 1 }}
-      />
 
-      {canEdit && (
-        <Box sx={{ mb: 2 }}>
-          <CurrencyPicker
-            value={currency}
-            onChange={(picked) => {
-              setPickedCurrency(picked);
-              setCurrency.mutate(
-                { listUuid: list.uuid, currency: picked },
-                {
-                  onError: (cause) =>
-                    setFailure(t('currency.changeFailed', { error: errorMessage(cause) })),
-                  // Saved, the list has it (useSetListCurrency); refused, it goes back.
-                  onSettled: () => setPickedCurrency(undefined),
-                },
-              );
-            }}
-            // Prices are kept in the currency's minor unit: another currency would change them.
-            disabled={priced || pickedCurrency !== undefined}
-            helperText={t(priced ? 'currency.lockedHelp' : 'currency.listHelp')}
-          />
-        </Box>
-      )}
+      <Dialog open={optionsOpen} onClose={closeOptions} fullWidth maxWidth='xs'>
+        <DialogTitle>{t('items.options')}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={3} sx={{ pt: 1 }}>
+            <SwitchSetting
+              label={t('items.groupByCategory')}
+              help={t('items.groupByCategoryHelp')}
+              checked={groupByCategory}
+              onChange={setGroupByCategory}
+            />
+            {currencyFailure && <Alert severity='error'>{currencyFailure}</Alert>}
+            {canEdit && (
+              <CurrencyPicker
+                value={currency}
+                onChange={(picked) => {
+                  setPickedCurrency(picked);
+                  setCurrency.mutate(
+                    { listUuid: list.uuid, currency: picked },
+                    // Saved, the list has it (useSetListCurrency); refused, it goes back.
+                    { onSettled: () => setPickedCurrency(undefined) },
+                  );
+                }}
+                // Prices are kept in the currency's minor unit: another currency would change them.
+                disabled={priced || pickedCurrency !== undefined}
+                helperText={t(priced ? 'currency.lockedHelp' : 'currency.listHelp')}
+              />
+            )}
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeOptions}>{t('common.close')}</Button>
+        </DialogActions>
+      </Dialog>
 
       {canEdit && <ItemPicker listUuid={list.uuid} items={items} categories={known} />}
 
       {failure && (
         <Alert severity='error' onClose={() => setFailure(undefined)} sx={{ mt: 2 }}>
           {failure}
+        </Alert>
+      )}
+      {/* A currency change that failed after List options was closed. */}
+      {currencyFailure && !optionsOpen && (
+        <Alert severity='error' onClose={() => setCurrency.reset()} sx={{ mt: 2 }}>
+          {currencyFailure}
         </Alert>
       )}
 

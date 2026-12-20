@@ -99,14 +99,14 @@ From the app bar's Shopping link (`/shopping-lists`).
 - **Add an item** suggests the products whose name contains what is typed (everyone's and your own, with their category, marked "On the list" when they are). It adds a product with its category and unit, the name typed on its own (Enter), or the name saved to My products first.
 - **A product with variants** (bin bags: 35 l, 60 l, 120 l) asks "Which variant of …?" before it is added, with a button for each: its default variant first, selected and focused, so Enter takes it, then the others, marked "on the list" when they are, and Any for none. Escape, or typing on, closes the question. The item is then named with its variant, such as "Bin bags · 60 l".
 - **Each item's menu** edits its name, variant (its product's variants are suggested, but any text will do), quantity (a number with up to 2 decimals) and unit (pieces, kg, l, packs or metres), price per unit, note and category, moves it to a category, or deletes it. The dialog shows what the item costs as you type.
-- **Grouped by category,** in the categories' order, with those without one last; an editor can drag an item by its handle into another category's group. A switch shows them in one list instead, remembered on the device.
+- **Grouped by category,** in the categories' order, with those without one last; an editor can drag an item by its handle into another category's group. A switch in List options (the button beside the Items heading) shows them in one list instead, remembered on the device.
 - **Others' changes show up** without reloading: an open list refetches its items every 15 seconds.
 
 ### Prices and currency
 
 - An item costs its quantity times its unit price, rounded half up to the smallest unit of the list's currency (the cent, the grosz). It shows beside its name, with its quantity and unit price below.
 - The list shows how many items are checked, what the priced ones cost together (once some are checked, also what is in the cart and what is left), and how many have no price.
-- **Each list has its own currency:** its author's default when it was made. Its author, MODs and ADMINs change it in the Currency field above the items, but only while no item has a price: prices are kept in the currency's smallest unit, so after that it is locked.
+- **Each list has its own currency:** its author's default when it was made. Its author, MODs and ADMINs change it in List options, but only while no item has a price: prices are kept in the currency's smallest unit, so after that it is locked.
 - Currencies are picked from those the browser knows, found by code or by name in the app's language.
 
 ### My products
