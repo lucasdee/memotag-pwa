@@ -143,7 +143,7 @@ test.describe('session', () => {
     await expectProfile(second, user);
   });
 
-  test('logging out returns home and clears the refresh cookie', async ({
+  test('logging out asks first, then returns home and clears the refresh cookie', async ({
     createUser,
     pageFor,
   }) => {
@@ -152,8 +152,17 @@ test.describe('session', () => {
     await page.goto('/settings/profile');
     await expectProfile(page, user);
     expect(await refreshCookie(page.context())).toBeDefined();
+    const logOut = page.getByRole('banner').getByRole('button', { name: 'Log out' });
+    const dialog = page.getByRole('dialog', { name: 'Do you want to log out?' });
 
-    await page.getByRole('button', { name: 'Log out' }).click();
+    await logOut.click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/settings\/profile$/);
+    await expectProfile(page, user);
+
+    await logOut.click();
+    await dialog.getByRole('button', { name: 'Log out' }).click();
 
     await expect(page.getByRole('link', { name: 'Register' })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);

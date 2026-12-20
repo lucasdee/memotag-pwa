@@ -22,7 +22,7 @@ The memo and shopping list forms (`SharedForm`, for both) make sure nothing type
 - `useUnsavedChangesGuard` blocks navigation with React Router's `useBlocker` while the form has changes, and asks the browser for its own prompt (`beforeunload`) on reloads and closed tabs. `useBlocker` needs a data router, which is why `main.tsx` uses `createBrowserRouter` while `App` still declares its routes with `<Routes>`.
 - A form counts as changed when its values, compared as they would be saved, differ from where it started: undoing an edit stops the prompt.
 - After a save or delete, the page calls `allowNavigation()` right before it navigates, or the guard would block its own navigation.
-- The guard reports to `UnsavedChangesContext`, which `AppLayout` provides, so Log out asks too ("Discard and log out").
+- The guard reports to `UnsavedChangesContext`, which `AppLayout` provides, so Log out asks "Discard and log out" in place of its plain "Do you want to log out?".
 
 ### Drafts
 

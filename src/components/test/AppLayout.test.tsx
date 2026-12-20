@@ -4,7 +4,11 @@ import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
 import { api, mockApi } from '../../test/handlers';
-import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
+import {
+  currentLocation,
+  renderWithProviders,
+  waitForNoDialog,
+} from '../../test/renderWithProviders';
 import { stubScreenWidth } from '../../test/matchMedia';
 import { stubBattery, stubBatteryRefused, unstubBattery } from '../../test/battery';
 import { SHOW_BATTERY_KEY, SHOW_CLOCK_KEY } from '../../hooks/useStoredFlag';
@@ -24,6 +28,13 @@ const renderSignedIn = async () => {
   await screen.findByRole('heading', { name: 'My memos' });
   return result;
 };
+
+/** The dialog Log out opens on a page without unsaved changes. */
+const logOutDialog = () => screen.findByRole('dialog', { name: 'Do you want to log out?' });
+
+/** Answers Log out's question with Log out. */
+const confirmLogout = async (user: Awaited<ReturnType<typeof renderSignedIn>>['user']) =>
+  user.click(within(await logOutDialog()).getByRole('button', { name: 'Log out' }));
 
 describe('AppLayout', () => {
   it('shows the app bar with navigation above the page', async () => {
@@ -71,10 +82,21 @@ describe('AppLayout', () => {
     expect(screen.getByRole('link', { name: 'Memos' })).not.toHaveClass('active');
   });
 
-  it('logs out and returns to the home screen', async () => {
+  it('asks before logging out, then returns to the home screen', async () => {
     const { user } = await renderSignedIn();
 
     await user.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(await logOutDialog()).toHaveTextContent(
+      'To use Memotag again on this device, you’ll need to log in.',
+    );
+    await user.click(within(await logOutDialog()).getByRole('button', { name: 'Cancel' }));
+
+    await waitForNoDialog();
+    expect(screen.getByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(mockApi.session).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await confirmLogout(user);
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(currentLocation()).toHaveTextContent(/^\/$/);
@@ -92,6 +114,7 @@ describe('AppLayout', () => {
     const { user } = await renderSignedIn();
 
     await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await confirmLogout(user);
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(readMemoDraft(mockApi.user.uuid, null)).toBeNull();
@@ -103,6 +126,7 @@ describe('AppLayout', () => {
     const { user } = await renderSignedIn();
 
     await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await confirmLogout(user);
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(currentLocation()).toHaveTextContent(/^\/$/);
@@ -153,6 +177,8 @@ describe('AppLayout', () => {
 
       await user.click(screen.getByRole('button', { name: 'Menu' }));
       await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+      expect(mockApi.session).toBe(true);
+      await confirmLogout(user);
 
       expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
       expect(currentLocation()).toHaveTextContent(/^\/$/);

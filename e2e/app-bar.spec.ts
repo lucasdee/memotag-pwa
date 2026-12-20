@@ -58,6 +58,10 @@ test.describe('app bar', () => {
 
     await menuButton(page).click();
     await menuItem(page, 'Log out').click();
+    await page
+      .getByRole('dialog', { name: 'Do you want to log out?' })
+      .getByRole('button', { name: 'Log out' })
+      .click();
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
