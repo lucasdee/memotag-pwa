@@ -13,7 +13,8 @@
     "tags": "Tags",
     "logIn": "Log in",
     "register": "Register",
-    "logOut": "Log out"
+    "logOut": "Log out",
+    "close": "Close"
   },
   "nav": {
     "memos": "Memos",
@@ -437,6 +438,8 @@
     "unpriced_one": "{{count, number}} item without a price",
     "unpriced_other": "{{count, number}} items without a price",
     "groupByCategory": "Group by category",
+    "groupByCategoryHelp": "Only on this device.",
+    "options": "List options",
     "checkedBy": "checked by {{user}}",
     "actions": "More actions for {{name}}",
     "moveTo": "Move to a category",

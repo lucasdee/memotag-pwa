@@ -76,6 +76,15 @@ const seedGroceries = (overrides: Parameters<typeof seedList>[0] = {}) => {
 const iconIn = (element: HTMLElement) =>
   element.querySelector('[data-icon]')?.getAttribute('data-icon') ?? null;
 
+/** Opens the List options dialog from the button beside the items' heading. */
+const openOptions = async (
+  user: Awaited<ReturnType<typeof openList>>['user'],
+  section: HTMLElement,
+) => {
+  await user.click(within(section).getByRole('button', { name: 'List options' }));
+  return screen.getByRole('dialog', { name: 'List options' });
+};
+
 const menuFor = async (user: Awaited<ReturnType<typeof openList>>['user'], name: string) => {
   await user.click(screen.getByRole('button', { name: `More actions for ${name}` }));
   return screen.getByRole('menu');
@@ -131,7 +140,12 @@ describe('the items of a list', () => {
     const { entry } = seedGroceries();
     const { user, section } = await openList(entry);
 
-    await user.click(within(section).getByRole('switch', { name: 'Group by category' }));
+    const options = await openOptions(user, section);
+    const grouping = within(options).getByRole('switch', { name: 'Group by category' });
+    expect(grouping).toHaveAccessibleDescription('Only on this device.');
+    await user.click(grouping);
+    await user.click(within(options).getByRole('button', { name: 'Close' }));
+    await waitForNoDialog();
 
     expect(groups(section)).toEqual([['Items', ['Bread', 'Butter', 'Batteries', 'Milk']]]);
     expect(localStorage.getItem(GROUP_BY_CATEGORY_KEY)).toBe('off');
@@ -236,38 +250,40 @@ describe('the items of a list', () => {
 });
 
 describe('the list’s currency', () => {
-  const currency = (section: HTMLElement) =>
-    within(section).getByRole('combobox', { name: 'Currency' });
+  const currency = (options: HTMLElement) =>
+    within(options).getByRole('combobox', { name: 'Currency' });
 
-  it('lets an editor change it while no item has a price', async () => {
+  it('lets an editor change it in List options while no item has a price', async () => {
     const entry = seedList();
     seedItem(entry, { name: 'Milk' });
     const { user, section } = await openList(entry);
-    expect(currency(section)).toHaveValue('PLN – Polish Zloty');
-    expect(currency(section)).toHaveAccessibleDescription('The currency of this list’s prices.');
+    const options = await openOptions(user, section);
+    expect(currency(options)).toHaveValue('PLN – Polish Zloty');
+    expect(currency(options)).toHaveAccessibleDescription('The currency of this list’s prices.');
 
-    await user.clear(currency(section));
-    await user.type(currency(section), 'euro');
+    await user.clear(currency(options));
+    await user.type(currency(options), 'euro');
     await user.click(await screen.findByRole('option', { name: 'EUR – Euro' }));
 
     await waitFor(() => expect(entry.list.currency).toBe('EUR'));
-    expect(currency(section)).toHaveValue('EUR – Euro');
+    expect(currency(options)).toHaveValue('EUR – Euro');
     expect(entry.list.version).toBe(1);
   });
 
   it('shows prices in it, and locks it once an item has a price', async () => {
     const entry = seedList({ currency: 'EUR' });
     seedItem(entry, { name: 'Milk', unitPriceMinor: 399 });
-    const { section } = await openList(entry);
+    const { user, section } = await openList(entry);
 
     expect(within(section).getByText('€3.99')).toBeVisible();
-    expect(currency(section)).toBeDisabled();
-    expect(currency(section)).toHaveAccessibleDescription(
+    const options = await openOptions(user, section);
+    expect(currency(options)).toBeDisabled();
+    expect(currency(options)).toHaveAccessibleDescription(
       'It can’t be changed once items have prices.',
     );
   });
 
-  it('says why a change was refused, keeping the currency it had', async () => {
+  it('says why a change was refused, keeping the currency it had, until closed', async () => {
     server.use(
       http.put(api('/shopping-lists/:listUuid/currency'), () =>
         errorResponse(
@@ -278,21 +294,61 @@ describe('the list’s currency', () => {
       ),
     );
     const { user, section } = await openList(seedList());
+    const options = await openOptions(user, section);
 
-    await user.clear(currency(section));
-    await user.type(currency(section), 'euro');
+    await user.clear(currency(options));
+    await user.type(currency(options), 'euro');
     await user.click(await screen.findByRole('option', { name: 'EUR – Euro' }));
 
-    expect(await within(section).findByRole('alert')).toHaveTextContent(
+    expect(await within(options).findByRole('alert')).toHaveTextContent(
       "Could not change the currency. The currency can't change once items have prices",
     );
-    expect(currency(section)).toHaveValue('PLN – Polish Zloty');
+    expect(currency(options)).toHaveValue('PLN – Polish Zloty');
+    expect(currency(options)).toBeEnabled();
+
+    await user.click(within(options).getByRole('button', { name: 'Close' }));
+    await waitForNoDialog();
+    const reopened = await openOptions(user, section);
+    expect(within(reopened).queryByRole('alert')).toBeNull();
   });
 
-  it('isn’t offered to a USER of the list', async () => {
-    const { section } = await openList(seedList({ role: 'USER', ...authoredBy(bob) }));
+  it('says on the page why a change was refused once List options is closed', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.put(api('/shopping-lists/:listUuid/currency'), async () => {
+        await held;
+        return errorResponse(
+          409,
+          'SHOPPING_LIST_CURRENCY_LOCKED',
+          "The currency can't change once items have prices",
+        );
+      }),
+    );
+    const { user, section } = await openList(seedList());
+    const options = await openOptions(user, section);
 
-    expect(within(section).queryByRole('combobox', { name: 'Currency' })).toBeNull();
+    await user.clear(currency(options));
+    await user.type(currency(options), 'euro');
+    await user.click(await screen.findByRole('option', { name: 'EUR – Euro' }));
+    await user.click(within(options).getByRole('button', { name: 'Close' }));
+    await waitForNoDialog();
+    release();
+
+    const alert = await within(section).findByRole('alert');
+    expect(alert).toHaveTextContent(
+      "Could not change the currency. The currency can't change once items have prices",
+    );
+    await user.click(within(alert).getByRole('button', { name: 'Close' }));
+    expect(within(section).queryByRole('alert')).toBeNull();
+  });
+
+  it('isn’t offered to a USER of the list, who still has the grouping switch', async () => {
+    const { user, section } = await openList(seedList({ role: 'USER', ...authoredBy(bob) }));
+    const options = await openOptions(user, section);
+
+    expect(within(options).getByRole('switch', { name: 'Group by category' })).toBeChecked();
+    expect(within(options).queryByRole('combobox', { name: 'Currency' })).toBeNull();
   });
 });
 

@@ -61,7 +61,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/utils/permissions.ts` — what each role on a memo or shopping list allows
 - `src/utils/validation.ts` — form and tag checks mirroring the API's rules
 - `src/utils/items.ts` — item units and their texts, and what items and lists cost, rounded as the API rounds it
-- `src/components/CurrencyPicker.tsx` — the currency field of the Profile tab and of a list's page
+- `src/components/CurrencyPicker.tsx` — the currency field of the Profile tab and of a list's List options dialog
 - `src/components/InstallPrompt.tsx` — custom PWA install UI
 - `src/components/UpdatePrompt.tsx` — service worker registration, and the notices about a new version (installing, then Reload or Later)
 - `src/components/Offline.tsx` — offline notice, shown over the page

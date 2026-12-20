@@ -37,7 +37,7 @@ test('the Profile tab changes the display name and the currency of new lists', a
   expect(list.currency).toBe('EUR');
 });
 
-test('a list’s currency changes from its page until an item has a price', async ({
+test('a list’s currency changes in its List options until an item has a price', async ({
   request,
   createUser,
   pageFor,
@@ -49,16 +49,20 @@ test('a list’s currency changes from its page until an item has a price', asyn
   const page = await pageFor(alice);
   await page.goto(`/shopping-lists/${list.uuid}`);
   const items = page.getByRole('region', { name: 'Items' });
+  const openOptions = () => items.getByRole('button', { name: 'List options' }).click();
+  await openOptions();
   await expect(currencyField(page)).toHaveValue('USD – US Dollar');
 
   await pickCurrency(page, 'PLN', 'PLN – Polish Zloty');
   await expect(currencyField(page)).toBeEnabled();
   await page.reload();
+  await openOptions();
   await expect(currencyField(page)).toHaveValue('PLN – Polish Zloty');
 
   await api.addItem(list, { name: 'Bread', unitPriceMinor: 450 });
   await page.reload();
   await expect(items.getByText('PLN 4.50', { exact: true })).toBeVisible();
+  await openOptions();
   await expect(currencyField(page)).toBeDisabled();
   await expect(currencyField(page)).toHaveAccessibleDescription(
     'It can’t be changed once items have prices.',

@@ -13,7 +13,8 @@
     "tags": "Tagi",
     "logIn": "Zaloguj się",
     "register": "Zarejestruj się",
-    "logOut": "Wyloguj się"
+    "logOut": "Wyloguj się",
+    "close": "Zamknij"
   },
   "nav": {
     "memos": "Notatki",
@@ -465,6 +466,8 @@
     "unpriced_many": "{{count, number}} pozycji bez ceny",
     "unpriced_other": "{{count, number}} pozycji bez ceny",
     "groupByCategory": "Grupuj według kategorii",
+    "groupByCategoryHelp": "Tylko na tym urządzeniu.",
+    "options": "Opcje listy",
     "checkedBy": "odhaczona przez {{user}}",
     "actions": "Więcej opcji dla „{{name}}”",
     "moveTo": "Przenieś do kategorii",
