@@ -3,9 +3,12 @@ import {
   defaultValueCtx,
   editorViewCtx,
   editorViewOptionsCtx,
+  parserCtx,
   rootCtx,
+  schemaCtx,
   serializerCtx,
 } from '@milkdown/kit/core';
+import { DOMSerializer } from '@milkdown/kit/prose/model';
 import { clipboard } from '@milkdown/kit/plugin/clipboard';
 import { history } from '@milkdown/kit/plugin/history';
 import { commonmark, linkAttr } from '@milkdown/kit/preset/commonmark';
@@ -73,4 +76,18 @@ export const createMemoEditor = async ({
   // Milkdown marks every editor a textbox, even one that only shows markdown.
   if (!editable) editor.action((ctx) => ctx.get(editorViewCtx).dom.removeAttribute('role'));
   return editor;
+};
+
+/**
+ * Creates a function that formats memo markdown into DOM, as a read-only editor would show it
+ * but without one: one editor, kept off the page, lends its parser and schema to every viewer.
+ * The schema still drops unsafe link URLs and shows raw HTML as text.
+ */
+export const createMarkdownRenderer = async () => {
+  const editor = await createMemoEditor({ root: document.createElement('div'), value: '' });
+  return editor.action((ctx) => {
+    const parse = ctx.get(parserCtx);
+    const serializer = DOMSerializer.fromSchema(ctx.get(schemaCtx));
+    return (markdown: string) => serializer.serializeFragment(parse(markdown).content);
+  });
 };
