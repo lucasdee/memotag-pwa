@@ -1,37 +1,35 @@
-import { useEffect, useLayoutEffect, useRef, type FC } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FC } from 'react';
 import { Box } from '@mui/material';
-import { rootDOMCtx } from '@milkdown/kit/core';
-import { replaceAll } from '@milkdown/kit/utils';
-import { createMemoEditor } from './createMemoEditor';
+import { createMarkdownRenderer } from './createMemoEditor';
 import { markdownSx } from './markdownSx';
-import { useMilkdown } from './useMilkdown';
 import PlainMarkdown from './PlainMarkdown';
 
-/** Memo markdown, formatted by a read-only Milkdown editor; plain text until it is ready. */
-const MilkdownViewer: FC<{ value: string }> = ({ value }) => {
-  // Built off the page and moved in by the layout effect below, in the same commit that
-  // removes the plain text. Built in place, it showed beside the plain text until React
-  // re-rendered, so the content appeared twice for a moment.
-  const { rootRef, editor } = useMilkdown(() =>
-    createMemoEditor({ root: document.createElement('div'), value }),
-  );
-  const shown = useRef(value);
+type Render = Awaited<ReturnType<typeof createMarkdownRenderer>>;
 
-  useLayoutEffect(() => {
-    if (editor) rootRef.current?.append(editor.action((ctx) => ctx.get(rootDOMCtx)));
-  }, [editor, rootRef]);
+// Shared by every viewer, and created as soon as this chunk loads, which the pages that show
+// markdown start before their content arrives (MarkdownViewerPreload).
+let render: Render | undefined;
+const ready = createMarkdownRenderer().then((created) => (render = created));
+
+/** Memo markdown, formatted; plain text until the formatter is ready. */
+const MilkdownViewer: FC<{ value: string }> = ({ value }) => {
+  const [renderer, setRenderer] = useState(() => render);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!editor || value === shown.current) return;
-    shown.current = value;
-    editor.action(replaceAll(value));
-  }, [editor, value]);
+    if (!renderer) void ready.then((created) => setRenderer(() => created));
+  }, [renderer]);
+
+  // Before the browser paints, so the formatted content shows in the same frame as its box.
+  useLayoutEffect(() => {
+    if (renderer) rootRef.current?.replaceChildren(renderer(value));
+  }, [renderer, value]);
 
   return (
-    <>
-      {!editor && <PlainMarkdown value={value} />}
-      <Box ref={rootRef} sx={markdownSx} />
-    </>
+    <Box sx={markdownSx}>
+      {/* ProseMirror's class, for the styles markdownSx gives it as in the editor. */}
+      {renderer ? <div ref={rootRef} className='ProseMirror' /> : <PlainMarkdown value={value} />}
+    </Box>
   );
 };
 

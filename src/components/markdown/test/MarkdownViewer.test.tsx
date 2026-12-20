@@ -84,8 +84,18 @@ describe('MarkdownViewer', () => {
   it('is not editable, so it is no textbox', async () => {
     const { content } = await renderViewer('Milk');
 
-    expect(content).toHaveAttribute('contenteditable', 'false');
+    expect(content).not.toHaveAttribute('contenteditable');
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('shows the content formatted at once when the formatter is ready', async () => {
+    await renderViewer('Milk');
+
+    const { container } = render(<MarkdownViewer value='**Eggs**' />);
+
+    // No plain text first, which would move what is below once formatted.
+    expect(container.querySelector('.ProseMirror strong')).toHaveTextContent('Eggs');
+    expect(screen.queryByText('**Eggs**')).not.toBeInTheDocument();
   });
 
   it('shows new content when the value changes', async () => {
