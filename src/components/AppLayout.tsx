@@ -20,6 +20,7 @@ import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
+import ConfirmDialog, { Confirmation } from './ConfirmDialog';
 import UnsavedChangesDialog from './UnsavedChangesDialog';
 import TopBarStatus from './TopBarStatus';
 import { useAuth } from '../auth/useAuth';
@@ -40,9 +41,9 @@ const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
  * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones and
  * tablets held upright (below 900 px) the navigation and Log out are in a menu, as the links
  * links don't fit next to the logo, and the date, time and battery stay left of its button.
- * After logging out, RequireAuth takes the user to the home screen. Logging out from a
- * page with unsaved changes asks first. When turned on in Settings > Local, it keeps the
- * screen on while a signed-in page is visible.
+ * Log out asks first: whether to log out, or on a page with unsaved changes whether to
+ * discard them and log out. After logging out, RequireAuth takes the user to the home screen.
+ * When turned on in Settings > Local, it keeps the screen on while a signed-in page is visible.
  */
 const AppLayout: FC = () => {
   const { logout } = useAuth();
@@ -50,7 +51,7 @@ const AppLayout: FC = () => {
   const [keepScreenOn] = useStoredFlag(KEEP_SCREEN_ON_KEY);
   useWakeLock(keepScreenOn);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [confirmingLogout, setConfirmingLogout] = useState(false);
+  const [confirming, setConfirming] = useState<'logout' | 'unsavedChanges' | null>(null);
   // noSsr reads the screen width on the first render, so phones never paint the wide bar.
   const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('md'), { noSsr: true });
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
@@ -63,15 +64,13 @@ const AppLayout: FC = () => {
   }, []);
 
   const logOut = async () => {
-    setConfirmingLogout(false);
+    setConfirming(null);
     setLoggingOut(true);
     await logout();
   };
 
-  const handleLogout = () => {
-    if (hasUnsavedChanges.current) setConfirmingLogout(true);
-    else void logOut();
-  };
+  const handleLogout = () => setConfirming(hasUnsavedChanges.current ? 'unsavedChanges' : 'logout');
+  const cancelLogout = () => setConfirming(null);
 
   return (
     <>
@@ -172,9 +171,18 @@ const AppLayout: FC = () => {
           <Outlet />
         </UnsavedChangesContext.Provider>
       </Box>
+      <ConfirmDialog open={confirming === 'logout'} onClose={cancelLogout}>
+        <Confirmation
+          title={t('logOutDialog.title')}
+          text={t('logOutDialog.text')}
+          confirmLabel={t('common.logOut')}
+          onConfirm={logOut}
+          onCancel={cancelLogout}
+        />
+      </ConfirmDialog>
       <UnsavedChangesDialog
-        open={confirmingLogout}
-        onKeepEditing={() => setConfirmingLogout(false)}
+        open={confirming === 'unsavedChanges'}
+        onKeepEditing={cancelLogout}
         onDiscard={logOut}
         discardLabel={t('unsavedChanges.discardAndLogOut')}
       />

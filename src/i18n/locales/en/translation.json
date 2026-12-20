@@ -44,6 +44,10 @@
     "discard": "Discard changes",
     "discardAndLogOut": "Discard and log out"
   },
+  "logOutDialog": {
+    "title": "Do you want to log out?",
+    "text": "To use Memotag again on this device, you’ll need to log in."
+  },
   "errors": {
     "network": "Cannot reach the server. Check your connection and try again.",
     "tooManyAttempts": "Too many attempts. Please wait a while and try again.",

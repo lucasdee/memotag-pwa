@@ -327,6 +327,10 @@ export default interface Resources {
       "version": "Version {{commit}}, {{date}}",
       "wakeLockUnsupported": "This browser can’t keep the screen on."
     },
+    "logOutDialog": {
+      "text": "To use Memotag again on this device, you’ll need to log in.",
+      "title": "Do you want to log out?"
+    },
     "login": {
       "invalidCredentials": "Invalid username or password.",
       "noAccount": "No account yet?",

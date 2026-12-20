@@ -311,7 +311,7 @@ describe('MemoEditorPage', () => {
     expect(entry.memo.title).toBe('Groceries');
   });
 
-  it('logs out at once without unsaved changes, also after discarding them', async () => {
+  it('asks only whether to log out without unsaved changes, also after discarding them', async () => {
     const entry = seedMemo({ title: 'Groceries' });
     const { user } = await openEditor(entry);
 
@@ -322,6 +322,12 @@ describe('MemoEditorPage', () => {
     );
     await screen.findByRole('heading', { name: 'Groceries' });
     await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: 'Do you want to log out?' })).getByRole(
+        'button',
+        { name: 'Log out' },
+      ),
+    );
 
     expect(await screen.findByRole('link', { name: 'Register' })).toBeInTheDocument();
     expect(mockApi.session).toBe(false);

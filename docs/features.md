@@ -5,7 +5,7 @@ What the app does for its users, screen by screen. How it is built is in [archit
 ## Signing in and the app bar
 
 - A home screen with Log in and Register, the login and register pages, and the Settings page, where signing in lands. Every other page needs a signed-in user.
-- Signed-in pages have an app bar with the Memotag logo, dark in every theme so the logo reads on it, and links to Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu.
+- Signed-in pages have an app bar with the Memotag logo, dark in every theme so the logo reads on it, and links to Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu. Log out asks first ("Do you want to log out?").
 - An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
 
 ## Settings
@@ -125,7 +125,7 @@ On the Settings page's Categories and Products tabs. Everyone sees them; global 
 
 The memo and list forms, new or edited, protect changes that aren't saved yet. How it works: [editing.md](editing.md).
 
-- **Leaving asks.** Leaving a form with unsaved changes (by Cancel, a link, or the browser's Back and Forward) asks first whether to keep editing or discard them. Reloading or closing the tab gets the browser's own prompt, and Log out asks too ("Discard and log out"). Saving doesn't ask.
+- **Leaving asks.** Leaving a form with unsaved changes (by Cancel, a link, or the browser's Back and Forward) asks first whether to keep editing or discard them. Reloading or closing the tab gets the browser's own prompt, and Log out asks whether to discard them ("Discard and log out") in place of its usual question. Saving doesn't ask.
 - **Drafts on the device.** Unsaved changes are kept on the device as you type, per user and memo or list. They survive a reload, a closed tab or an expired session: the next time the form opens (after logging in again, if the session ended), it starts from them, says so, and offers "Discard them" (which, for a copy, starts over from the copy). Saving, discarding or undoing the changes, or leaving the form within the app, removes the draft; logging out or deleting the account removes all of the user's drafts from the device.
 - **Someone else's edit meanwhile.** An edit is saved with the version it was made to, and the API refuses it if the memo or list has another version by now. The form then keeps the changes and offers "Save mine anyway" (over the newest version), "Load their version" (dropping them) or "Save as a new memo" or list (keeping both; the new one is titled "… (copy)", shortened if needed to stay within 128 characters). It says the same before saving when a refetch shows a newer version, or when a restored draft was made to an older one.
 - **A failed refresh** keeps the memo or list on screen with a warning and Retry, so an open edit isn't lost.
