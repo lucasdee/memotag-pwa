@@ -139,7 +139,7 @@ Memo content and list descriptions are markdown (CommonMark with GitHub's tables
 - The editor has a formatting toolbar and markdown shortcuts (`# `, `- `, `**bold**`, Ctrl+B), and on phones runs from one edge of the screen to the other.
 - It can switch to the markdown source, with line numbers and syntax colours ([CodeMirror](https://codemirror.net)) that keep a contrast of at least 4.5:1 for text and 3:1 for dimmed markup and line numbers in every theme. The last mode chosen is remembered on the device, and can also be set on the Local tab.
 - Memo cards show a preview of the first lines, faded out with Read more when there is more.
-- The editor loads the first time a memo is shown, and the source view the first time it is opened; until then, content shows as plain text.
+- The editor loads as soon as a page that shows memos or a shopping list opens, usually before the content arrives, and the source view the first time it is opened; until then, content shows as plain text.
 
 ## Install, offline and updates
 

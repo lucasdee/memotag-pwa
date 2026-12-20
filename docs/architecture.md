@@ -27,7 +27,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - **Lists are infinite queries:** 20 items a page, the next page from the previous one's `nextCursor`. A search is part of the key, so a new search starts from the first page.
 - **Deleting or leaving** removes an item from every cached page of every searched list at once (`useForgetMemo`), so a page still showing it doesn't refetch it and get a 403.
 - **Errors** are `ApiError`, worded for users with `errorMessage` from their API error `code` ([i18n.md](i18n.md#errors)); a 422's `details` are mapped onto form fields with `fieldErrors`.
-- **The markdown editors load lazily,** each in its own chunk: Milkdown (about 140 kB gzipped) the first time a memo is shown, CodeMirror the first time the markdown source is opened. Only `MarkdownEditor` and `MarkdownViewer` import them.
+- **The markdown editors load lazily,** each in its own chunk: Milkdown (about 140 kB gzipped) as soon as a page that shows memos or a shopping list opens (`MarkdownViewerPreload`), so it is usually ready by the time the content arrives, CodeMirror the first time the markdown source is opened. Only `MarkdownEditor` and `MarkdownViewer` import them. Viewers mounted once Milkdown has loaded render it directly, not through `lazy()`: a lazy component shows its fallback on its first render even when its chunk has loaded, and React then holds the content back until 300 ms after the fallback showed, which kept memo content as plain text (and what is below it moving) for that long.
 
 ## Project structure (key files)
 
