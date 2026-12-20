@@ -12,11 +12,17 @@ export const card = (page: Page, title: string) => page.getByRole('article', { n
 export const cardTags = (page: Page, title: string) =>
   card(page, title).getByRole('list', { name: 'Tags' }).getByRole('listitem');
 
-/** Opens the memos page and waits until the list has loaded. */
+/**
+ * Opens the memos page and waits until the list has loaded and every card's content is
+ * formatted. Milkdown replaces the plain text once it has loaded, which changes the content's
+ * height and moves the buttons under it: a click pressed before that and released after lands
+ * on the card, and Playwright, which checks only where the press lands, takes it as done.
+ */
 export const gotoMemos = async (page: Page) => {
   await page.goto('/memos');
   await expect(page.getByRole('heading', { name: 'My memos' })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'Loading memos' })).toHaveCount(0);
+  await expect(page.getByRole('article').filter({ hasNot: memoContent(page) })).toHaveCount(0);
 };
 
 /** Types a tag into the memo form's tag field and adds it with Enter. */
@@ -132,12 +138,14 @@ export const updatedBy = (scope: Page | Locator, who: TestUser | 'You') =>
 
 /**
  * Opens a memo's page and waits until its "Shared with" list has loaded, which it has once
- * the signed-in user's own row (with the "You" chip) is there. Returns the list.
+ * the signed-in user's own row (with the "You" chip) is there, and the content above the list
+ * is formatted, so the list stays where it is (see `gotoMemos`). Returns the list.
  */
 export const openMemoPage = async (page: Page, memoUuid: string) => {
   await page.goto(`/memos/${memoUuid}`);
   const list = page.getByRole('list', { name: 'Assignees' });
   await expect(list.getByText('You', { exact: true })).toBeVisible();
+  await expect(memoContent(page)).toBeAttached();
   return list;
 };
 
