@@ -134,18 +134,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    # A throwaway database for this run. MariaDB, because the API connects through Prisma's
-    # MariaDB adapter (the mariadb driver); its migrations are MySQL SQL, which MariaDB runs.
+    # A throwaway database for this run: MySQL 8.0.43, what the hosted databases run, like
+    # e2e/compose.yml. The API reaches it through Prisma's MariaDB adapter, its adapter for MySQL.
     services:
       db:
-        image: mariadb:11.4
+        image: mysql:8.0.43
         env:
-          MARIADB_ROOT_PASSWORD: e2e
-          MARIADB_DATABASE: memotag_e2e
+          MYSQL_ROOT_PASSWORD: e2e
+          MYSQL_DATABASE: memotag_e2e
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pe2e --silent"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20

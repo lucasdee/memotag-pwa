@@ -1,4 +1,4 @@
-// Runs the end-to-end tests against a throwaway MariaDB in Docker instead of the database in
+// Runs the end-to-end tests against a throwaway MySQL in Docker instead of the database in
 // the API's .env: starts e2e/compose.yml, applies the API's migrations, runs Playwright with
 // the API pointed at it, and removes the database again.
 //
