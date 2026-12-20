@@ -406,6 +406,72 @@ describe('adding items', () => {
     expect(bodies).toEqual([{ name: 'Tofu', unit: 'PIECE', productUuid: tofu?.uuid }]);
   });
 
+  it('asks which variant of a product to add, with the default first, focused for Enter', async () => {
+    const bodies = captureAdds();
+    const bags = seedProduct('Bin bags', {
+      unit: 'PACK',
+      variants: ['35 l', '60 l', '120 l'],
+      defaultVariant: '60 l',
+    });
+    const entry = seedList();
+    seedItem(entry, { name: 'Bin bags', variant: '35 l', productUuid: bags.uuid });
+    const { user, section } = await openList(entry);
+
+    await user.type(field(), 'bin');
+    await user.click(await screen.findByRole('option', { name: /^Bin bags/ }));
+
+    const question = screen.getByRole('group', { name: 'Which variant of “Bin bags”?' });
+    expect(
+      within(question)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent),
+    ).toEqual(['60 l', '35 l · on the list', '120 l', 'Any']);
+    expect(within(question).getByRole('button', { name: '60 l' })).toHaveFocus();
+    expect(bodies).toEqual([]);
+    await user.keyboard('{Enter}');
+
+    expect(
+      await within(section).findByRole('checkbox', { name: 'Bin bags · 60 l' }),
+    ).toBeInTheDocument();
+    expect(bodies).toEqual([
+      { name: 'Bin bags', unit: 'PACK', productUuid: bags.uuid, variant: '60 l' },
+    ]);
+    expect(screen.queryByRole('group', { name: /^Which variant/ })).toBeNull();
+    expect(field()).toHaveValue('');
+    expect(field()).toHaveFocus();
+  });
+
+  it('adds another variant or none, and Escape or typing on closes the question', async () => {
+    const bodies = captureAdds();
+    const bags = seedProduct('Bin bags', { variants: ['35 l', '120 l'] });
+    const { user, section } = await openList(seedList());
+    const question = () => screen.queryByRole('group', { name: 'Which variant of “Bin bags”?' });
+
+    // The product of a name entered asks too; without a default, the first variant has the focus.
+    await user.type(field(), 'bin bags{Enter}');
+    expect(await screen.findByRole('button', { name: '35 l' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(question()).toBeNull();
+    expect(field()).toHaveFocus();
+    await user.type(field(), '{Enter}');
+    await user.click(await screen.findByRole('button', { name: '120 l' }));
+    await within(section).findByRole('checkbox', { name: 'Bin bags · 120 l' });
+
+    await user.type(field(), 'bin bags{Enter}');
+    await screen.findByRole('group', { name: 'Which variant of “Bin bags”?' });
+    await user.type(field(), 's');
+    expect(question()).toBeNull();
+    await user.clear(field());
+    await user.type(field(), 'bin bags{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Any' }));
+
+    await waitFor(() =>
+      expect(within(section).getAllByRole('checkbox', { name: /^Bin bags/ })).toHaveLength(2),
+    );
+    expect(bodies.map(({ variant }) => variant)).toEqual(['120 l', undefined]);
+    expect(bodies[1]).toMatchObject({ productUuid: bags.uuid });
+  });
+
   it('says why an item can’t be added, keeping what was typed', async () => {
     server.use(
       http.post(api('/shopping-lists/:listUuid/items'), () =>
@@ -469,6 +535,49 @@ describe('changing items', () => {
       /^0\.5 kg · PLN\s24\.99\/kg · Sliced$/,
     );
     expect(within(section).getByText(/^PLN\s12\.50$/)).toBeVisible();
+  });
+
+  it('changes an item’s variant, suggesting its product’s, and removes it', async () => {
+    const bags = seedProduct('Bin bags', { variants: ['35 l', '60 l'] });
+    const entry = seedList();
+    seedItem(entry, { name: 'Bin bags', variant: '35 l', productUuid: bags.uuid });
+    const { user, section } = await openList(entry);
+
+    await user.click(
+      within(await menuFor(user, 'Bin bags · 35 l')).getByRole('menuitem', { name: 'Edit' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Edit “Bin bags · 35 l”' });
+    const variant = within(dialog).getByRole('combobox', { name: 'Variant' });
+    expect(variant).toHaveValue('35 l');
+    await user.click(variant);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      '35 l',
+      '60 l',
+    ]);
+    await user.click(screen.getByRole('option', { name: '60 l' }));
+    expect(variant).toHaveValue('60 l');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitForNoDialog();
+    expect(entry.items[0].variant).toBe('60 l');
+    expect(within(section).getByRole('checkbox', { name: 'Bin bags · 60 l' })).toBeInTheDocument();
+
+    await user.click(
+      within(await menuFor(user, 'Bin bags · 60 l')).getByRole('menuitem', { name: 'Edit' }),
+    );
+    const again = screen.getByRole('dialog', { name: 'Edit “Bin bags · 60 l”' });
+    await user.click(within(again).getByRole('combobox', { name: 'Variant' }));
+    await user.paste('x'.repeat(31));
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+    expect(
+      within(again).getByText('Please provide a variant that is at most 32 characters long'),
+    ).toBeVisible();
+    await user.clear(within(again).getByRole('combobox', { name: 'Variant' }));
+    await user.click(within(again).getByRole('button', { name: 'Save' }));
+
+    await waitForNoDialog();
+    expect(entry.items[0].variant).toBeNull();
+    expect(within(section).getByRole('checkbox', { name: 'Bin bags' })).toBeInTheDocument();
   });
 
   it('shows the API’s refusal of a price on the price field', async () => {

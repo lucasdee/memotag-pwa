@@ -77,6 +77,61 @@ describe('MyProductsPage', () => {
     expect(await shownProducts()).toEqual(['HamNo category · kg']);
   });
 
+  it('adds a product with variants, merging duplicates, and one of them as the default', async () => {
+    const { user } = await renderMyProducts();
+
+    await user.click(await screen.findByRole('button', { name: 'Add product' }));
+    const dialog = screen.getByRole('dialog');
+    const defaultVariant = within(dialog).getByRole('combobox', { name: 'Default variant' });
+    expect(defaultVariant).toHaveAttribute('aria-disabled', 'true');
+    await user.type(within(dialog).getByLabelText('Name'), 'Bin bags');
+    await user.type(
+      within(dialog).getByRole('combobox', { name: 'Variants' }),
+      ' 35 l{Enter}60 l{Enter}60 L{Enter}',
+    );
+    expect(within(dialog).getByRole('button', { name: '35 l' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: '60 L' })).toBeNull();
+    await user.click(defaultVariant);
+    await user.click(screen.getByRole('option', { name: '60 l' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitForNoDialog();
+    expect(mockApi.products[0]).toMatchObject({
+      name: 'Bin bags',
+      variants: ['35 l', '60 l'],
+      defaultVariant: '60 l',
+    });
+  });
+
+  it('removes the default with its variant, and says when there are too many', async () => {
+    seedProduct('Bin bags', {
+      source: 'CUSTOM',
+      variants: ['35 l', '60 l'],
+      defaultVariant: '60 l',
+    });
+    const { user } = await renderMyProducts();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Bin bags' }));
+    const dialog = screen.getByRole('dialog');
+    const defaultVariant = within(dialog).getByRole('combobox', { name: 'Default variant' });
+    expect(defaultVariant).toHaveTextContent('60 l');
+    const variants = within(dialog).getByRole('combobox', { name: 'Variants' });
+    // Backspace in the empty field removes the last chip.
+    await user.type(variants, '{Backspace}');
+    // An empty select shows nothing, like the category's.
+    expect(defaultVariant).not.toHaveTextContent('60 l');
+    // 35 l and 19 more make 20; the next is one too many, and isn't added.
+    for (let litres = 1; litres <= 20; litres++) await user.type(variants, `${litres}0 l{Enter}`);
+    expect(within(dialog).getByText('Please provide at most 20 variants')).toBeVisible();
+    await user.type(variants, '{Backspace}');
+    expect(within(dialog).queryByText('Please provide at most 20 variants')).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitForNoDialog();
+    expect(mockApi.products[0].variants).toHaveLength(19);
+    expect(mockApi.products[0]).toMatchObject({ defaultVariant: null });
+  });
+
   it('is linked from the shopping lists, and links back to them', async () => {
     const { user } = renderWithProviders(<AppRoutes />, { route: '/shopping-lists' });
 

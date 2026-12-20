@@ -24,6 +24,13 @@ export const ITEM_UNITS = Object.keys(UNIT_SYMBOLS) as ItemUnit[];
 /** A unit's symbol for this many of it: "pc", "pcs", "kg", "szt.". */
 export const unitSymbol = (unit: ItemUnit, count = 1) => i18n.t(UNIT_SYMBOLS[unit], { count });
 
+/**
+ * An item's name with its variant, if it has one ("Bin bags · 60 l"), so that two variants of a
+ * product on the same list can be told apart wherever an item is named.
+ */
+export const itemLabel = ({ name, variant }: Pick<ShoppingListItem, 'name' | 'variant'>) =>
+  variant ? `${name} · ${variant}` : name;
+
 /** A quantity with its unit: "2 pcs", "0,73 kg". */
 export const quantityText = (quantity: number, unit: ItemUnit) =>
   i18n.t('items.quantityValue', {

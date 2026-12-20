@@ -41,7 +41,7 @@ import {
 } from '../../hooks/useShoppingLists';
 import { GROUP_BY_CATEGORY_KEY, useStoredFlag } from '../../hooks/useStoredFlag';
 import { formatPrice } from '../../utils/format';
-import { listSummary } from '../../utils/items';
+import { itemLabel, listSummary } from '../../utils/items';
 import { listPermissions } from '../../utils/permissions';
 import type { CategoryIcon, ShoppingListEntry, ShoppingListItem } from '../../api/types';
 
@@ -130,7 +130,7 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   ].filter(Boolean);
 
   const failedTo = (item: ShoppingListItem) => (cause: unknown) =>
-    setFailure(t('items.changeFailed', { name: item.name, error: errorMessage(cause) }));
+    setFailure(t('items.changeFailed', { name: itemLabel(item), error: errorMessage(cause) }));
 
   const move = (item: ShoppingListItem, categoryUuid: string | null) =>
     update.mutate({ item, changes: { categoryUuid } }, { onError: failedTo(item) });
@@ -146,7 +146,10 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   };
 
   // dnd-kit's own announcements are in English; these follow the app's language.
-  const name = (id: UniqueIdentifier) => itemOf(id)?.name ?? '';
+  const name = (id: UniqueIdentifier) => {
+    const item = itemOf(id);
+    return item ? itemLabel(item) : '';
+  };
   const announcements: Announcements = {
     onDragStart: ({ active }) => t('items.picked', { name: name(active.id) }),
     onDragOver: ({ active, over }) =>
@@ -154,7 +157,7 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
     onDragEnd: ({ active, over }) => {
       const item = itemOf(active.id);
       return item && over && over.id !== groupOf(item)
-        ? t('items.dropped', { name: item.name, category: groupName(over.id) })
+        ? t('items.dropped', { name: itemLabel(item), category: groupName(over.id) })
         : t('items.notMoved', { name: name(active.id) });
     },
     onDragCancel: ({ active }) => t('items.notMoved', { name: name(active.id) }),

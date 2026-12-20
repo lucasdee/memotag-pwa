@@ -1,6 +1,7 @@
 import { useState, type FC, type FormEvent } from 'react';
 import {
   Alert,
+  Autocomplete,
   Button,
   DialogActions,
   DialogContent,
@@ -15,7 +16,7 @@ import ConfirmDialog from '../ConfirmDialog';
 import UnitSelect from '../shoppingLists/UnitSelect';
 import { errorMessage, fieldErrors, hasStatus, isApiError } from '../../api/errors';
 import { useCategoriesQuery, useCreateProduct, useUpdateProduct } from '../../hooks/useCatalog';
-import { validateCatalogName } from '../../utils/validation';
+import { normalizeVariants, validateCatalogName, validateVariants } from '../../utils/validation';
 import type { Product } from '../../api/types';
 
 type Props = {
@@ -26,7 +27,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Adds a product, or changes one's name, default category and default unit. */
+/** Adds a product, or changes one's name, default category, default unit and variants. */
 const ProductDialog: FC<Props> = ({ editing, source, onClose }) => (
   <ConfirmDialog open={editing !== null} onClose={onClose}>
     {editing && (
@@ -53,6 +54,10 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
   // '' for no category: a select's value can't be null.
   const [categoryUuid, setCategoryUuid] = useState(product?.categoryUuid ?? '');
   const [unit, setUnit] = useState(product?.unit ?? 'PIECE');
+  const [variants, setVariants] = useState(product?.variants ?? []);
+  const [variantsError, setVariantsError] = useState<string>();
+  // '' for none: a select's value can't be null.
+  const [defaultVariant, setDefaultVariant] = useState(product?.defaultVariant ?? '');
   const [nameError, setNameError] = useState<string>();
   const [formError, setFormError] = useState<string>();
 
@@ -77,11 +82,30 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
     const options = { onSuccess: onDone, onError: failed };
     if (product) {
       update.mutate(
-        { uuid: product.uuid, changes: { name, categoryUuid: categoryUuid || null, unit } },
+        {
+          uuid: product.uuid,
+          changes: {
+            name,
+            categoryUuid: categoryUuid || null,
+            unit,
+            variants,
+            defaultVariant: defaultVariant || null,
+          },
+        },
         options,
       );
     } else {
-      create.mutate({ name, categoryUuid: categoryUuid || undefined, unit, source }, options);
+      create.mutate(
+        {
+          name,
+          categoryUuid: categoryUuid || undefined,
+          unit,
+          variants,
+          defaultVariant: defaultVariant || undefined,
+          source,
+        },
+        options,
+      );
     }
   };
 
@@ -122,6 +146,46 @@ const ProductForm: FC<{ product?: Product; source: Product['source']; onDone: ()
             ))}
           </TextField>
           <UnitSelect label={t('catalog.defaultUnit')} value={unit} onChange={setUnit} />
+          <Autocomplete
+            multiple
+            freeSolo
+            // What is typed becomes a chip on leaving the field too, so it isn't lost.
+            autoSelect
+            options={[]}
+            value={variants}
+            onChange={(_event, typed) => {
+              const next = normalizeVariants(typed);
+              const invalid = validateVariants(next);
+              setVariantsError(invalid);
+              if (invalid) return;
+              setVariants(next);
+              // Removing the default's chip removes the default, for good: typing it again doesn't.
+              if (!next.includes(defaultVariant)) setDefaultVariant('');
+            }}
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label={t('catalog.variants')}
+                error={variantsError !== undefined}
+                helperText={variantsError ?? t('catalog.variantsHelp')}
+              />
+            )}
+          />
+          <TextField
+            select
+            label={t('catalog.defaultVariant')}
+            value={defaultVariant}
+            onChange={(event) => setDefaultVariant(event.target.value)}
+            disabled={variants.length === 0}
+            helperText={t('catalog.defaultVariantHelp')}
+          >
+            <MenuItem value=''>{t('catalog.noDefaultVariant')}</MenuItem>
+            {variants.map((variant) => (
+              <MenuItem key={variant} value={variant}>
+                {variant}
+              </MenuItem>
+            ))}
+          </TextField>
         </Stack>
       </DialogContent>
       <DialogActions>

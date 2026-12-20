@@ -15,7 +15,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useTranslation } from 'react-i18next';
 import CategoryLabel from '../catalog/CategoryLabel';
 import { formatPrice, userLabel } from '../../utils/format';
-import { itemTotalMinor, quantityText, unitPriceText } from '../../utils/items';
+import { itemLabel, itemTotalMinor, quantityText, unitPriceText } from '../../utils/items';
 import type { ShoppingCategory, ShoppingListItem } from '../../api/types';
 
 type Props = {
@@ -37,7 +37,7 @@ type Props = {
 };
 
 /**
- * One item of a shopping list: a checkbox with its name (struck through once checked), its
+ * One item of a shopping list: a checkbox with its name and variant (struck through once checked), its
  * quantity and unit price, note and who checked it, and what it costs. For editors, a menu to
  * edit, move or delete it and, when grouped by category, a handle to drag it into another
  * category; the menu's Move to a category does the same for touch, keyboard and screen readers.
@@ -59,7 +59,8 @@ const ItemRow: FC<Props> = ({
   const menuId = useId();
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [choosingCategory, setChoosingCategory] = useState(false);
-  const { name } = item;
+  // Named with its variant everywhere, so two variants of a product can be told apart.
+  const name = itemLabel(item);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } =
     useDraggable({
       id: item.uuid,

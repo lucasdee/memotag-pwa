@@ -108,6 +108,36 @@ export const validateTags = (tags: string[]): string | undefined => {
   return tags.map(validateTag).find(Boolean);
 };
 
+/** The API's limits on a product's variants: how many, and how long each may be. */
+export const MAX_VARIANTS = 20;
+export const MAX_VARIANT_LENGTH = 32;
+
+/**
+ * A product's variants as the API stores them: trimmed and in NFC, empty ones dropped, and
+ * duplicates (ignoring case) merged into the first.
+ */
+export const normalizeVariants = (variants: string[]): string[] => {
+  const seen = new Set<string>();
+  return variants
+    .map((variant) => variant.normalize('NFC').trim())
+    .filter((variant) => {
+      const key = variant.toLowerCase();
+      if (!variant || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
+
+/** Variants already normalized, as the API checks them. */
+export const validateVariants = (variants: string[]): string | undefined => {
+  if (variants.length > MAX_VARIANTS) {
+    return i18n.t('validation.tooManyVariants', { count: MAX_VARIANTS });
+  }
+  if (variants.some((variant) => variant.length > MAX_VARIANT_LENGTH)) {
+    return i18n.t('validation.variantTooLong', { count: MAX_VARIANT_LENGTH });
+  }
+};
+
 /** The API's limit on memo titles, in UTF-16 code units (JavaScript string length). */
 export const MAX_TITLE_LENGTH = 128;
 
@@ -213,6 +243,7 @@ export type ItemValues = {
   name: string;
   quantity: string;
   description: string;
+  variant: string;
   unitPrice: string;
 };
 
@@ -241,6 +272,10 @@ export const validateItem = (values: ItemValues, currency: string) => {
     description:
       storedLength(values.description) > MAX_ITEM_DESCRIPTION_LENGTH
         ? i18n.t('validation.descriptionTooLong', { count: MAX_ITEM_DESCRIPTION_LENGTH })
+        : undefined,
+    variant:
+      storedLength(values.variant) > MAX_VARIANT_LENGTH
+        ? i18n.t('validation.variantTooLong', { count: MAX_VARIANT_LENGTH })
         : undefined,
     unitPrice:
       price === null

@@ -101,10 +101,15 @@ export default interface Resources {
     "catalog": {
       "category": "Category",
       "defaultUnit": "Default unit",
+      "defaultVariant": "Default variant",
+      "defaultVariantHelp": "Offered first when the product is added to a list.",
       "modsOnly": "Only MODs and administrators can change them.",
       "name": "Name",
       "noCategory": "No category",
-      "save": "Save"
+      "noDefaultVariant": "None",
+      "save": "Save",
+      "variants": "Variants",
+      "variantsHelp": "Sizes or kinds to choose from on a list, such as 35 l or 60 l. Press Enter after each."
     },
     "categoryIcons": {
       "ALCOHOL": "Alcohol",
@@ -250,6 +255,7 @@ export default interface Resources {
       "addAndSave": "Add “{{name}}” and save it to My products",
       "addFree": "Add “{{name}}”",
       "addHelp": "Pick a product, or type a name and press Enter",
+      "anyVariant": "Any",
       "changeFailed": "Could not change “{{name}}”. {{error}}",
       "checkedBy": "checked by {{user}}",
       "drag": "Drag {{name}} to another category",
@@ -277,7 +283,10 @@ export default interface Resources {
       "unit": "Unit",
       "unitPrice": "Price per unit",
       "unpriced_one": "{{count, number}} item without a price",
-      "unpriced_other": "{{count, number}} items without a price"
+      "unpriced_other": "{{count, number}} items without a price",
+      "variant": "Variant",
+      "variantOnList": "{{variant}} · on the list",
+      "whichVariant": "Which variant of “{{name}}”?"
     },
     "listForm": {
       "conflict": "This list was changed elsewhere since you started editing it. Your changes are still here: save them to replace the other changes, load the other version to drop yours, or keep both by saving yours as a new list.",
@@ -552,8 +561,12 @@ export default interface Resources {
       "titleTooShort": "Please provide a title that is at least 3 characters long",
       "tooManyTags_one": "Please provide at most {{count}} tag",
       "tooManyTags_other": "Please provide at most {{count}} tags",
+      "tooManyVariants_one": "Please provide at most {{count}} variant",
+      "tooManyVariants_other": "Please provide at most {{count}} variants",
       "usernameTooLong": "Please provide a username that is at most 64 characters long",
-      "usernameTooShort": "Please provide a username that is at least 3 characters long"
+      "usernameTooShort": "Please provide a username that is at least 3 characters long",
+      "variantTooLong_one": "Please provide a variant that is at most {{count}} character long",
+      "variantTooLong_other": "Please provide a variant that is at most {{count}} characters long"
     }
   }
 }
