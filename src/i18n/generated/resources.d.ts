@@ -410,6 +410,7 @@ export default interface Resources {
       "shoppingLists": "Shopping"
     },
     "notices": {
+      "addedToDraft": "Shared text added at the end of your unsaved memo",
       "assigned": "Assigned to {{user}} as {{role}}",
       "created": "Created “{{title}}”",
       "deleted": "Deleted “{{title}}”",

@@ -19,6 +19,7 @@ The two are different hosts of one site, so the browser still sends the refresh-
 `dist/.htaccess` (copied from `public/.htaccess`) needs `mod_rewrite` and `AllowOverride FileInfo`, both usual on shared hosting:
 
 - Page URLs such as `/memos/<uuid>` exist only in the app, so any path that isn't a file answers with `index.html` and the router shows the page: links, reloads and shared links all work. A missing file in `assets/` stays a 404.
+- A POST to `/share-target` is sent on to that page (303). What other apps share is posted there for the service worker; without one, the share is lost, but an empty new memo opens instead of an error.
 - `index.html` and `sw.js` are sent with `Cache-Control: no-cache`, so browsers check them on every visit and a new release reaches users. The files in `assets/` have a hash in their names and can be cached.
 
 The app must be at the root of its domain: under a subfolder it would also need Vite's `base` and the router's `basename`.

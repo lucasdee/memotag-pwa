@@ -249,10 +249,10 @@ describe('CreateMemoPage', () => {
 
   describe('as a copy of another memo', () => {
     const copy: CopyState = {
-      copyOf: { title: 'Groceries', content: 'Milk\nEggs', tags: ['home', 'food'] },
+      copyOf: { title: 'Groceries (copy)', content: 'Milk\nEggs', tags: ['home', 'food'] },
     };
 
-    it('starts from the memo’s values, titled as a copy, and creates it', async () => {
+    it('starts from the memo’s values and creates it', async () => {
       const bodies = captureCreate();
       const { user } = await renderCreate(copy);
 

@@ -41,9 +41,9 @@ An edit replaces a memo, and "Save mine anyway" deliberately overwrites a newer 
 
 Memos are markdown, but the only way to take one out of the app is to copy its text. A memo's page could offer Download: a `.md` file named after its title, with the title as a heading, made with a `Blob` and a link, without a dependency. All of a user's memos at once means paging through `GET /memos` and packing the files into a zip, which needs a zip library, loaded lazily like the editors, or an API endpoint that streams one.
 
-## Share into the app
+## Share into a shopping list
 
-With a `share_target` in the manifest (`VitePWA` in `vite.config.ts`), the installed app shows up in the system's share sheet: shared text or a link would open New memo with it, through the location state Make a copy already uses (`CopyState`, `copiedValues`), so it is kept as a draft until saved. Chromium supports it for installed apps, on Android and desktop; Safari doesn't. A later step could share into a list's Add an item.
+What other apps share opens a new memo (see [pwa.md](pwa.md#sharing-into-the-app)). It could also go into a list's Add an item, for which the app would have to ask where to put it: an app has only one entry in the share menu.
 
 ## Notifications for shared lists
 

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { Snackbar } from '@mui/material';
 
 /** Location state another page can pass to show a message, e.g. after saving a memo. */
-type NoticeState = { notice?: string };
+export type NoticeState = { notice?: string };
 
 /**
  * Navigates to `path` with a message, which the page there shows with useNotice. With

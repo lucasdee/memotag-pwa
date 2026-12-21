@@ -3,7 +3,8 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "ES2023",
-    "lib": ["ES2023"],
+    // WebWorker: vite.config.ts holds the service worker's share handler.
+    "lib": ["ES2023", "WebWorker"],
     "types": ["node"]
   },
   "include": ["vite.config.ts", "i18next.config.ts"]

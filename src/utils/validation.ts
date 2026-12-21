@@ -172,20 +172,24 @@ export const validateContent = (content: string): string | undefined => {
 };
 
 /**
+ * A title trimmed, and shortened to `room` if it is longer, without splitting a character made
+ * of two code units (such as an emoji) in half.
+ */
+export const cutTitle = (title: string, room = MAX_TITLE_LENGTH): string => {
+  const kept = title.trim();
+  if (kept.length <= room) return kept;
+  const lastCode = kept.charCodeAt(room - 1);
+  const splitsPair = lastCode >= 0xd800 && lastCode <= 0xdbff;
+  return kept.slice(0, splitsPair ? room - 1 : room).trimEnd();
+};
+
+/**
  * The title for a memo saved from another one's changes: `title (copy)`, in the user's
- * language and still within the API's limit. A title too long for the suffix is shortened
- * first, without splitting a character made of two code units (such as an emoji) in half.
+ * language and still within the API's limit. A title too long for the suffix is shortened first.
  */
 export const copyTitle = (title: string): string => {
   const suffix = i18n.t('validation.copySuffix');
-  const room = MAX_TITLE_LENGTH - suffix.length;
-  let kept = title.trim();
-  if (kept.length > room) {
-    const lastCode = kept.charCodeAt(room - 1);
-    const splitsPair = lastCode >= 0xd800 && lastCode <= 0xdbff;
-    kept = kept.slice(0, splitsPair ? room - 1 : room).trimEnd();
-  }
-  return kept + suffix;
+  return cutTitle(title, MAX_TITLE_LENGTH - suffix.length) + suffix;
 };
 
 export type MemoValues = { title: string; content: string; tags: string[] };
