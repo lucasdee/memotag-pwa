@@ -40,6 +40,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/i18n/` — the app's texts and languages: the i18next instance (`i18n.ts`), one catalog per language (`locales/<language>/translation.json`), the language preference (`languagePreference.ts`, `useLanguagePreference.ts`), and the key types generated from the English catalog (`generated/`); `i18next.config.ts` configures `i18next-cli`, which `npm run i18n:check` runs
 - `src/App.tsx` — routes
 - `src/hooks/useUnsavedChangesGuard.ts`, `src/components/UnsavedChangesDialog.tsx` — asking before leaving a form with unsaved changes; `src/hooks/unsavedChangesContext.ts` lets the app bar's Log out ask too; `src/utils/memoDrafts.ts` keeps the memo and list forms' unsaved changes as drafts
+- `src/pages/ShareTargetPage.tsx`, `src/utils/shareTarget.ts` — text, links and files shared from other apps, which the service worker (`vite.config.ts`) hands over, made into a new memo or added to its draft
 - `src/api/` — API client, session handling and generated types
 - `src/theme/` — the theme preference (`ThemePreferenceProvider`, `useThemePreference`), stored in `localStorage`, and the MUI themes it picks from (`createAppTheme`)
 - `src/components/OptionSwitch.tsx`, `src/components/LanguageSwitch.tsx`, `src/components/ThemeSwitch.tsx` — the switches on the Settings page's Local tab (language, theme and editor mode), each with its label and help text

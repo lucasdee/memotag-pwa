@@ -20,6 +20,7 @@ import CreateShoppingListPage from './pages/CreateShoppingListPage';
 import ShoppingListPage from './pages/ShoppingListPage';
 import ShoppingListEditorPage from './pages/ShoppingListEditorPage';
 import MyProductsPage from './pages/MyProductsPage';
+import ShareTargetPage from './pages/ShareTargetPage';
 import SettingsPage from './pages/SettingsPage';
 import LocalSettingsPage from './pages/LocalSettingsPage';
 import SystemSettingsPage from './pages/SystemSettingsPage';
@@ -34,6 +35,7 @@ export const AppRoutes: FC = () => (
       <Route path='register' element={<RegisterPage />} />
     </Route>
     <Route element={<RequireAuth />}>
+      <Route path='share-target' element={<ShareTargetPage />} />
       <Route element={<AppLayout />}>
         <Route path='memos' element={<MemosPage />} />
         <Route path='memos/new' element={<CreateMemoPage />} />

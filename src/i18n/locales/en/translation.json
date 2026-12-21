@@ -515,7 +515,8 @@
     "deleted": "Deleted “{{title}}”",
     "left": "You left “{{title}}”",
     "assigned": "Assigned to {{user}} as {{role}}",
-    "removed": "Removed {{user}}"
+    "removed": "Removed {{user}}",
+    "addedToDraft": "Shared text added at the end of your unsaved memo"
   },
   "assignees": {
     "title": "Shared with",

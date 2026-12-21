@@ -45,6 +45,19 @@ export default defineConfig({
         // API responses are not cached: they are per user and need a fresh access token.
         runtimeCaching: [
           {
+            // What other apps share (share_target below) comes as a POST, for its files, which
+            // only the service worker can read. It keeps it in a cache for ShareTargetPage,
+            // not in the address, which would stay in the browser's history. Workbox writes
+            // both functions' source into sw.js, so they can't use anything from outside them.
+            urlPattern: ({ url }) => url.pathname === '/share-target',
+            method: 'POST',
+            handler: async ({ request }) => {
+              const cache = await caches.open('share-target');
+              await cache.put('/share-target', new Response(await request.formData()));
+              return Response.redirect('/share-target', 303);
+            },
+          },
+          {
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
             handler: 'CacheFirst',
             options: {
@@ -65,6 +78,24 @@ export default defineConfig({
         background_color: '#000000',
         display: 'fullscreen',
         start_url: '/',
+        // The installed app in the system's share sheet: text, links, and markdown or text
+        // files. Android goes by the MIME types, other systems may go by the extensions.
+        share_target: {
+          action: '/share-target',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+            files: [
+              {
+                name: 'files',
+                accept: ['text/markdown', 'text/plain', '.md', '.markdown', '.txt'],
+              },
+            ],
+          },
+        },
         icons: [
           { src: 'logo192.png', sizes: '192x192', type: 'image/png' },
           { src: 'logo512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },

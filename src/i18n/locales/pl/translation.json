@@ -545,7 +545,8 @@
     "deleted": "Usunięto „{{title}}”",
     "left": "Opuszczono „{{title}}”",
     "assigned": "Przypisano notatkę użytkownikowi {{user}} z rolą {{role}}",
-    "removed": "Odebrano dostęp: {{user}}"
+    "removed": "Odebrano dostęp: {{user}}",
+    "addedToDraft": "Dodano udostępniony tekst na końcu niezapisanej notatki"
   },
   "assignees": {
     "title": "Udostępniono",

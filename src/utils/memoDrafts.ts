@@ -55,11 +55,14 @@ const isMemoDraft = (value: unknown): value is MemoDraft => {
   );
 };
 
-/** Location state that opens the new-memo form as a copy of another memo. */
+/**
+ * Location state that opens the new-memo form with these values, titled as they are: a copy of
+ * another memo, or what another app shared.
+ */
 export type CopyState = { copyOf: MemoValues };
 
 /**
- * The memo values a copy starts from, or null. History state outlives the build that wrote
+ * The memo values the new-memo form was opened with, or null. History state outlives the build that wrote
  * it (a reload after an update), so it is checked rather than trusted.
  */
 export const copiedValues = (state: unknown): MemoValues | null => {

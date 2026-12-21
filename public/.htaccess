@@ -9,6 +9,13 @@
 # (e.g. from an older release) stay a 404 instead of becoming a page.
 RewriteEngine On
 RewriteBase /
+
+# What other apps share is posted to /share-target, where the service worker takes it. Without
+# the worker (cleared site data, or an older version still running) it reaches this server,
+# which can't use it: open an empty new memo rather than answer the POST with an error.
+RewriteCond %{REQUEST_METHOD} =POST
+RewriteRule ^share-target$ /share-target [R=303,L]
+
 RewriteCond %{REQUEST_URI} !^/assets/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

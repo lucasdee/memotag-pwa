@@ -32,6 +32,7 @@ The memo and shopping list forms (`SharedForm`, for both) make sure nothing type
 - An expired session is the exception: the form unmounts, but keeps the draft, and `RequireAuth` brings the user back to the form after logging in.
 - Logging out and deleting the account remove all of the user's drafts (`AuthProvider`), so nothing they typed stays on the device.
 - **A copy** of a memo (Make a copy passes its values as `CopyState` in the location state) is the new form's starting point, counted as unsaved changes, so it is kept as a draft and leaving asks. A new-memo draft that was already there comes first, and its Discard starts over from the copy.
+- **Something shared from another app** opens the form the same way, with one difference: a new-memo draft that is already there gets the share added at its end (`addToDraft`, before the form reads the draft), and a message says so. Discard then starts over from the share alone.
 - Storage may be blocked or full; then nothing is kept, and the browser's leave prompt is the only protection. Every access goes through `utils/storage.ts`, which never throws.
 
 ### Versions and conflicts
@@ -66,4 +67,5 @@ What we ran into, and why things are the way they are:
 - **Drafts made before memos had versions** have no `baseVersion`: they are compared by content, and saved without `expectedVersion`.
 - **Milkdown reports changes after a 200 ms debounce,** so a quick Save would miss the last keystrokes. The editor reports every change without it.
 - **Creating a memo replaces the form's history entry,** so Back after creating a copy doesn't reopen a filled copy form.
+- **A second share would have stayed out of sight.** A share is a draft at once, so sharing two links in a row found the first one's draft, and the form shows a draft before the values it is opened with: the second link would only have appeared after Discard, and been lost on saving. Hence adding to the draft.
 - **An E2E test can find its own draft** from an earlier step: the theme spec types into the new-memo form three times across page loads, so it selects the field's text before typing.

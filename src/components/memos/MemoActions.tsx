@@ -10,6 +10,7 @@ import type { Memo } from '../../api/types';
 import type { MemoPermissions } from '../../utils/permissions';
 import { memoEditPath } from '../../utils/paths';
 import type { CopyState } from '../../utils/memoDrafts';
+import { copyTitle } from '../../utils/validation';
 
 type Props = {
   memo: Memo;
@@ -23,13 +24,14 @@ type Props = {
 
 /**
  * A memo's Edit, Assign and Delete buttons, those the user may use, and Make a copy, which
- * everyone the memo is shared with may use: it opens a new memo with its values.
+ * everyone the memo is shared with may use: it opens a new memo with its values, titled as a
+ * copy.
  */
 const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant }) => {
   const { t } = useTranslation();
   const { canEdit, canAssign, canDelete } = permissions;
   const copyState: CopyState = {
-    copyOf: { title: memo.title, content: memo.content, tags: memo.tags },
+    copyOf: { title: copyTitle(memo.title), content: memo.content, tags: memo.tags },
   };
 
   const size = variant === 'card' ? 'small' : 'medium';

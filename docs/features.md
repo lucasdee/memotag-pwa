@@ -70,6 +70,11 @@ A switch the browser can't support is greyed out and says why (see [Browser supp
 - **New memo** opens the memo once it is created, in place of the form, so Back returns to where you came from.
 - **The editor** (`/memos/<uuid>/edit`) changes the title, content and tags. USERs, who can't edit, are sent from the editor's address to the memo's page.
 - **Make a copy,** on any memo shared with you, opens a new memo with its title (as "… (copy)"), content and tags. The copy counts as unsaved changes until it is created.
+- **Share into Memotag** from other apps: the installed app is in the system's share menu for text, links, and `.md` and `.txt` files. What is shared opens a new memo with it, unsaved until it is created; signed out, you log in first.
+  - A shared page becomes a link named by the page's title, `[title](link)`, and the memo gets that title. A link inside a sentence, one of several, or one shared without a title stays as it is.
+  - Text without a title leaves the title for you to type. Its line breaks are kept.
+  - A file's memo is titled with the file's name. Several files shared at once become one memo.
+  - An unsaved new memo is added to rather than replaced (see [Never losing work](#never-losing-work)).
 - **Delete** asks first, from the memo's card or page.
 
 ### Sharing and roles
@@ -131,7 +136,8 @@ On the Settings page's Categories and Products tabs. Everyone sees them; global 
 The memo and list forms, new or edited, protect changes that aren't saved yet. How it works: [editing.md](editing.md).
 
 - **Leaving asks.** Leaving a form with unsaved changes (by Cancel, a link, or the browser's Back and Forward) asks first whether to keep editing or discard them. Reloading or closing the tab gets the browser's own prompt, and Log out asks whether to discard them ("Discard and log out") in place of its usual question. Saving doesn't ask.
-- **Drafts on the device.** Unsaved changes are kept on the device as you type, per user and memo or list. They survive a reload, a closed tab or an expired session: the next time the form opens (after logging in again, if the session ended), it starts from them, says so, and offers "Discard them" (which, for a copy, starts over from the copy). Saving, discarding or undoing the changes, or leaving the form within the app, removes the draft; logging out or deleting the account removes all of the user's drafts from the device.
+- **Drafts on the device.** Unsaved changes are kept on the device as you type, per user and memo or list. They survive a reload, a closed tab or an expired session: the next time the form opens (after logging in again, if the session ended), it starts from them, says so, and offers "Discard them" (which, for a copy or something shared from another app, starts over from that). Saving, discarding or undoing the changes, or leaving the form within the app, removes the draft; logging out or deleting the account removes all of the user's drafts from the device.
+- **Sharing into an unsaved memo.** Something shared from another app is added at the end of a new memo's draft, and a message says so. Sharing one link after another collects them in one memo.
 - **Someone else's edit meanwhile.** An edit is saved with the version it was made to, and the API refuses it if the memo or list has another version by now. The form then keeps the changes and offers "Save mine anyway" (over the newest version), "Load their version" (dropping them) or "Save as a new memo" or list (keeping both; the new one is titled "… (copy)", shortened if needed to stay within 128 characters). It says the same before saving when a refetch shows a newer version, or when a restored draft was made to an older one.
 - **A failed refresh** keeps the memo or list on screen with a warning and Retry, so an open edit isn't lost.
 - **Changes that can't be saved any more** (the memo or list was deleted or unshared, or your role no longer allows editing it) stay in the form with saving disabled, and can be saved as a new one instead. The same goes for a kept draft of it; only someone without changes is sent to its page.
@@ -162,3 +168,4 @@ The app runs in current browsers. A few features depend on the browser:
 | Battery level      | The Battery Status API: Chromium-based browsers                                      | The switch is greyed out and says why               |
 | Keep the screen on | The Screen Wake Lock API: Chromium, Safari 16.4+, Firefox 126+; HTTPS or `localhost` | The switch is greyed out and says why               |
 | Install App button | The `beforeinstallprompt` event: Chromium-based browsers                             | Install from the browser's menu, where it offers it |
+| Share into Memotag | The Web Share Target API: Chromium-based browsers, with the app installed            | Paste into New memo                                 |

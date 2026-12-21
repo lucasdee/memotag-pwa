@@ -12,7 +12,7 @@ Author: lucasdee
 - **Nothing lost:** unsaved changes ask before leaving, are kept as drafts on the device, and survive edits someone else made meanwhile
 - **English and Polish**, four themes (System, Light, Dark, Extra dark), and per-device settings such as keeping the screen on
 - **Administration:** turning registration off and giving users global roles
-- **Installable** as an app, with an offline notice and a prompt before switching to a new version
+- **Installable** as an app that takes text, links and markdown files from other apps' share menus, with an offline notice and a prompt before switching to a new version
 
 The full list, screen by screen: [docs/features.md](docs/features.md).
 

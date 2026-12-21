@@ -10,7 +10,7 @@ const DOCKER_DB = process.env.E2E_DB === 'docker';
 const SYSTEM_SETTINGS_SPECS =
   /(registration-switch|email-verification|shopping-catalog|shopping-item-categories)\.spec\.ts$/;
 /** Specs that build the app themselves (see the app-build project). */
-const APP_BUILD_SPECS = /app-update\.spec\.ts$/;
+const APP_BUILD_SPECS = /(app-update|share-target-worker)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',

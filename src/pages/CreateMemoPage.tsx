@@ -6,16 +6,16 @@ import SharedForm from '../components/shared/SharedForm';
 import UnsavedChangesDialog from '../components/UnsavedChangesDialog';
 import { useCreateMemo, useTagsQuery } from '../hooks/useMemos';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
-import { copyTitle, type MemoValues } from '../utils/validation';
+import type { MemoValues } from '../utils/validation';
 import { copiedValues } from '../utils/memoDrafts';
 import { memoPath } from '../utils/paths';
-import { useNavigateWithNotice } from '../hooks/useNotice';
+import { useNavigateWithNotice, useNotice } from '../hooks/useNotice';
 import { memoSectionSx } from '../components/memos/memoSectionSx';
 
 /**
  * Creates a memo; the user becomes its ADMIN. Opens the new memo on success. Asks before
  * leaving once anything has been entered. Opened with a `CopyState`, it starts from a copy
- * of another memo, titled as a copy, which counts as unsaved until it is created.
+ * of another memo or from what another app shared, which counts as unsaved until it is created.
  */
 const CreateMemoPage: FC = () => {
   const navigateWithNotice = useNavigateWithNotice();
@@ -23,10 +23,9 @@ const CreateMemoPage: FC = () => {
   const location = useLocation();
   const createMemo = useCreateMemo();
   const { data: tagCounts = [] } = useTagsQuery();
-  const [copy] = useState(() => {
-    const values = copiedValues(location.state);
-    return values && { ...values, title: copyTitle(values.title) };
-  });
+  // Read once: useNotice clears the location state when it takes its message over.
+  const [copy] = useState(() => copiedValues(location.state));
+  const { snackbar } = useNotice();
   const [dirty, setDirty] = useState(false);
   const guard = useUnsavedChangesGuard(dirty);
 
@@ -57,6 +56,7 @@ const CreateMemoPage: FC = () => {
         />
       </Box>
       <UnsavedChangesDialog {...guard.dialog} />
+      {snackbar}
     </Container>
   );
 };
