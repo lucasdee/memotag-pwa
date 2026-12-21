@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMediaQuery } from '@mui/material';
 
 /** The part of the Battery Status API the app reads (not in TypeScript's DOM types). */
 type BatteryManager = EventTarget & { level: number; charging: boolean };
@@ -15,8 +16,13 @@ export type BatteryState = { level: number; charging: boolean };
 /** Whether this browser reports the battery: only Chromium-based ones have the API. */
 export const batterySupported = () => typeof navigator.getBattery === 'function';
 
-/** The battery's state while `enabled`, kept up to date; null when off, unknown or unsupported. */
+/**
+ * The battery's state while `enabled`, kept up to date; null when off, unknown or unsupported.
+ * Also null for a computer at 100% and charging: one without a battery reports the same.
+ */
 export const useBatteryLevel = (enabled: boolean) => {
+  // Phones and tablets, whose main pointer is a finger, always have a battery.
+  const isMobile = useMediaQuery('(pointer: coarse)', { noSsr: true });
   const [state, setState] = useState<BatteryState | null>(null);
 
   useEffect(() => {
@@ -48,5 +54,6 @@ export const useBatteryLevel = (enabled: boolean) => {
     };
   }, [enabled]);
 
-  return enabled ? state : null;
+  const maybeNoBattery = !isMobile && state?.level === 1 && state.charging;
+  return enabled && !maybeNoBattery ? state : null;
 };

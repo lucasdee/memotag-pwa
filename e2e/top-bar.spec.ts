@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { stubBattery } from './support/battery';
 
 const PHONE = { width: 360, height: 740 };
 const CLOCK = 'Show the date and time in the top bar';
@@ -8,13 +9,6 @@ const BATTERY = 'Show the battery level in the top bar';
 const toggle = (page: Page, name: string) => page.getByRole('switch', { name });
 const clock = (page: Page) => page.getByRole('banner').locator('time');
 const battery = (page: Page) => page.getByRole('banner').getByRole('img', { name: /^Battery/ });
-
-/** A battery at 42%, not charging, whatever the machine running the tests has. */
-const stubBattery = (page: Page) =>
-  page.addInitScript(() => {
-    const battery = Object.assign(new EventTarget(), { level: 0.42, charging: false });
-    Object.defineProperty(navigator, 'getBattery', { value: () => Promise.resolve(battery) });
-  });
 
 /** How far the page is wider than the window: more than 0 means it scrolls sideways. */
 const horizontalOverflow = (page: Page) =>
@@ -48,7 +42,6 @@ test.describe('top bar date, time and battery', () => {
   });
 
   test.describe('on a phone', () => {
-    // A touch screen, which is what the battery goes by (pageFor's contexts follow this).
     test.use({ hasTouch: true, isMobile: true });
 
     test('shows the battery level above the date and time, also turned sideways', async ({
@@ -80,13 +73,22 @@ test.describe('top bar date, time and battery', () => {
     });
   });
 
-  test('leaves the battery out without a touch screen, however narrow the window', async ({
+  test('shows a laptop’s battery level', async ({ createUser, pageFor }) => {
+    const page = await pageFor(await createUser('alice'));
+    await stubBattery(page);
+    await page.goto('/settings/local');
+
+    await toggle(page, BATTERY).click();
+
+    await expect(battery(page)).toHaveAccessibleName('Battery 42%');
+  });
+
+  test('leaves the battery out at 100% and charging, as a PC without one reports', async ({
     createUser,
     pageFor,
   }) => {
     const page = await pageFor(await createUser('alice'));
-    await stubBattery(page);
-    await page.setViewportSize(PHONE);
+    await stubBattery(page, { level: 1, charging: true });
     await page.goto('/settings/local');
 
     await toggle(page, BATTERY).click();

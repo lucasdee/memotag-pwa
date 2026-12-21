@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import UpdatePrompt, { UPDATE_CHECK_INTERVAL_MS } from '../UpdatePrompt';
@@ -6,6 +7,12 @@ import { stubScreenWidth } from '../../test/matchMedia';
 
 const INSTALLING = 'A new version of Memotag is being installed…';
 const READY = 'A new version of Memotag is ready. Reload to start using it.';
+
+/** The prompt with the app's part: keeping whether a new version is ready. */
+const Prompt = () => {
+  const [ready, setReady] = useState(false);
+  return <UpdatePrompt ready={ready} onReadyChange={setReady} />;
+};
 
 /** A service worker whose state the test moves on with `become`. */
 const fakeWorker = () => {
@@ -63,14 +70,14 @@ afterEach(() => {
 
 describe('UpdatePrompt', () => {
   it('shows nothing until there is a new version', () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     register();
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('says a new version is installing, then offers to reload', () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     const registration = register();
     const { worker, become } = fakeWorker();
 
@@ -87,7 +94,7 @@ describe('UpdatePrompt', () => {
   });
 
   it('notices an install that started before the registration resolved', () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     register(fakeWorker().worker);
 
     expect(screen.getByRole('alert')).toHaveTextContent(INSTALLING);
@@ -95,14 +102,14 @@ describe('UpdatePrompt', () => {
 
   it('says nothing about the first install', () => {
     setController(false);
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     register(fakeWorker().worker);
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('hides the notice when the install fails', async () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     const { worker, become } = fakeWorker();
     register(worker);
 
@@ -112,14 +119,14 @@ describe('UpdatePrompt', () => {
   });
 
   it('offers to reload when a new version was already waiting', () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     act(() => registeredOptions().onNeedRefresh?.());
 
     expect(screen.getByRole('alert')).toHaveTextContent(READY);
   });
 
   it('shows the notices at the bottom left, and on top on phones and tablets', () => {
-    const { unmount } = render(<UpdatePrompt />);
+    const { unmount } = render(<Prompt />);
     act(() => registeredOptions().onNeedRefresh?.());
     const snackbar = () => screen.getByRole('alert').closest('.MuiSnackbar-root');
     expect(snackbar()).toHaveClass('MuiSnackbar-anchorOriginBottomLeft');
@@ -127,7 +134,7 @@ describe('UpdatePrompt', () => {
 
     // A tablet held upright: the offline notice in the bottom centre would reach the update one.
     stubScreenWidth(768);
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     act(() => registeredOptions().onNeedRefresh?.());
     expect(snackbar()).toHaveClass('MuiSnackbar-anchorOriginTopLeft');
   });
@@ -135,19 +142,19 @@ describe('UpdatePrompt', () => {
   it('puts the buttons under the message on phones, beside it on wider screens', () => {
     const buttonsIn = () =>
       screen.getByRole('button', { name: 'Reload' }).closest('.MuiAlert-message, .MuiAlert-action');
-    const { unmount } = render(<UpdatePrompt />);
+    const { unmount } = render(<Prompt />);
     act(() => registeredOptions().onNeedRefresh?.());
     expect(buttonsIn()).toHaveClass('MuiAlert-action');
     unmount();
 
     stubScreenWidth(360);
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     act(() => registeredOptions().onNeedRefresh?.());
     expect(buttonsIn()).toHaveClass('MuiAlert-message');
   });
 
   it('keeps the running version on Later', async () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     act(() => registeredOptions().onNeedRefresh?.());
 
     fireEvent.click(screen.getByRole('button', { name: 'Later' }));
@@ -157,7 +164,7 @@ describe('UpdatePrompt', () => {
   });
 
   it('keeps Later until the app is next opened', async () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     const registration = register();
     act(() => registeredOptions().onNeedRefresh?.());
     fireEvent.click(screen.getByRole('button', { name: 'Later' }));
@@ -177,7 +184,7 @@ describe('UpdatePrompt', () => {
 
   it('activates the new version on Reload, then reloads once it has taken over', () => {
     const reload = stubReload();
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     register();
     act(() => registeredOptions().onNeedRefresh?.());
 
@@ -191,7 +198,7 @@ describe('UpdatePrompt', () => {
 
   it('asks instead of reloading when another tab chose Reload, even after Later', async () => {
     const reload = stubReload();
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     register();
     act(() => registeredOptions().onNeedRefresh?.());
     fireEvent.click(screen.getByRole('button', { name: 'Later' }));
@@ -210,7 +217,7 @@ describe('UpdatePrompt', () => {
   it('takes the first install claiming the page for no update', () => {
     setController(false);
     const reload = stubReload();
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     register();
 
     takeOver();
@@ -221,7 +228,7 @@ describe('UpdatePrompt', () => {
 
   it("leaves reloading to the page, not to the plugin's takeover", () => {
     const reload = stubReload();
-    render(<UpdatePrompt />);
+    render(<Prompt />);
 
     act(() => registeredOptions().onNeedReload?.());
 
@@ -231,7 +238,7 @@ describe('UpdatePrompt', () => {
 
   it('checks for a new version every hour while online', () => {
     vi.useFakeTimers();
-    render(<UpdatePrompt />);
+    render(<Prompt />);
     const registration = register();
 
     vi.advanceTimersByTime(UPDATE_CHECK_INTERVAL_MS);
@@ -243,7 +250,7 @@ describe('UpdatePrompt', () => {
   });
 
   it('ignores a failed registration', () => {
-    render(<UpdatePrompt />);
+    render(<Prompt />);
 
     act(() => registeredOptions().onRegisteredSW?.('/sw.js', undefined));
 

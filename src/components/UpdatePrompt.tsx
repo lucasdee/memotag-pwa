@@ -3,6 +3,12 @@ import { Alert, Box, Button, Snackbar, useMediaQuery, useTheme } from '@mui/mate
 import { useTranslation } from 'react-i18next';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
+type Props = {
+  /** Whether the notice about a new version that is ready shows. */
+  ready: boolean;
+  onReadyChange: (ready: boolean) => void;
+};
+
 /** How often an open app asks the server for a new version. */
 export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -10,9 +16,10 @@ export const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
  * Registers the service worker and tells the user about a new version instead of reloading
  * the app under them: while the new version installs, and then with a choice to reload now or
  * later. Later keeps the running version; the new one takes over once every window of the
- * app is closed. Render it once, for the app's whole life: it registers when it mounts.
+ * app is closed. Render it once, for the app's whole life: it registers when it mounts. Whether
+ * a new version is ready is the app's state, as the screen saver, which covers this, shows it too.
  */
-const UpdatePrompt: FC = () => {
+const UpdatePrompt: FC<Props> = ({ ready, onReadyChange }) => {
   const { t } = useTranslation();
   // Bottom left, away from the offline notice (centre) and the install button (right). Phones
   // stretch every snackbar across the bottom, and on tablets the offline notice is as wide as
@@ -23,7 +30,6 @@ const UpdatePrompt: FC = () => {
   const isPhone = useMediaQuery(theme.breakpoints.down('sm'), { noSsr: true });
   const anchor = { vertical: isNarrow ? 'top' : 'bottom', horizontal: 'left' } as const;
   const [installing, setInstalling] = useState(false);
-  const [ready, setReady] = useState(false);
   // Whether this tab chose Reload or Later, and whether the new version has taken over the app
   // (from this tab or another one): refs, as the registration's callbacks are created once.
   const requested = useRef(false);
@@ -35,7 +41,7 @@ const UpdatePrompt: FC = () => {
   const offer = () => {
     if (postponed.current) return;
     setInstalling(false);
-    setReady(true);
+    onReadyChange(true);
   };
 
   const takeOver = () => {
@@ -47,7 +53,7 @@ const UpdatePrompt: FC = () => {
     // Another tab chose Reload: this tab runs old code under the new worker, which has dropped
     // the old cached files, so it asks even after Later rather than being reloaded under the user.
     postponed.current = false;
-    setReady(true);
+    onReadyChange(true);
   };
 
   const { updateServiceWorker } = useRegisterSW({
@@ -89,7 +95,7 @@ const UpdatePrompt: FC = () => {
 
   const later = () => {
     postponed.current = true;
-    setReady(false);
+    onReadyChange(false);
   };
 
   const reload = () => {

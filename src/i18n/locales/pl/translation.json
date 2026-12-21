@@ -270,12 +270,21 @@
     "showClock": "Pokazuj datę i godzinę na górnym pasku",
     "showClockHelp": "Dzisiejsza data i aktualna godzina pojawiają się obok menu.",
     "showBattery": "Pokazuj poziom baterii na górnym pasku",
-    "showBatteryHelp": "Widoczny tylko na telefonach i tabletach, nad datą i godziną.",
+    "showBatteryHelp": "Widoczny nad datą i godziną. Komputer naładowany do 100% i podłączony do ładowania go nie pokazuje, bo komputer bez baterii podaje to samo.",
     "batteryUnsupported": "Ta przeglądarka nie podaje poziomu baterii.",
     "keepScreenOn": "Nie wygaszaj ekranu",
     "keepScreenOnHelp": "Gdy Memotag jest otwarty i widoczny, ekran nie gaśnie, a urządzenie nie przechodzi w tryb uśpienia.",
     "wakeLockUnsupported": "Ta przeglądarka nie potrafi utrzymać włączonego ekranu.",
+    "screenSaver": "Wygaszacz ekranu",
+    "screenSaverHelp": "Po czasie bez aktywności czarny ekran z godziną, datą i poziomem baterii chroni wyświetlacz przed wypaleniem. Kliknij go lub naciśnij dowolny klawisz, aby go zamknąć.",
+    "screenSaverNeedsScreenOn": "Aby używać wygaszacza, włącz „Nie wygaszaj ekranu”.",
+    "screenSaverDelay": "Czas bez aktywności",
+    "screenSaverPreview": "Podgląd",
     "version": "Wersja {{commit}}, {{date}}"
+  },
+  "screenSaver": {
+    "label": "Wygaszacz ekranu",
+    "updateAvailable": "Dostępna aktualizacja"
   },
   "systemSettings": {
     "loading": "Wczytywanie ustawień systemowych",

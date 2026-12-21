@@ -32,6 +32,22 @@ export const formatClock = (date: Date) =>
     minute: '2-digit',
   });
 
+/** The screen saver's clock: the time in the app's language, e.g. "14:05". */
+export const formatTime = (date: Date) =>
+  date.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' });
+
+/** The screen saver's date: weekday, day and month in the app's language, e.g. "Monday 21 December". */
+export const formatDay = (date: Date) =>
+  date.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+
+/** A number of minutes, or of whole hours from 60 on, in the app's language, e.g. "5 minutes". */
+export const formatMinutes = (minutes: number) =>
+  new Intl.NumberFormat(dateLocale(), {
+    style: 'unit',
+    unit: minutes < 60 ? 'minute' : 'hour',
+    unitDisplay: 'long',
+  }).format(minutes < 60 ? minutes : minutes / 60);
+
 /** How another user is shown: "Display Name (@username)", or "@username". */
 export const userLabel = ({
   username,

@@ -4,6 +4,7 @@ import App from '../App';
 import useOnlineStatus from '../hooks/useOnlineStatus';
 import { TEST_PASSWORD, mockApi, seedMemo } from './handlers';
 import { expireSession } from '../api/session';
+import { registeredOptions } from './pwaRegister';
 import { currentLocation, renderWithProviders } from './renderWithProviders';
 
 vi.mock('../hooks/useOnlineStatus', () => ({ default: vi.fn(() => true) }));
@@ -48,6 +49,23 @@ describe('App', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries and more');
     expect(screen.getByLabelText('Content')).toHaveValue('Milk and eggs');
+  });
+
+  it('previews the screen saver, which says when a new version of the app is ready', async () => {
+    mockApi.session = true;
+    const { user } = renderWithProviders(<App />, { route: '/settings/local' });
+    await user.click(await screen.findByRole('button', { name: 'Preview' }));
+    const saver = screen.getByRole('dialog', { name: 'Screen saver' });
+    expect(within(saver).queryByText('Update available')).not.toBeInTheDocument();
+
+    act(() => registeredOptions().onNeedRefresh?.());
+    await user.click(within(saver).getByText('Update available'));
+
+    // The click only closed it: the notice underneath asks.
+    expect(saver).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Later' }));
+    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(screen.queryByText('Update available')).not.toBeInTheDocument();
   });
 
   it('shows the home screen with login and register buttons', async () => {

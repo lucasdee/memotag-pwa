@@ -44,8 +44,10 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/api/` — API client, session handling and generated types
 - `src/theme/` — the theme preference (`ThemePreferenceProvider`, `useThemePreference`), stored in `localStorage`, and the MUI themes it picks from (`createAppTheme`)
 - `src/components/OptionSwitch.tsx`, `src/components/LanguageSwitch.tsx`, `src/components/ThemeSwitch.tsx` — the switches on the Settings page's Local tab (language, theme and editor mode), each with its label and help text
-- `src/components/TopBarStatus.tsx`, `src/components/batteryIcon.ts`, `src/hooks/useBatteryLevel.ts` — the app bar's date, time and battery level; `src/hooks/useStoredFlag.ts` keeps their on/off switches on the device, shared by the Settings page and the app bar
+- `src/components/TopBarStatus.tsx` — the app bar's date, time and battery level; `src/hooks/useNow.ts`, `src/hooks/useBatteryLevel.ts`, `src/components/BatteryLevel.tsx` and `src/components/batteryIcon.ts` are shared with the screen saver
+- `src/hooks/useStoredFlag.ts` — on/off settings and choices kept on the device, shared by the Settings page and what they change
 - `src/hooks/useWakeLock.ts` — keeps the screen on while signed-in pages are visible (Screen Wake Lock API), when turned on in Settings > Local
+- `src/components/ScreenSaver.tsx`, `src/hooks/useScreenSaver.ts` — the screen saver, and when it starts and closes
 - `src/utils/storage.ts` — `localStorage` access that keeps working when storage is blocked or full
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/components/VerifyEmailForm.tsx` — the code screen that confirms a new account's email address, shown by the register and login pages

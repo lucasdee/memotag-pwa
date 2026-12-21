@@ -1,0 +1,138 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { stubBattery } from './support/battery';
+
+const toggle = (page: Page, name: string) => page.getByRole('switch', { name });
+const saver = (page: Page, name = 'Screen saver') => page.getByRole('dialog', { name });
+
+/** Turns the screen saver on before the page loads, to start after a minute. */
+const turnOn = (page: Page) =>
+  page.addInitScript(() => {
+    localStorage.setItem('keepScreenOn', 'on');
+    localStorage.setItem('screenSaver', 'on');
+    localStorage.setItem('screenSaverDelay', '1');
+  });
+
+test.describe('screen saver', () => {
+  test('starts after the chosen time without activity, and closes on a click', async ({
+    createUser,
+    pageFor,
+  }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.clock.install();
+    await page.goto('/settings/local');
+    await expect(toggle(page, 'Screen saver')).toBeDisabled();
+
+    await toggle(page, 'Keep the screen on').click();
+    await toggle(page, 'Screen saver').click();
+    await page.getByRole('combobox', { name: 'Start after' }).click();
+    await page.getByRole('option', { name: '2 minutes' }).click();
+    await expect(page.getByRole('listbox')).toBeHidden();
+
+    await page.clock.fastForward('01:30');
+    await expect(saver(page)).toHaveCount(0);
+    // Any activity, such as moving the mouse, starts the time over.
+    await page.mouse.move(5, 5);
+    await page.clock.fastForward('01:30');
+    await expect(saver(page)).toHaveCount(0);
+    await page.clock.fastForward('00:31');
+    await expect(saver(page)).toBeVisible();
+    await expect(saver(page).locator('time')).toHaveText(/^\d{1,2}:\d{2}/);
+
+    // Right above a switch: the click must not reach it.
+    const box = (await toggle(page, 'Keep the screen on').boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(saver(page)).toHaveCount(0);
+    await expect(toggle(page, 'Keep the screen on')).toBeChecked();
+    await expect(toggle(page, 'Screen saver')).toBeChecked();
+  });
+
+  test('covers an open dialog, which a key closing the screen saver leaves open', async ({
+    createUser,
+    pageFor,
+  }) => {
+    const page = await pageFor(await createUser('alice'));
+    await turnOn(page);
+    await page.clock.install();
+    await page.goto('/settings/local');
+    await page.getByRole('button', { name: 'Log out' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Do you want to log out?' });
+    await expect(dialog).toBeVisible();
+
+    await page.clock.fastForward('01:01');
+    // Not by role: the open dialog hides the rest of the page from assistive technology.
+    const cover = page.locator('[aria-label="Screen saver"]');
+    await expect(cover).toBeVisible();
+    // Every corner and the centre, where the dialog is.
+    const covered = await cover.evaluate((element) => {
+      const { clientWidth: width, clientHeight: height } = document.documentElement;
+      const points = [
+        [1, 1],
+        [width - 2, 1],
+        [1, height - 2],
+        [width - 2, height - 2],
+        [width / 2, height / 2],
+      ];
+      return (
+        width === window.innerWidth &&
+        points.every(([x, y]) => element.contains(document.elementFromPoint(x, y)))
+      );
+    });
+    expect(covered).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(cover).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+  });
+
+  for (const { locale, preview, name } of [
+    { locale: 'en-US', preview: 'Preview', name: 'Screen saver' },
+    { locale: 'pl-PL', preview: 'Podgląd', name: 'Wygaszacz ekranu' },
+  ]) {
+    test.describe(`in ${locale}`, () => {
+      test.use({ locale });
+
+      test('previews while off, and moves every minute within the margins', async ({
+        createUser,
+        pageFor,
+      }) => {
+        const page = await pageFor(await createUser('alice'));
+        await stubBattery(page);
+        // Without the transition, so a spot can be measured at once.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.clock.install();
+        await page.goto('/settings/local');
+        await page.getByRole('button', { name: preview }).click();
+        const content = saver(page, name).locator('.MuiStack-root');
+        // With its sign: the clock may show 42 too.
+        await expect(content.getByText('42%')).toBeVisible();
+        // Stopped, or a minute that ends while the spots are measured would skip one.
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+        await page.evaluate(() => document.fonts.ready);
+
+        for (const size of [
+          { width: 360, height: 740 },
+          { width: 740, height: 360 },
+          { width: 1280, height: 720 },
+        ]) {
+          await test.step(`${size.width} × ${size.height}`, async () => {
+            await page.setViewportSize(size);
+            const spots = new Set<string>();
+            for (let minute = 0; minute < 9; minute++) {
+              const time = await content.locator('time').textContent();
+              const box = (await content.boundingBox())!;
+              expect(box.x).toBeGreaterThanOrEqual(16);
+              expect(box.y).toBeGreaterThanOrEqual(16);
+              expect(box.x + box.width).toBeLessThanOrEqual(size.width - 16);
+              expect(box.y + box.height).toBeLessThanOrEqual(size.height - 16);
+              spots.add(await content.evaluate((element) => element.style.transform));
+              await page.clock.fastForward('01:00');
+              await expect(content.locator('time')).not.toHaveText(time!);
+            }
+            expect(spots.size).toBe(9);
+          });
+        }
+      });
+    });
+  }
+});

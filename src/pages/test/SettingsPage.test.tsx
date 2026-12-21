@@ -10,7 +10,13 @@ import { stubBrowserLanguages } from '../../test/browserLanguages';
 import { stubBattery, unstubBattery } from '../../test/battery';
 import { stubScreenWidth } from '../../test/matchMedia';
 import { stubWakeLock, unstubWakeLock } from '../../test/wakeLock';
-import { KEEP_SCREEN_ON_KEY, SHOW_BATTERY_KEY, SHOW_CLOCK_KEY } from '../../hooks/useStoredFlag';
+import {
+  KEEP_SCREEN_ON_KEY,
+  SCREEN_SAVER_DELAY_KEY,
+  SCREEN_SAVER_KEY,
+  SHOW_BATTERY_KEY,
+  SHOW_CLOCK_KEY,
+} from '../../hooks/useStoredFlag';
 
 const renderSettings = async (route: string) => {
   mockApi.session = true;
@@ -212,7 +218,7 @@ describe('SettingsPage', () => {
       expect(toggle).toBeEnabled();
       expect(toggle).not.toBeChecked();
       expect(toggle).toHaveAccessibleDescription(
-        'Shown on phones and tablets only, above the date and time.',
+        'Shown above the date and time. A computer at 100% and charging doesn’t show it, as one without a battery reports the same.',
       );
 
       await user.click(toggle);
@@ -264,6 +270,76 @@ describe('SettingsPage', () => {
 
       expect(toggle).toBeDisabled();
       expect(toggle).toHaveAccessibleDescription('This browser can’t keep the screen on.');
+    });
+  });
+
+  describe('screen saver', () => {
+    const toggle = () => screen.getByRole('switch', { name: 'Screen saver' });
+    const delay = () => screen.getByRole('combobox', { name: 'Start after' });
+
+    afterEach(unstubWakeLock);
+
+    it('can be turned on only while the screen is kept on', async () => {
+      stubWakeLock();
+      const { user } = await renderSettings('/settings/local');
+      const keepOn = screen.getByRole('switch', { name: 'Keep the screen on' });
+
+      expect(toggle()).toBeDisabled();
+      expect(toggle()).not.toBeChecked();
+      expect(toggle()).toHaveAccessibleDescription(
+        'Turn on “Keep the screen on” to use the screen saver.',
+      );
+      expect(delay()).toHaveAttribute('aria-disabled', 'true');
+      expect(screen.getByRole('button', { name: 'Preview' })).toBeEnabled();
+
+      await user.click(keepOn);
+      // Still off: only no longer greyed out.
+      expect(toggle()).toBeEnabled();
+      expect(toggle()).not.toBeChecked();
+      expect(toggle()).toHaveAccessibleDescription(/protects the screen from burn-in/);
+
+      await user.click(toggle());
+      expect(toggle()).toBeChecked();
+      expect(localStorage.getItem(SCREEN_SAVER_KEY)).toBe('on');
+
+      // Suspended with it, and back with it.
+      await user.click(keepOn);
+      expect(toggle()).toBeDisabled();
+      expect(toggle()).not.toBeChecked();
+      await user.click(keepOn);
+      expect(toggle()).toBeChecked();
+    });
+
+    it('starts after 5 minutes, or another time from the list', async () => {
+      stubWakeLock();
+      localStorage.setItem(KEEP_SCREEN_ON_KEY, 'on');
+      localStorage.setItem(SCREEN_SAVER_KEY, 'on');
+      const { user } = await renderSettings('/settings/local');
+      expect(delay()).toHaveTextContent('5 minutes');
+
+      await user.click(delay());
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        '1 minute',
+        '2 minutes',
+        '5 minutes',
+        '10 minutes',
+        '15 minutes',
+        '30 minutes',
+        '1 hour',
+        '2 hours',
+        '4 hours',
+      ]);
+      await user.click(screen.getByRole('option', { name: '2 hours' }));
+
+      expect(delay()).toHaveTextContent('2 hours');
+      expect(localStorage.getItem(SCREEN_SAVER_DELAY_KEY)).toBe('120');
+    });
+
+    it('says why it can’t be turned on where the browser can’t keep the screen on', async () => {
+      await renderSettings('/settings/local');
+
+      expect(toggle()).toBeDisabled();
+      expect(toggle()).toHaveAccessibleDescription('This browser can’t keep the screen on.');
     });
   });
 

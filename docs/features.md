@@ -27,13 +27,13 @@ Below each five, a link leads to all of them, which stay sorted by when they wer
 
 ## Settings
 
-| Tab        | Who sees it | What's on it                                                                                                                              |
-| ---------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Profile    | Everyone    | The account (email, global role, member since, user id), the display name, the default currency of new shopping lists, and Delete account |
-| Local      | Everyone    | This device's settings: language, theme, editor mode, date and time, battery, keeping the screen on, and the version the app runs         |
-| System     | Everyone    | Allow new users to register, and require them to confirm their email address, which only ADMINs change; ADMINs also see Roles             |
-| Categories | Everyone    | The shopping categories; MODs and ADMINs change them                                                                                      |
-| Products   | Everyone    | Everyone's products; MODs and ADMINs change them                                                                                          |
+| Tab        | Who sees it | What's on it                                                                                                                                 |
+| ---------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile    | Everyone    | The account (email, global role, member since, user id), the display name, the default currency of new shopping lists, and Delete account    |
+| Local      | Everyone    | This device's settings: language, theme, editor mode, date and time, battery, keeping the screen on, the screen saver, and the app's version |
+| System     | Everyone    | Allow new users to register, and require them to confirm their email address, which only ADMINs change; ADMINs also see Roles                |
+| Categories | Everyone    | The shopping categories; MODs and ADMINs change them                                                                                         |
+| Products   | Everyone    | Everyone's products; MODs and ADMINs change them                                                                                             |
 
 The tabs scroll sideways on phones.
 
@@ -51,8 +51,14 @@ Everything on this tab is remembered on the device, not the account.
 - **Editor mode:** whether memo content opens formatted or as markdown source (see [Markdown](#markdown)).
 - **Date and time, and battery,** in the app bar, at its right end after Log out (on phones, left of the menu button). Both are off by default.
   - The date and time ("13 Dec, 14:05", in the app's language) update every minute.
-  - The battery level shows on phones and tablets only (touch screens, held either way), above the date and time: an icon for the charge (charging icons while charging, an alert below 20%) and the percentage.
+  - The battery level shows above the date and time: an icon for the charge (charging icons while charging, an alert below 20%) and the percentage. A computer (without a touch screen as its main pointer) doesn't show it at 100% and charging, as Chromium reports the same for one without a battery.
 - **Keep the screen on** (off by default) stops the screen from turning off and the device from going to sleep while a signed-in page is open and in view. The browser lets go when the page is hidden, and the app takes it again on return. The browser may still refuse, in battery saver for example, and then the screen sleeps as usual.
+- **Screen saver** (off by default) protects an OLED screen that stays on from burn-in. It can be turned on only while Keep the screen on is, and is suspended when that is turned off.
+  - It starts after 1, 2, 5 (the default), 10, 15 or 30 minutes, or 1, 2 or 4 hours, without a touch, a key or the mouse in the app's window. The time starts over when the app is hidden and shown again. Preview shows it at once, also while it is off.
+  - It covers the whole window in black, with the logo, the time, the date and the battery level (as in the app bar, whether or not that is on), dimmed. They move a little at every full minute, through nine spots, and never closer than 16 px to an edge.
+  - A click, a tap, any key or Android's Back button (in Chromium-based browsers) closes it, and does nothing else on the page underneath, which stays as it was.
+  - When a new version is ready, it says "Update available"; the notice with Reload and Later is underneath.
+  - In a browser tab, the browser's own bars stay visible, as a page may enter full screen only right after a click. The installed app has none where the system lets it fill the screen, as Android does.
 - **The version** the app runs, at the end of the tab: the commit it was built from and the commit's date.
 
 A switch the browser can't support is greyed out and says why (see [Browser support](#browser-support)).
@@ -171,7 +177,7 @@ Memo content and list descriptions are markdown (CommonMark with GitHub's tables
 How it works: [pwa.md](pwa.md).
 
 - **Install App,** a button at the bottom right in the theme's colours, once the browser offers to install the app. Elsewhere, the browser's menu installs it.
-- **A new version** is never forced: a notice says it is installing, then asks to reload now or later.
+- **A new version** is never forced: a notice says it is installing, then asks to reload now or later. While the screen saver shows, it says so there.
 
 ## Browser support
 
@@ -181,5 +187,6 @@ The app runs in current browsers. A few features depend on the browser:
 | ------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
 | Battery level      | The Battery Status API: Chromium-based browsers                                      | The switch is greyed out and says why               |
 | Keep the screen on | The Screen Wake Lock API: Chromium, Safari 16.4+, Firefox 126+; HTTPS or `localhost` | The switch is greyed out and says why               |
+| Screen saver       | Keep the screen on (above); the battery level in it needs the Battery Status API     | The switch is greyed out and says why               |
 | Install App button | The `beforeinstallprompt` event: Chromium-based browsers                             | Install from the browser's menu, where it offers it |
 | Share into Memotag | The Web Share Target API: Chromium-based browsers, with the app installed            | Paste into New memo                                 |

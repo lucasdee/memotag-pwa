@@ -254,12 +254,21 @@
     "showClock": "Show the date and time in the top bar",
     "showClockHelp": "Today’s date and the current time appear next to the menu.",
     "showBattery": "Show the battery level in the top bar",
-    "showBatteryHelp": "Shown on phones and tablets only, above the date and time.",
+    "showBatteryHelp": "Shown above the date and time. A computer at 100% and charging doesn’t show it, as one without a battery reports the same.",
     "batteryUnsupported": "This browser doesn’t report the battery level.",
     "keepScreenOn": "Keep the screen on",
     "keepScreenOnHelp": "While Memotag is open and in view, the screen stays on and the device doesn’t go into sleep mode.",
     "wakeLockUnsupported": "This browser can’t keep the screen on.",
+    "screenSaver": "Screen saver",
+    "screenSaverHelp": "After a time without activity, a black screen with the time, date and battery level protects the screen from burn-in. Click it or press any key to close it.",
+    "screenSaverNeedsScreenOn": "Turn on “Keep the screen on” to use the screen saver.",
+    "screenSaverDelay": "Start after",
+    "screenSaverPreview": "Preview",
     "version": "Version {{commit}}, {{date}}"
+  },
+  "screenSaver": {
+    "label": "Screen saver",
+    "updateAvailable": "Update available"
   },
   "systemSettings": {
     "loading": "Loading system settings",
