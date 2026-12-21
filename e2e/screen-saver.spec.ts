@@ -106,9 +106,14 @@ test.describe('screen saver', () => {
         const content = saver(page, name).locator('.MuiStack-root');
         // With its sign: the clock may show 42 too.
         await expect(content.getByText('42%')).toBeVisible();
-        // Stopped, or a minute that ends while the spots are measured would skip one.
-        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
         await page.evaluate(() => document.fonts.ready);
+        // The extremes, alternately: the content then moves as far as it ever does, between the
+        // corners at the bottom left and the top right.
+        await page.evaluate(() => {
+          let calls = 0;
+          Math.random = () => (calls++ % 2 ? 0.99999 : 0);
+        });
+        const spot = () => content.evaluate((element) => element.style.transform);
 
         for (const size of [
           { width: 360, height: 740 },
@@ -117,19 +122,21 @@ test.describe('screen saver', () => {
         ]) {
           await test.step(`${size.width} × ${size.height}`, async () => {
             await page.setViewportSize(size);
-            const spots = new Set<string>();
-            for (let minute = 0; minute < 9; minute++) {
-              const time = await content.locator('time').textContent();
+            let before = (await content.boundingBox())!;
+            for (let minute = 0; minute < 2; minute++) {
+              const from = await spot();
+              await page.clock.fastForward('01:00');
+              await expect.poll(spot).not.toBe(from);
               const box = (await content.boundingBox())!;
               expect(box.x).toBeGreaterThanOrEqual(16);
               expect(box.y).toBeGreaterThanOrEqual(16);
               expect(box.x + box.width).toBeLessThanOrEqual(size.width - 16);
               expect(box.y + box.height).toBeLessThanOrEqual(size.height - 16);
-              spots.add(await content.evaluate((element) => element.style.transform));
-              await page.clock.fastForward('01:00');
-              await expect(content.locator('time')).not.toHaveText(time!);
+              // Both ways at once.
+              expect(box.x).not.toBe(before.x);
+              expect(box.y).not.toBe(before.y);
+              before = box;
             }
-            expect(spots.size).toBe(9);
           });
         }
       });
