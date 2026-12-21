@@ -35,7 +35,7 @@ Before calling a change done, run what CI runs: lint, `format:check`, `i18n:chec
 index.html               inline script that paints the stored theme before the app loads (reads localStorage 'themePreference')
 src/
   main.tsx               awaits initI18n; ThemePreferenceProvider > QueryClientProvider > data router > AuthProvider > App
-  App.tsx                offline notice, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt, UpdatePrompt (SW registration)
+  App.tsx                offline notice, routes (PublicOnly / RequireAuth > AppLayout), InstallPrompt, UpdatePrompt (SW registration), ScreenSaver
   config.ts              API_URL from VITE_API_URL
   queryClient.ts         no retries for 4xx, staleTime 30 s, mutations never retry and fail at once offline
   api/                   client.ts (apiFetch), session.ts (authFetch, refresh), tokenStore.ts, errors.ts,
@@ -121,7 +121,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 **Browser storage**
 
-- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, `topBarClock`, `topBarBattery` `keepScreenOn` and `shoppingGroupByCategory` (`on` or `off`, through `useStoredFlag`; the last one is on until turned off), and `memoDraft:<userUuid>:<memoUuid|new>` and `listDraft:<userUuid>:<listUuid|new>` (`utils/memoDrafts.ts`). Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
+- `localStorage` keys: `themePreference` (also read by the inline script in `index.html`: keep the key and values in sync), `languagePreference` (`system`, `en` or `pl`), `memoEditorMode`, `topBarClock`, `topBarBattery`, `keepScreenOn`, `screenSaver` and `shoppingGroupByCategory` (`on` or `off`, through `useStoredFlag`; the last one is on until turned off), `screenSaverDelay` (minutes, through `useStoredChoice`), and `memoDraft:<userUuid>:<memoUuid|new>` and `listDraft:<userUuid>:<listUuid|new>` (`utils/memoDrafts.ts`). Every access goes through `utils/storage.ts` (`readStored`, `readChoice`, `writeStored`, `removeStored`), whose functions catch the errors, because storage can be blocked or full; the app must keep working without it.
 
 **Markdown**
 
@@ -133,6 +133,7 @@ Data flows **page/component → hook in `hooks/` (React Query) → function in `
 
 - Use MUI components and `sx`. Don't use `:first-child` / `:nth-child` in `sx`: Emotion logs a console error for them in development, which fails every E2E test that renders the component (the `errors` fixture), and unit tests don't notice. Use sibling selectors such as `* + p`.
 - Pages should work in all four themes (System, Light, Dark, Extra dark); Extra dark uses pure black surfaces separated by borders (`createAppTheme`).
+- The screen saver (`ScreenSaver.tsx`) covers everything, so nothing gets a higher `zIndex`: what must be seen over it goes inside it, where it moves too, as a still bright spot is what burns in. It isn't an MUI `Modal`, whose focus trap would compete with that of a dialog left open underneath.
 - The category icons (`src/assets/categoryIcons/`) are single-colour 24×24 outlines (stroke 2, round caps and joins). `CategoryLabel` paints them in the text colour through a CSS mask, so one file serves every theme and its own colours are ignored. They are decorative (`aria-hidden`), as the category's name always shows. A new icon starts as a value of the API's `CategoryIcon` enum; after `types:sync`, `utils/categoryIcons.ts` fails to compile until it has a drawing and a label in both catalogs.
 
 ## Tests

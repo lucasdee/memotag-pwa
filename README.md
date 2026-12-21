@@ -10,7 +10,7 @@ Author: lucasdee
 - **Shopping lists** shared the same way, with items checked off together, prices per unit and totals in the list's currency
 - **A shopping catalog** of categories in a shop's order and products to pick from, everyone's and your own
 - **Nothing lost:** unsaved changes ask before leaving, are kept as drafts on the device, and survive edits someone else made meanwhile
-- **English and Polish**, four themes (System, Light, Dark, Extra dark), and per-device settings such as keeping the screen on
+- **English and Polish**, four themes (System, Light, Dark, Extra dark), and per-device settings such as keeping the screen on and a screen saver
 - **Administration:** turning registration off and giving users global roles
 - **Installable** as an app that takes text, links and markdown files from other apps' share menus, with an offline notice and a prompt before switching to a new version
 

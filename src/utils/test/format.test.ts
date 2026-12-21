@@ -7,7 +7,10 @@ import {
   formatClock,
   formatDate,
   formatDateTime,
+  formatDay,
+  formatMinutes,
   formatPrice,
+  formatTime,
   priceInput,
   userLabel,
 } from '../format';
@@ -37,6 +40,35 @@ describe('formatDateTime', () => {
 
     expect(formatDateTime(iso)).toBe(expected);
     expect(formatDateTime(iso)).toContain('2026');
+  });
+});
+
+describe('the screen saver’s time and date, and the times to start it after', () => {
+  const date = new Date(2026, 11, 21, 14, 5);
+
+  it('are written in English', () => {
+    expect(formatTime(date)).toMatch(/^2:05\sPM$/);
+    expect(formatDay(date)).toBe('Monday, December 21');
+    expect([1, 30, 60, 240].map(formatMinutes)).toEqual([
+      '1 minute',
+      '30 minutes',
+      '1 hour',
+      '4 hours',
+    ]);
+  });
+
+  it('are written in Polish', async () => {
+    await i18n.changeLanguage('pl');
+
+    expect(formatTime(date)).toBe('14:05');
+    expect(formatDay(date)).toBe('poniedziałek, 21 grudnia');
+    expect([1, 2, 30, 60, 240].map(formatMinutes)).toEqual([
+      '1 minuta',
+      '2 minuty',
+      '30 minut',
+      '1 godzina',
+      '4 godziny',
+    ]);
   });
 });
 

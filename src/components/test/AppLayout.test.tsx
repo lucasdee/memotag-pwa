@@ -300,13 +300,32 @@ describe('AppLayout', () => {
       expect(await battery(/^Battery 87%$/)).toHaveTextContent('87%');
     });
 
-    it('leaves the battery out without a touch screen, however narrow', async () => {
-      stubScreenWidth(360);
-      stubBattery(0.87);
+    it('shows a laptop’s battery, but not at 100% and charging, as a PC without one reports', async () => {
+      stubScreenWidth(1024);
+      const device = stubBattery(1, true);
+      localStorage.setItem(SHOW_BATTERY_KEY, 'on');
+      await renderSignedIn();
+      const shown = () =>
+        within(screen.getByRole('banner')).queryByRole('img', { name: /Battery/ });
+
+      // Let the browser's answer arrive, or there would be no battery yet either way.
+      await act(async () => {});
+      expect(shown()).toBeNull();
+
+      act(() => device.set({ charging: false }));
+      expect(shown()).toHaveAccessibleName('Battery 100%');
+
+      act(() => device.set({ level: 0.99, charging: true }));
+      expect(shown()).toHaveAccessibleName('Battery 99%, charging');
+    });
+
+    it('shows a full battery that is charging on a phone, which always has one', async () => {
+      stubScreenWidth(360, { touch: true });
+      stubBattery(1, true);
       localStorage.setItem(SHOW_BATTERY_KEY, 'on');
       await renderSignedIn();
 
-      expect(within(screen.getByRole('banner')).queryByText('87%')).not.toBeInTheDocument();
+      expect(await battery(/^Battery 100%, charging$/)).toBeInTheDocument();
     });
 
     it('shows no battery when the browser refuses to report it', async () => {

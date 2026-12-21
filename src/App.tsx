@@ -1,8 +1,9 @@
-import type { FC } from 'react';
+import { useState, type FC } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import useOnlineStatus from './hooks/useOnlineStatus';
 import Offline from './components/Offline';
 import InstallPrompt from './components/InstallPrompt';
+import ScreenSaver from './components/ScreenSaver';
 import UpdatePrompt from './components/UpdatePrompt';
 import AppLayout from './components/AppLayout';
 import { PublicOnly } from './auth/PublicOnly';
@@ -64,6 +65,7 @@ export const AppRoutes: FC = () => (
 
 const App: FC = () => {
   const isOnline = useOnlineStatus();
+  const [updateReady, setUpdateReady] = useState(false);
 
   // The offline notice is shown over the routes, never instead of them: unmounting the
   // routes would throw away the state of the open page, such as unsaved memo changes.
@@ -72,7 +74,8 @@ const App: FC = () => {
       <AppRoutes />
       {!isOnline && <Offline />}
       <InstallPrompt />
-      <UpdatePrompt />
+      <UpdatePrompt ready={updateReady} onReadyChange={setUpdateReady} />
+      <ScreenSaver updateReady={updateReady} />
     </>
   );
 };

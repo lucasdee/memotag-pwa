@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { stubBattery } from './support/battery';
 
 const PHONE = { width: 360, height: 740 };
 
@@ -87,17 +88,22 @@ test.describe('app bar', () => {
   test.describe('in Polish', () => {
     test.use({ locale: 'pl-PL' });
 
-    test('fits the narrowest screen with links, with the date and time on', async ({
+    test('fits the narrowest screen with links, with the date, time and battery on', async ({
       createUser,
       pageFor,
     }) => {
       const page = await pageFor(await createUser('alice'));
-      await page.addInitScript(() => localStorage.setItem('topBarClock', 'on'));
+      await page.addInitScript(() => {
+        localStorage.setItem('topBarClock', 'on');
+        localStorage.setItem('topBarBattery', 'on');
+      });
+      await stubBattery(page);
       await page.setViewportSize({ width: 900, height: 740 });
       await page.goto('/settings/profile');
 
       const banner = page.getByRole('banner');
       await expect(banner.locator('time')).toBeVisible();
+      await expect(banner.getByRole('img', { name: /^Bateria/ })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(await horizontalOverflow(page)).toBe(0);
       // Rather than overflow, a button that lacks room wraps its label, and gets taller.
