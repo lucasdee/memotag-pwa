@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { createMemo, deleteMemo, getMemo, listMemos, listTags, updateMemo } from '../api/memos';
 import { ApiError, hasStatus } from '../api/errors';
+import { overviewKey } from './useOverview';
 import type { MemoListItem, MemoOnUser, MemoPage, MemoUpdateRequest } from '../api/types';
 
 export const memosKey = ['memos'] as const;
@@ -131,8 +132,9 @@ export const useUpdateMemo = () => {
 /**
  * For a memo the user no longer has: it leaves the cached list right away, and its own
  * queries (the memo and its assignees) are dropped, so a page still showing it doesn't
- * refetch them; memos and tags are then refetched without waiting, so callers can
- * navigate away at once. Leaving a memo forgets it too (`useRemoveAssignment` in useSharing).
+ * refetch them, as is the Welcome page's overview, which may show it; memos and tags are then
+ * refetched without waiting, so callers can navigate away at once. Leaving a memo forgets it too
+ * (`useRemoveAssignment` in useSharing).
  */
 export const useForgetMemo = () => {
   const queryClient = useQueryClient();
@@ -148,6 +150,7 @@ export const useForgetMemo = () => {
         },
     );
     queryClient.removeQueries({ queryKey: memoKey(memoUuid) });
+    queryClient.removeQueries({ queryKey: overviewKey });
     void invalidate();
   };
 };

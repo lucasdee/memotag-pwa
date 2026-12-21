@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { API_URL } from './support/api';
-import { fillLoginForm, fillRegisterForm, refreshCookie } from './support/auth';
+import { expectWelcome, fillLoginForm, fillRegisterForm, refreshCookie } from './support/auth';
 import { shownName, type TestUser } from './support/users';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 
-/** Waits for the user's Settings > Profile tab, where signing in lands. */
+/** Waits for the user's Settings > Profile tab. */
 const expectProfile = async (page: Page, user: TestUser) => {
   await expect(heading(page, shownName(user))).toBeVisible();
   await expect(page).toHaveURL(/\/settings\/profile$/);
@@ -41,7 +41,10 @@ test.describe('signed out', () => {
 });
 
 test.describe('registration', () => {
-  test('registering shows the new profile', async ({ page, newUser }) => {
+  test('registering shows the Welcome page, and the new profile in the settings', async ({
+    page,
+    newUser,
+  }) => {
     const user = newUser('alice');
 
     await page.goto('/');
@@ -49,18 +52,25 @@ test.describe('registration', () => {
     await expect(heading(page, 'Register')).toBeVisible();
     await fillRegisterForm(page, user);
 
+    await expectWelcome(page, user);
+    await page.getByRole('link', { name: 'Settings' }).click();
     await expectProfile(page, user);
     await expect(page.getByText(`@${user.username}`)).toBeVisible();
     await expect(page.getByText(user.email)).toBeVisible();
     await expect(page.getByText('USER', { exact: true })).toBeVisible();
   });
 
-  test('without a display name, the profile shows the username', async ({ page, newUser }) => {
+  test('without a display name, the Welcome page and the profile show the username', async ({
+    page,
+    newUser,
+  }) => {
     const user = newUser('bob', { displayName: null });
 
     await page.goto('/register');
     await fillRegisterForm(page, user);
 
+    await expectWelcome(page, user);
+    await page.getByRole('link', { name: 'Settings' }).click();
     await expectProfile(page, user);
   });
 
@@ -106,7 +116,7 @@ test.describe('session', () => {
 
     await page.goto('/login');
     await fillLoginForm(page, user.username, user.password);
-    await expectProfile(page, user);
+    await expectWelcome(page, user);
 
     const cookie = await refreshCookie(context);
     expect(cookie, 'no refreshToken cookie').toBeDefined();

@@ -4,14 +4,26 @@ What the app does for its users, screen by screen. How it is built is in [archit
 
 ## Signing in and the app bar
 
-- A home screen with Log in and Register, the login and register pages, and the Settings page, where signing in lands. Every other page needs a signed-in user.
+- A home screen with Log in and Register, and the login and register pages. Every other page needs a signed-in user. Signing in lands on the [Welcome page](#welcome-page), and so does opening the app while still signed in.
 - Opening a page that needs a signed-in user asks to log in first, then shows that page. Registering instead leads there too, with or without the emailed code.
-- Signed-in pages have an app bar with the Memotag logo, dark in every theme so the logo reads on it, and links to Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu. Log out asks first ("Do you want to log out?").
+- Signed-in pages have an app bar with the Memotag logo, which leads to the Welcome page, dark in every theme so the logo reads on it, and links to Home (the Welcome page), Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu. Log out asks first ("Do you want to log out?").
 - An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
 - **Confirming the email address:** while an ADMIN requires it (Settings > System), registering shows a code screen instead of signing in: the API emails an 8-digit code, in the app's language, and the user enters it to sign in. Spaces in a pasted code don't count. Logging in to an account that still waits for its code shows the same screen.
   - Send a new code emails another, which replaces the old one, and then waits a minute before it can be pressed again, as the API sends no code sooner. Right after registering it starts that minute already waiting, and so it does after the email couldn't be sent, as the API stored the new code before it failed.
   - A wrong code is marked on the field; one that expired, or whose 5 tries are used up, says to ask for a new one. Back returns to the form, empty after registering. Registering again with the same username and password replaces the account still waiting for its code, so a mistyped email address can be corrected at once.
   - The code screen keeps the username and password in memory only: after a reload, logging in again brings it back.
+
+## Welcome page
+
+At `/home`, from the app bar's logo and Home link:
+
+- the app's icon and a greeting by display name, or username without one,
+- how many memos and shopping lists the user has, those shared with them included,
+- buttons to create a new memo or a new shopping list,
+- the 5 memos edited last, by anyone, each with the date of its last change,
+- the 5 shopping lists changed last, each with how many of its items are checked, or Completed. Adding, editing or checking an item moves its list up; deleting one doesn't, as the API doesn't record when.
+
+Below each five, a link leads to all of them, which stay sorted by when they were created. If they can't be loaded, the page says so and offers Retry, and the buttons still work.
 
 ## Settings
 

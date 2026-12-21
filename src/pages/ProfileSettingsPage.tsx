@@ -20,9 +20,9 @@ import { validateDisplayName } from '../utils/validation';
 import type { User } from '../api/types';
 
 /**
- * The Settings page's Profile tab, where a signed-in user lands: their account, their display
- * name and the default currency of their new shopping lists, which they change here, and Delete
- * account. Only rendered inside RequireAuth, so `user` is set.
+ * The Settings page's Profile tab: the signed-in user's account, their display name and the
+ * default currency of their new shopping lists, which they change here, and Delete account. Only
+ * rendered inside RequireAuth, so `user` is set.
  */
 const ProfileSettingsPage: FC = () => {
   const { user } = useAuth();

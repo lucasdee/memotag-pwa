@@ -1,5 +1,5 @@
 import { useCallback, useId, useRef, useState, type FC } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Link as RouterLink, NavLink, Outlet } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   AppBar,
@@ -15,6 +15,7 @@ import {
   type Theme,
 } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
+import HomeIcon from '@mui/icons-material/Home';
 import StickyNote2Icon from '@mui/icons-material/StickyNote2';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -31,19 +32,21 @@ import type { LabelKey } from '../i18n/i18n';
 
 // Icons as components, so the bar and the menu can each give them their own size.
 const navLinks: { to: string; labelKey: LabelKey; Icon: SvgIconComponent }[] = [
+  { to: '/home', labelKey: 'nav.home', Icon: HomeIcon },
   { to: '/memos', labelKey: 'nav.memos', Icon: StickyNote2Icon },
   { to: '/shopping-lists', labelKey: 'nav.shoppingLists', Icon: ShoppingCartIcon },
   { to: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon },
 ];
 
 /**
- * The signed-in part of the app: a top bar with the logo, navigation, logout and, when turned
- * on, the date, time and battery (TopBarStatus) at its right end, then the page. On phones and
- * tablets held upright (below 900 px) the navigation and Log out are in a menu, as the links
- * links don't fit next to the logo, and the date, time and battery stay left of its button.
- * Log out asks first: whether to log out, or on a page with unsaved changes whether to
- * discard them and log out. After logging out, RequireAuth takes the user to the home screen.
- * When turned on in Settings > Local, it keeps the screen on while a signed-in page is visible.
+ * The signed-in part of the app: a top bar with the logo, which links to the Welcome page,
+ * navigation, logout and, when turned on, the date, time and battery (TopBarStatus) at its right
+ * end, then the page. On phones and tablets held upright (below 900 px) the navigation and Log
+ * out are in a menu, as the links don't fit next to the logo, and the date, time and battery stay
+ * left of its button. Log out asks first: whether to log out, or on a page with unsaved changes
+ * whether to discard them and log out. After logging out, RequireAuth takes the user to the home
+ * screen. When turned on in Settings > Local, it keeps the screen on while a signed-in page is
+ * visible.
  */
 const AppLayout: FC = () => {
   const { logout } = useAuth();
@@ -79,12 +82,14 @@ const AppLayout: FC = () => {
           <Box sx={{ flexGrow: 1, display: 'flex' }}>
             {/* The wordmark is 2480 × 512; both sizes are set so the bar doesn't shift as
                 it loads. */}
-            <Box
-              component='img'
-              src='/logo.svg'
-              alt={t('common.appName')}
-              sx={{ height: 28, width: 136 }}
-            />
+            <Box component={RouterLink} to='/home' sx={{ display: 'flex' }}>
+              <Box
+                component='img'
+                src='/logo.svg'
+                alt={t('common.appName')}
+                sx={{ height: 28, width: 136 }}
+              />
+            </Box>
           </Box>
           {isPhone && <TopBarStatus />}
           {isPhone ? (

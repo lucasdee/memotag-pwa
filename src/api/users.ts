@@ -1,6 +1,7 @@
 import { authFetch } from './session';
 import type {
   DeleteAccountRequest,
+  Overview,
   Role,
   User,
   UserRoleUpdateRequest,
@@ -12,6 +13,9 @@ import type {
 } from './types';
 
 export const getMe = () => authFetch<User>('/users/me');
+
+/** How many memos and shopping lists the signed-in user has, and the 5 of each changed last. */
+export const getOverview = () => authFetch<Overview>('/users/me/overview');
 
 /** Changes the signed-in user's display name or default currency, and returns them. */
 export const updateMe = (changes: UserUpdateRequest) =>

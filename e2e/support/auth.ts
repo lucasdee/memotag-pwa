@@ -1,6 +1,14 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { API_URL } from './api';
-import type { TestUser } from './users';
+import { shownName, type TestUser } from './users';
+
+/** Waits for the Welcome page, where signing in lands unless another page was asked for. */
+export const expectWelcome = async (page: Page, user: TestUser) => {
+  await expect(
+    page.getByRole('heading', { name: `Welcome, ${shownName(user)}!`, exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+};
 
 /** Fills in the registration form, which must be open, and submits it unless `submit` is false. */
 export const fillRegisterForm = async (page: Page, user: TestUser, { submit = true } = {}) => {

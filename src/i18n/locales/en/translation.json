@@ -17,6 +17,7 @@
     "close": "Close"
   },
   "nav": {
+    "home": "Home",
     "memos": "Memos",
     "shoppingLists": "Shopping",
     "settings": "Settings",
@@ -117,6 +118,21 @@
     "tagline": "Write memos in markdown, tag them, and share them with others.",
     "accountDeleted": "Your account and your memos have been deleted.",
     "registrationOff": "Registration is turned off."
+  },
+  "welcome": {
+    "title": "Welcome, {{name}}!",
+    "memoCount_one": "{{count, number}} memo",
+    "memoCount_other": "{{count, number}} memos",
+    "listCount_one": "{{count, number}} shopping list",
+    "listCount_other": "{{count, number}} shopping lists",
+    "createMemo": "Create new memo",
+    "createList": "Create new shopping list",
+    "recentMemos": "Recent memos",
+    "recentLists": "Recent shopping lists",
+    "lastChange": "Last change: {{date}}",
+    "allMemos": "View all memos",
+    "allLists": "View all shopping lists",
+    "loadFailed": "Could not load your memos and shopping lists. {{error}}"
   },
   "login": {
     "title": "Log in",
