@@ -54,18 +54,32 @@ describe('ScreenSaver', () => {
     expect(within(saver()!).getByText('Update available')).toBeInTheDocument();
   });
 
-  it('moves every minute, through nine spots', async () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 21, 14, 5) });
+  it('moves every minute to a random spot, both ways at once, never more than 8%', async () => {
+    vi.useFakeTimers();
     await open();
-    const spot = () => saver()!.querySelector<HTMLElement>('.MuiStack-root')!.style.transform;
+    /** How far the content is from the centre: [percent of the width, percent of the height]. */
+    const spot = () => {
+      const { transform } = saver()!.querySelector<HTMLElement>('.MuiStack-root')!.style;
+      return /^translate\((\S+)vw, (\S+)vh\)$/.exec(transform)!.slice(1).map(Number);
+    };
+    expect(spot()).toEqual([0, 0]);
 
     const spots = [spot()];
-    for (let minute = 1; minute < 9; minute++) {
-      act(() => vi.advanceTimersByTime(60_000));
+    for (let minute = 1; minute <= 50; minute++) {
+      act(() => vi.advanceTimersByTime(59_999));
+      expect(spot()).toEqual(spots.at(-1));
+      act(() => vi.advanceTimersByTime(1));
       spots.push(spot());
     }
 
-    expect(new Set(spots).size).toBe(9);
+    spots.slice(1).forEach(([x, y], minute) => {
+      const [fromX, fromY] = spots[minute];
+      expect(Math.abs(x - fromX)).toBeGreaterThanOrEqual(4);
+      expect(Math.abs(y - fromY)).toBeGreaterThanOrEqual(4);
+      expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(8);
+    });
+    // Random, not a pattern: no spot comes twice.
+    expect(new Set(spots.map(String)).size).toBe(spots.length);
   });
 
   it('takes the focus, and gives it back when a click closes it', async () => {

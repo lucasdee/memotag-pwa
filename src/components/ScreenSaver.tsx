@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { Box, GlobalStyles, Stack } from '@mui/material';
 import { yellow } from '@mui/material/colors';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -16,25 +16,22 @@ declare global {
   }
 }
 
-/**
- * Where the content goes, a different spot every minute, so that no pixel of an OLED screen
- * stays lit: the centre and the ring around it, in SHIFT steps right and down. Each spot is
- * next to the one before, so the content never jumps far.
- */
-const SPOTS = [
-  [0, 0],
-  [0, -1],
-  [1, -1],
-  [1, 0],
-  [1, 1],
-  [0, 1],
-  [-1, 1],
-  [-1, 0],
-  [-1, -1],
-];
-
-/** One step, in percent of the screen's width or height. */
+/** The farthest the content moves from the centre, in percent of the screen's width or height. */
 const SHIFT = 8;
+
+/** The least a move goes along each axis, as a share of SHIFT: every move goes both ways. */
+const MIN_STEP = 0.5;
+
+/**
+ * A random offset along one axis, from -1 to 1 (times SHIFT), at least MIN_STEP away from
+ * `from`. Moving to one every minute, the content leaves no pixel of an OLED screen lit for long.
+ */
+const nextOffset = (from: number) => {
+  let next: number;
+  do next = Math.random() * 2 - 1;
+  while (Math.abs(next - from) < MIN_STEP);
+  return next;
+};
 
 type Props = {
   /** Whether a new version of the app waits for a reload. */
@@ -46,7 +43,16 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
   const now = useNow();
   const battery = useBatteryLevel(true);
   const root = useRef<HTMLDivElement>(null);
-  const [x, y] = SPOTS[Math.floor(now.getTime() / 60_000) % SPOTS.length];
+  // From the centre.
+  const [[x, y], setSpot] = useState([0, 0]);
+
+  useEffect(() => {
+    const timer = setInterval(
+      () => setSpot(([fromX, fromY]) => [nextOffset(fromX), nextOffset(fromY)]),
+      60_000,
+    );
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     // Taking the focus also closes a phone's keyboard, which would stay over the screen saver.
@@ -107,7 +113,7 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
         sx={{
           alignItems: 'center',
           textAlign: 'center',
-          // Leaves 16 px at every side at the outermost spots.
+          // Leaves 16 px at every side, however far it has moved.
           maxWidth: `calc(${100 - 2 * SHIFT}vw - 32px)`,
           fontSize: 'clamp(16px, min(5vw, 5vh), 32px)',
           lineHeight: 1.2,
@@ -158,9 +164,9 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
 
 /**
  * The screen saver: the logo, time, date and battery level, dimmed on a black screen, moving
- * every minute. It starts after a time without activity (useScreenSaver) and closes on a click,
- * a key or Android's Back button. Not an MUI Modal, whose focus trap would compete with that of a dialog left open
- * underneath. Render it once.
+ * every minute to a random spot. It starts after a time without activity (useScreenSaver) and
+ * closes on a click, a key or Android's Back button. Not an MUI Modal, whose focus trap would
+ * compete with that of a dialog left open underneath. Render it once.
  */
 const ScreenSaver: FC<Props> = ({ updateReady }) => {
   const [open, close] = useScreenSaver();
