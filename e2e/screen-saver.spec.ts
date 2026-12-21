@@ -104,7 +104,10 @@ test.describe('screen saver', () => {
         await page.goto('/settings/local');
         await page.getByRole('button', { name: preview }).click();
         const content = saver(page, name).locator('.MuiStack-root');
-        await expect(content.getByText('42')).toBeVisible();
+        // With its sign: the clock may show 42 too.
+        await expect(content.getByText('42%')).toBeVisible();
+        // Stopped, or a minute that ends while the spots are measured would skip one.
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
         await page.evaluate(() => document.fonts.ready);
 
         for (const size of [
