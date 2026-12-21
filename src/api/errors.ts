@@ -49,13 +49,15 @@ export const fieldErrors = (error: unknown): Record<string, string> => {
 /**
  * A message to show for any error thrown while talking to the API, in the user's language.
  * The API's own errors are worded from their code; one without a code, or with a code these
- * catalogs don't have yet, is shown as the API worded it.
+ * catalogs don't have yet, is shown as the API worded it. Server errors get one general text,
+ * except a mail server that failed, which the user can't mistake for a bug of the app and can
+ * try again after.
  */
 export const errorMessage = (error: unknown): string => {
   if (isApiError(error)) {
     if (error.status === 0) return i18n.t('errors.network');
     if (error.status === 429) return i18n.t('errors.tooManyAttempts');
-    if (error.status >= 500) return i18n.t('errors.server');
+    if (error.status >= 500 && error.code !== 'EMAIL_SEND_FAILED') return i18n.t('errors.server');
     if (error.code && i18n.exists(`apiErrors.${error.code}`)) {
       return i18n.t(`apiErrors.${error.code}`);
     }

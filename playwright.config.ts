@@ -8,7 +8,7 @@ const CI = !!process.env.CI;
 const DOCKER_DB = process.env.E2E_DB === 'docker';
 /** Specs that change the system settings (see the system-settings project). */
 const SYSTEM_SETTINGS_SPECS =
-  /(registration-switch|shopping-catalog|shopping-item-categories)\.spec\.ts$/;
+  /(registration-switch|email-verification|shopping-catalog|shopping-item-categories)\.spec\.ts$/;
 /** Specs that build the app themselves (see the app-build project). */
 const APP_BUILD_SPECS = /app-update\.spec\.ts$/;
 
@@ -67,11 +67,20 @@ export default defineConfig({
     {
       // The tests register many users in a short time: the API's per-IP limits would stop them,
       // and at its usual bcrypt cost every register and login takes ~200 ms of its one thread,
-      // which the workers queue behind. A backend that is already running must have been
-      // started with RATE_LIMIT_ENABLED=false and BCRYPT_COST=4.
+      // which the workers queue behind. Its emails go to the mail catcher of e2e/compose.yml,
+      // never to a mailbox the API's .env may name: dotenv doesn't override what is set here. A
+      // backend that is already running must have been started with RATE_LIMIT_ENABLED=false,
+      // BCRYPT_COST=4 and these EMAIL_SUPPORT_* settings.
       command: process.env.E2E_API_CMD ?? 'npm run dev',
       cwd: process.env.API_DIR ?? '../memotag-api',
-      env: { RATE_LIMIT_ENABLED: 'false', BCRYPT_COST: '4' },
+      env: {
+        RATE_LIMIT_ENABLED: 'false',
+        BCRYPT_COST: '4',
+        EMAIL_SUPPORT_SMTP_HOST: '127.0.0.1',
+        EMAIL_SUPPORT_SMTP_PORT: '1025',
+        EMAIL_SUPPORT_USER: 'e2e@example.com',
+        EMAIL_SUPPORT_PASS: 'e2e',
+      },
       url: `${API_URL}/health/ready`,
       // With the Docker database, an API that is already running could be connected to
       // another database: Playwright then stops, saying the port is taken.

@@ -47,6 +47,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/hooks/useWakeLock.ts` — keeps the screen on while signed-in pages are visible (Screen Wake Lock API), when turned on in Settings > Local
 - `src/utils/storage.ts` — `localStorage` access that keeps working when storage is blocked or full
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
+- `src/components/VerifyEmailForm.tsx` — the code screen that confirms a new account's email address, shown by the register and login pages
 - `src/pages/` — home, login, register, settings (with its Profile, Local, System, Categories and Products tabs), memo list, new memo, memo (read-only) and memo editor pages, and the same four for shopping lists
 - `src/components/memos/` — memo card, the Edit, Assign and Delete buttons (`MemoActions`), tag input, and the delete dialog
 - `src/components/shoppingLists/` — shopping list card and delete dialog, and a list's items: the section (`ListItems`, with the drag between categories), each item (`ItemRow`), the add field (`ItemPicker`) and its question about a product's variants (`VariantChooser`), the edit dialog (`ItemDialog`) and the unit picker (`UnitSelect`, also in the product dialog)

@@ -14,6 +14,8 @@ const renderHome = (signedOutBy?: SignOutReason) => {
     signedOutBy,
     login: async () => {},
     register: async () => {},
+    verifyEmail: async () => {},
+    resendVerificationCode: async () => {},
     logout: async () => {},
     deleteAccount: async () => {},
     refreshUser: async () => {},

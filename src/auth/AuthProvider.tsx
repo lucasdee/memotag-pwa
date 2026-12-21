@@ -5,6 +5,7 @@ import { onSessionExpired, refreshSession } from '../api/session';
 import { tokenStore } from '../api/tokenStore';
 import { deleteMe, getMe, updateMe } from '../api/users';
 import type { LoginRequest, RegisterRequest, User, UserUpdateRequest } from '../api/types';
+import { currentLanguage } from '../i18n/i18n';
 import { removeUserDrafts } from '../utils/memoDrafts';
 import {
   AuthContext,
@@ -49,18 +50,41 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   useEffect(() => onSessionExpired(() => signOutLocally('expired')), [signOutLocally]);
 
-  const login = useCallback(async (credentials: LoginRequest) => {
-    await authApi.login(credentials);
+  const signIn = useCallback(async () => {
     const user = await getMe();
     setState({ status: 'authenticated', user });
   }, []);
 
+  const login = useCallback(
+    async (credentials: LoginRequest) => {
+      await authApi.login(credentials);
+      await signIn();
+    },
+    [signIn],
+  );
+
+  // Signing in right after registering also tells whether the address must be confirmed first:
+  // the login's 403 says so, whatever the admin's switch was when the settings were loaded.
   const register = useCallback(
     async (data: RegisterRequest) => {
-      await authApi.register(data);
+      await authApi.register({ ...data, language: currentLanguage() });
       await login({ username: data.username, password: data.password });
     },
     [login],
+  );
+
+  const verifyEmail = useCallback(
+    async (credentials: LoginRequest, code: string) => {
+      await authApi.verifyEmail({ ...credentials, code });
+      await signIn();
+    },
+    [signIn],
+  );
+
+  const resendVerificationCode = useCallback(
+    (credentials: LoginRequest) =>
+      authApi.resendVerificationCode({ ...credentials, language: currentLanguage() }),
+    [],
   );
 
   const userUuid = state.user?.uuid;
@@ -104,8 +128,28 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout, deleteAccount, refreshUser, updateProfile }),
-    [state, login, register, logout, deleteAccount, refreshUser, updateProfile],
+    () => ({
+      ...state,
+      login,
+      register,
+      verifyEmail,
+      resendVerificationCode,
+      logout,
+      deleteAccount,
+      refreshUser,
+      updateProfile,
+    }),
+    [
+      state,
+      login,
+      register,
+      verifyEmail,
+      resendVerificationCode,
+      logout,
+      deleteAccount,
+      refreshUser,
+      updateProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

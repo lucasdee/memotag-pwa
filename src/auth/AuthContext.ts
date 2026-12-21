@@ -16,9 +16,20 @@ export type AuthContextValue = {
   user: User | null;
   /** Set when the user was signed in during this visit and no longer is. */
   signedOutBy?: SignOutReason;
+  /**
+   * Signs in. Rejects with a 403 `EMAIL_NOT_VERIFIED` while the account's email address isn't
+   * confirmed: then `verifyEmail` signs in.
+   */
   login: (credentials: LoginRequest) => Promise<void>;
-  /** Creates the account, then signs in with it. */
+  /**
+   * Creates the account, with the email in the app's language, then signs in with it. While an
+   * admin requires email addresses to be confirmed, signing in rejects like `login`.
+   */
   register: (data: RegisterRequest) => Promise<void>;
+  /** Confirms the email address with the code emailed to it, and signs in. */
+  verifyEmail: (credentials: LoginRequest, code: string) => Promise<void>;
+  /** Has a new code emailed, in the app's language. */
+  resendVerificationCode: (credentials: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   /**
    * Deletes the account after checking `password`, then signs out. Rejects, and stays

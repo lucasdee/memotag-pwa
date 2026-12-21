@@ -149,6 +149,16 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
+      # Catches the emails the API sends, as in e2e/compose.yml; playwright.config.ts points the
+      # API at it. The image has a health check of its own, which the runner waits for.
+      mail:
+        image: axllent/mailpit:v1.35.1
+        env:
+          MP_SMTP_AUTH_ACCEPT_ANY: '1'
+          MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+        ports:
+          - 1025:1025
+          - 8025:8025
 
     # Read by the API (src/config/env.ts), by `prisma migrate deploy` and by Playwright. The API's
     # other settings come from its .env.example (copied to .env below): dotenv doesn't override

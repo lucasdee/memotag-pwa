@@ -82,6 +82,11 @@ describe('errorMessage', () => {
     ],
     [new ApiError(500, 'Internal'), 'Something went wrong on the server. Please try again.'],
     [new ApiError(503, 'Unavailable'), 'Something went wrong on the server. Please try again.'],
+    // A mail server that failed is named, so the user knows to try again later.
+    [
+      new ApiError(503, 'Could not send', { code: 'EMAIL_SEND_FAILED' }),
+      'The email with the code could not be sent, please try again later',
+    ],
     [new ApiError(403, 'Only ADMINs can do that'), 'Only ADMINs can do that'],
     // The API's errors are worded from their code, not from its message.
     [
