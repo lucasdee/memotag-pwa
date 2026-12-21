@@ -1,9 +1,19 @@
 import { apiFetch } from './client';
 import { storeTokens } from './session';
 import { tokenStore } from './tokenStore';
-import type { AuthResponse, LoginRequest, RegisterRequest, User } from './types';
+import type {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  ResendVerificationRequest,
+  User,
+  VerifyEmailRequest,
+} from './types';
 
-/** Creates an account. It does not sign in: call `login` afterwards. */
+/**
+ * Creates an account. It does not sign in: call `login` afterwards, which answers 403
+ * `EMAIL_NOT_VERIFIED` while an admin requires the email address to be confirmed first.
+ */
 export const register = (body: RegisterRequest) =>
   apiFetch<User>('/auth/register', { method: 'POST', body });
 
@@ -11,6 +21,15 @@ export const register = (body: RegisterRequest) =>
 export const login = async (body: LoginRequest): Promise<void> => {
   storeTokens(await apiFetch<AuthResponse>('/auth/login', { method: 'POST', body }));
 };
+
+/** Confirms the email address with the emailed code and signs in, like `login`. */
+export const verifyEmail = async (body: VerifyEmailRequest): Promise<void> => {
+  storeTokens(await apiFetch<AuthResponse>('/auth/verify-email', { method: 'POST', body }));
+};
+
+/** Has the API email a new code, unless it sent one less than a minute ago. */
+export const resendVerificationCode = (body: ResendVerificationRequest) =>
+  apiFetch<void>('/auth/verify-email/resend', { method: 'POST', body });
 
 /** Revokes the session's refresh token. The access token is forgotten even if this fails. */
 export const logout = async (): Promise<void> => {

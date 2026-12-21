@@ -70,6 +70,13 @@ const SystemSettingsPage: FC = () => {
         onChange={(registrationEnabled) => change({ registrationEnabled })}
         disabled={!isAdmin || update.isPending}
       />
+      <SwitchSetting
+        label={t('systemSettings.requireEmailConfirmation')}
+        help={t('systemSettings.requireEmailConfirmationHelp')}
+        checked={settings.emailVerificationRequired}
+        onChange={(emailVerificationRequired) => change({ emailVerificationRequired })}
+        disabled={!isAdmin || update.isPending}
+      />
       {isAdmin && (
         <>
           <Divider />

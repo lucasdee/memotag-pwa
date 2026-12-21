@@ -1,6 +1,6 @@
-# A throwaway database for the end-to-end tests, like the service of the e2e job in .github/workflows/ci.yml.
-# scripts/e2e-local.mjs (npm run test:e2e:local) starts it, migrates it and removes it again.
-# The data lives in memory (tmpfs), so every start is an empty database.
+# A throwaway database and mail catcher for the end-to-end tests, like the services of the e2e job
+# in .github/workflows/ci.yml. scripts/e2e-local.mjs (npm run test:e2e:local) starts them, migrates
+# the database and removes them again. The data lives in memory, so every start is empty.
 # MySQL 8.0.43, what the hosted databases run, like memotag-api's db tests (its compose.test.yml).
 name: memotag-pwa-e2e
 
@@ -22,3 +22,16 @@ services:
       interval: 2s
       timeout: 5s
       retries: 30
+
+  # Catches the emails the API sends, such as the codes that confirm email addresses, for the
+  # specs to read (e2e/support/mail.ts). playwright.config.ts points the API at it.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      # The API logs in to send, as to a real mailbox: any login will do, over plain SMTP.
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      # SMTP, and the HTTP API the specs read the emails through. Only on this machine.
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'

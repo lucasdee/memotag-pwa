@@ -3,7 +3,14 @@ import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { errorResponse, TEST_PASSWORD, api, mockApi, testUser } from '../../test/handlers';
+import {
+  errorResponse,
+  TEST_PASSWORD,
+  VERIFICATION_CODE,
+  api,
+  mockApi,
+  testUser,
+} from '../../test/handlers';
 import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 
 /** Renders the app's routes at /login and waits for the form. */
@@ -105,5 +112,34 @@ describe('LoginPage', () => {
     const register = screen.getByRole('link', { name: 'Register' });
     expect(register).toHaveAttribute('aria-disabled', 'true');
     expect(register).not.toHaveAttribute('href');
+  });
+
+  it('asks an account whose email address is not confirmed for the code, then signs in', async () => {
+    mockApi.emailVerified = false;
+    const { user } = await renderLogin();
+
+    await fillAndSubmit(user, testUser.username, TEST_PASSWORD);
+
+    expect(
+      await screen.findByText(
+        "Enter the 8-digit code sent to your email address. You can log in once it's confirmed.",
+      ),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Code'), VERIFICATION_CODE);
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByRole('heading', { name: testUser.displayName! })).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/settings/profile');
+  });
+
+  it('goes back from the code to the login form', async () => {
+    mockApi.emailVerified = false;
+    const { user } = await renderLogin();
+    await fillAndSubmit(user, testUser.username, TEST_PASSWORD);
+
+    await user.click(await screen.findByRole('button', { name: 'Back' }));
+
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Username')).toHaveValue(testUser.username);
   });
 });

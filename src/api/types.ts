@@ -29,6 +29,7 @@ export type {
   ProductCreateRequest,
   ProductUpdateRequest,
   RegisterRequest,
+  ResendVerificationRequest,
   ShoppingCategory,
   ShoppingCategoryRequest,
   ShoppingCategoryUpdateRequest,
@@ -52,6 +53,7 @@ export type {
   UserUpdateRequest,
   UserSummary,
   UserWithRole,
+  VerifyEmailRequest,
 } from './generated/api';
 
 /** A user's global role, or their role on a memo. */

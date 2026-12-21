@@ -25,6 +25,8 @@ import {
   validatePassword,
   validateRegister,
   validateUsername,
+  validateVerificationCode,
+  verificationCode,
 } from '../validation';
 
 describe('validateUsername', () => {
@@ -69,6 +71,23 @@ describe('validatePassword', () => {
     // "ą" takes 2 bytes in UTF-8: 40 characters, 80 bytes.
     expect(validatePassword('ą'.repeat(40))).toMatch(/at most 72 bytes/);
     expect(validatePassword('ą'.repeat(36))).toBeUndefined();
+  });
+});
+
+describe('validateVerificationCode', () => {
+  it.each(['12345678', '00000000', '1234 5678', ' 12345678 '])('accepts %j', (code) => {
+    expect(validateVerificationCode(code)).toBeUndefined();
+  });
+
+  it.each(['', '1234567', '123456789', '1234567a', '١٢٣٤٥٦٧٨'])(
+    'refuses %j, like the API',
+    (code) => {
+      expect(validateVerificationCode(code)).toBe('Please provide the 8-digit code');
+    },
+  );
+
+  it('sends the code without the spaces it was pasted with', () => {
+    expect(verificationCode(' 1234 5678 ')).toBe('12345678');
   });
 });
 

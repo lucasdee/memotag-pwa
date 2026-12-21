@@ -17,6 +17,7 @@ import type {
   ProductCreateRequest,
   ProductUpdateRequest,
   RegisterRequest,
+  ResendVerificationRequest,
   Role,
   ShoppingCategory,
   ShoppingCategoryRequest,
@@ -39,6 +40,7 @@ import type {
   UserSummary,
   UserUpdateRequest,
   UserWithRole,
+  VerifyEmailRequest,
 } from '../api/types';
 
 /** The full URL of an API path, for `http.get(api('/users/me'), ...)`. */
@@ -103,6 +105,15 @@ export type MockList = {
   items: ShoppingListItem[];
 };
 
+/** The settings while no admin has changed any, as the API's defaults. */
+const DEFAULT_SETTINGS: SystemSettings = {
+  registrationEnabled: true,
+  emailVerificationRequired: false,
+};
+
+/** The code the fake API emails for every account: `verify-email` takes only this one. */
+export const VERIFICATION_CODE = '12345678';
+
 /**
  * State of the fake API. `session` stands for a valid refresh-token cookie: while it
  * is set, /auth/refresh succeeds. Tests change it directly, e.g. to start signed in.
@@ -120,7 +131,11 @@ export const mockApi = {
   /** Set once `DELETE /users/me` succeeded. */
   accountDeleted: false,
   /** The system settings, which only a user with the global role ADMIN may change. */
-  settings: { registrationEnabled: true } as SystemSettings,
+  settings: { ...DEFAULT_SETTINGS } as SystemSettings,
+  /** Whether `user`'s email address is confirmed; false once registered while it must be. */
+  emailVerified: true,
+  /** The language of each email with a code the fake API sent, oldest first. */
+  verificationEmails: [] as (string | undefined)[],
   /** The global roles of `otherUsers`, by uuid; USER when missing. */
   globalRoles: {} as Record<string, Role>,
   /** The shopping categories, in their order. */
@@ -301,7 +316,9 @@ export const resetMockApi = () => {
   mockApi.memos = [];
   mockApi.lists = [];
   mockApi.accountDeleted = false;
-  mockApi.settings = { registrationEnabled: true };
+  mockApi.settings = { ...DEFAULT_SETTINGS };
+  mockApi.emailVerified = true;
+  mockApi.verificationEmails = [];
   mockApi.globalRoles = {};
   mockApi.categories = [];
   mockApi.products = [];
@@ -397,6 +414,10 @@ const usersWithRoles = (): UserWithRole[] => [
 ];
 
 const ROLES_ADMIN_ONLY = 'Only admins can manage global roles';
+
+/** Whether the username and password are `user`'s. */
+const checkCredentials = ({ username, password }: LoginRequest) =>
+  username === mockApi.user.username && password === mockApi.password;
 
 const issueTokens = () => {
   mockApi.session = true;
@@ -573,15 +594,46 @@ export const handlers = [
       displayName: body.displayName ?? null,
     };
     mockApi.password = body.password;
+    // Like the API: the account waits for its code while an admin requires one.
+    mockApi.emailVerified = !mockApi.settings.emailVerificationRequired;
+    if (!mockApi.emailVerified) mockApi.verificationEmails.push(body.language);
     return HttpResponse.json(mockApi.user, { status: 201 });
   }),
 
   http.post(api('/auth/login'), async ({ request }) => {
-    const { username, password } = (await request.json()) as LoginRequest;
-    if (username !== mockApi.user.username || password !== mockApi.password) {
+    const credentials = (await request.json()) as LoginRequest;
+    if (!checkCredentials(credentials)) {
       return unauthorized('INVALID_CREDENTIALS', 'Invalid credentials');
     }
+    // Like the API: only once the password is right.
+    if (!mockApi.emailVerified) {
+      return forbidden(
+        'EMAIL_NOT_VERIFIED',
+        'Please confirm your email address with the code sent to it',
+      );
+    }
     return issueTokens();
+  }),
+
+  http.post(api('/auth/verify-email'), async ({ request }) => {
+    const { code, ...credentials } = (await request.json()) as VerifyEmailRequest;
+    if (!checkCredentials(credentials)) {
+      return unauthorized('INVALID_CREDENTIALS', 'Invalid credentials');
+    }
+    if (!mockApi.emailVerified && code !== VERIFICATION_CODE) {
+      return forbidden('VERIFICATION_CODE_INVALID', 'The code is incorrect');
+    }
+    mockApi.emailVerified = true;
+    return issueTokens();
+  }),
+
+  http.post(api('/auth/verify-email/resend'), async ({ request }) => {
+    const { language, ...credentials } = (await request.json()) as ResendVerificationRequest;
+    if (!checkCredentials(credentials)) {
+      return unauthorized('INVALID_CREDENTIALS', 'Invalid credentials');
+    }
+    if (!mockApi.emailVerified) mockApi.verificationEmails.push(language);
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.post(api('/auth/refresh'), () =>
@@ -608,6 +660,8 @@ export const handlers = [
     }
     const changes = (await request.json()) as SystemSettingsUpdateRequest;
     mockApi.settings = { ...mockApi.settings, ...changes };
+    // Like the API: turning confirmation off confirms the accounts waiting for their code.
+    if (changes.emailVerificationRequired === false) mockApi.emailVerified = true;
     return HttpResponse.json(mockApi.settings);
   }),
 

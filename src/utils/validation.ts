@@ -42,6 +42,16 @@ export const validateEmail = (email: string): string | undefined => {
   if (email.normalize('NFC').toLowerCase().length > 128) return i18n.t('validation.emailTooLong');
 };
 
+/**
+ * The code that confirms an email address, as the API takes it: 8 digits. Spaces don't count,
+ * so a code pasted as "1234 5678" works.
+ */
+export const verificationCode = (code: string) => code.replace(/\s/g, '');
+
+export const validateVerificationCode = (code: string): string | undefined => {
+  if (!/^\d{8}$/.test(verificationCode(code))) return i18n.t('validation.codeInvalid');
+};
+
 export const validateDisplayName = (displayName: string): string | undefined => {
   if (displayName.length > 64) return i18n.t('validation.displayNameTooLong');
 };

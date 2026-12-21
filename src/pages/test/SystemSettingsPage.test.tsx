@@ -74,6 +74,30 @@ describe('SystemSettingsPage', () => {
     expect(patches).toEqual([{ registrationEnabled: false }, { registrationEnabled: true }]);
   });
 
+  it('lets an admin require email confirmation, and turning it off frees waiting accounts', async () => {
+    const patches = capturePatches();
+    mockApi.emailVerified = false;
+    const { user } = await renderSystemSettings('ADMIN');
+    const confirmation = () =>
+      screen.findByRole('switch', { name: 'Require new users to confirm their email address' });
+    expect(await confirmation()).not.toBeChecked();
+    expect(await confirmation()).toHaveAccessibleDescription(
+      'New users enter a code emailed to them before they can log in. Turning this off lets those still waiting for their code log in.',
+    );
+
+    await user.click(await confirmation());
+    await expect.poll(() => mockApi.settings.emailVerificationRequired).toBe(true);
+    expect(await confirmation()).toBeChecked();
+
+    await user.click(await confirmation());
+    await expect.poll(() => mockApi.settings.emailVerificationRequired).toBe(false);
+    expect(mockApi.emailVerified).toBe(true);
+    expect(patches).toEqual([
+      { emailVerificationRequired: true },
+      { emailVerificationRequired: false },
+    ]);
+  });
+
   it('shows the new value at once, and greys the switch out while it is saved', async () => {
     let respond = () => {};
     server.use(

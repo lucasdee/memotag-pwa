@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
-import { errorResponse, api, mockApi } from '../../test/handlers';
+import { errorResponse, api, mockApi, VERIFICATION_CODE } from '../../test/handlers';
+import i18n from '../../i18n/i18n';
 import { currentLocation, renderWithProviders } from '../../test/renderWithProviders';
 import type { RegisterRequest } from '../../api/types';
 
@@ -82,6 +83,8 @@ describe('RegisterPage', () => {
         email: 'newbie@example.com',
         password: 'secret123',
         displayName: 'New Bie',
+        // The email with a code, when one is required, is in the app's language.
+        language: 'en',
       },
     ]);
   });
@@ -228,5 +231,82 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByRole('button', { name: 'Create account' })).toBeEnabled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('while email addresses must be confirmed', () => {
+    const requireConfirmation = () => {
+      mockApi.settings = { ...mockApi.settings, emailVerificationRequired: true };
+    };
+
+    it('asks for the emailed code, then signs in with it', async () => {
+      requireConfirmation();
+      const { user } = await renderRegister();
+
+      await fillAndSubmit(user, { ...VALID, email: 'NewBie@Example.com' });
+
+      expect(
+        await screen.findByRole('heading', { name: 'Confirm your email address' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'We sent an 8-digit code to NewBie@Example.com. Enter it to finish creating your account.',
+        ),
+      ).toBeInTheDocument();
+      expect(mockApi.verificationEmails).toEqual(['en']);
+      // The code was just sent: the API sends no other for a minute.
+      expect(screen.getByRole('button', { name: 'Send a new code' })).toBeDisabled();
+
+      await user.type(screen.getByLabelText('Code'), VERIFICATION_CODE);
+      await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByRole('heading', { name: 'newbie' })).toBeInTheDocument();
+      expect(currentLocation()).toHaveTextContent('/settings/profile');
+    });
+
+    it('goes back to an empty form', async () => {
+      requireConfirmation();
+      const { user } = await renderRegister();
+      await fillAndSubmit(user, VALID);
+
+      await user.click(await screen.findByRole('button', { name: 'Back' }));
+
+      expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument();
+      expect(screen.getByLabelText('Username')).toHaveValue('');
+    });
+
+    it('emails the code in the language the app is in', async () => {
+      requireConfirmation();
+      const { user } = await renderRegister();
+      for (const [field, value] of Object.entries(VALID)) {
+        await user.type(screen.getByLabelText(labels[field as keyof Values]), value!);
+      }
+
+      await act(() => i18n.changeLanguage('pl'));
+      await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
+
+      expect(
+        await screen.findByRole('heading', { name: 'Potwierdź adres e-mail' }),
+      ).toBeInTheDocument();
+      expect(mockApi.verificationEmails).toEqual(['pl']);
+    });
+
+    it('says so when the email with the code could not be sent', async () => {
+      requireConfirmation();
+      captureRegister(() =>
+        errorResponse(
+          503,
+          'EMAIL_SEND_FAILED',
+          'The email with the code could not be sent, please try again later',
+        ),
+      );
+      const { user } = await renderRegister();
+
+      await fillAndSubmit(user, VALID);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'The email with the code could not be sent, please try again later',
+      );
+      expect(screen.getByLabelText('Username')).toHaveValue('newbie');
+    });
   });
 });

@@ -4,8 +4,10 @@ import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import CenteredCard from '../components/CenteredCard';
+import VerifyEmailForm from '../components/VerifyEmailForm';
 import { useAuth } from '../auth/useAuth';
-import { errorMessage, fieldErrors, hasStatus } from '../api/errors';
+import { errorMessage, fieldErrors, hasStatus, isApiError } from '../api/errors';
+import type { LoginRequest } from '../api/types';
 import {
   hasErrors,
   validateRegister,
@@ -36,7 +38,8 @@ const errorsFrom = (error: unknown, t: TFunction): FieldErrors => {
 };
 
 /**
- * Creates the account and signs in; PublicOnly then shows the profile. While an admin has
+ * Creates the account and signs in; PublicOnly then shows the profile. While an admin requires
+ * email addresses to be confirmed, it asks for the emailed code first. While an admin has
  * turned registration off, the form is greyed out.
  */
 const RegisterPage: FC = () => {
@@ -48,6 +51,8 @@ const RegisterPage: FC = () => {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Set once the account exists but its email address waits for the code.
+  const [pending, setPending] = useState<LoginRequest>();
 
   const change = (field: keyof RegisterValues) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
@@ -69,9 +74,14 @@ const RegisterPage: FC = () => {
       });
     } catch (error) {
       setSubmitting(false);
-      // The only 403 here: registration was turned off after the settings were loaded.
-      // Greying out the form says so; what the user typed stays.
-      if (hasStatus(error, 403)) {
+      // The account was created; signing in with it waits for the code.
+      if (isApiError(error) && error.code === 'EMAIL_NOT_VERIFIED') {
+        setPending({ username: values.username, password: values.password });
+        return;
+      }
+      // Registration was turned off after the settings were loaded. Greying out the form says
+      // so; what the user typed stays.
+      if (isApiError(error) && error.code === 'REGISTRATION_CLOSED') {
         registrationRefused();
         return;
       }
@@ -88,6 +98,20 @@ const RegisterPage: FC = () => {
     helperText: errors[name],
     disabled: !registrationEnabled,
   });
+
+  if (pending) {
+    return (
+      <VerifyEmailForm
+        credentials={pending}
+        email={values.email}
+        justSent
+        onCancel={() => {
+          setPending(undefined);
+          setValues(EMPTY);
+        }}
+      />
+    );
+  }
 
   return (
     <CenteredCard title={t('register.title')}>

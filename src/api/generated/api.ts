@@ -12,6 +12,9 @@
  * ---------------------------------------------------------------
  */
 
+/** The languages memotag-pwa is in, and so the emails the API sends. */
+export type EmailLanguage = "en" | "pl";
+
 /** The icon a category shows: one of the drawings the PWA has. */
 export type CategoryIcon =
   | "FRUIT"
@@ -47,8 +50,8 @@ export type CategoryIcon =
 export type ItemUnit = "PIECE" | "KG" | "L" | "PACK" | "M";
 
 /**
- * Codes for errors that aren't thrown as an AuthError, ForbiddenError, NotFoundError or
- * ConflictError: validation, database errors caused by the request's data, malformed
+ * Codes for errors that aren't thrown as an AuthError, ForbiddenError, NotFoundError,
+ * ConflictError or ServiceUnavailableError: validation, database errors caused by the request's data, malformed
  * requests, rate limits and unexpected errors.
  */
 export type HandlerErrorCode =
@@ -60,6 +63,9 @@ export type HandlerErrorCode =
   | "BAD_REQUEST"
   | "TOO_MANY_REQUESTS"
   | "INTERNAL_ERROR";
+
+/** 503 codes: a service the API depends on, such as the mail server, failed. */
+export type ServiceUnavailableErrorCode = "EMAIL_SEND_FAILED";
 
 /** 409 codes: the request clashes with what is already there. */
 export type ConflictErrorCode =
@@ -88,6 +94,9 @@ export type NotFoundErrorCode =
 /** 403 codes: the caller may not do this. */
 export type ForbiddenErrorCode =
   | "REGISTRATION_CLOSED"
+  | "EMAIL_NOT_VERIFIED"
+  | "VERIFICATION_CODE_INVALID"
+  | "VERIFICATION_CODE_EXPIRED"
   | "INCORRECT_PASSWORD"
   | "SETTINGS_ADMIN_ONLY"
   | "TOKENS_ADMIN_ONLY"
@@ -146,6 +155,7 @@ export type ErrorCode =
   | ForbiddenErrorCode
   | NotFoundErrorCode
   | ConflictErrorCode
+  | ServiceUnavailableErrorCode
   | HandlerErrorCode;
 
 /** One invalid field of a 422 response. */
@@ -736,6 +746,12 @@ export interface SystemSettings {
    * @example true
    */
   registrationEnabled: boolean;
+  /**
+   * Whether new accounts must confirm their email address with a code before they can log in
+   * (see `POST /auth/verify-email`).
+   * @example false
+   */
+  emailVerificationRequired: boolean;
 }
 
 /** Changes system settings. Settings left out stay as they are. */
@@ -745,6 +761,12 @@ export interface SystemSettingsUpdateRequest {
    * @example false
    */
   registrationEnabled?: boolean;
+  /**
+   * Whether new accounts must confirm their email address. Turning it off confirms the accounts
+   * still waiting for their code, so they can log in.
+   * @example true
+   */
+  emailVerificationRequired?: boolean;
 }
 
 /** A product to pick for a shopping list: one everyone has (SYSTEM), or one of your own (CUSTOM). */
@@ -1067,6 +1089,12 @@ export interface RegisterRequest {
    * @example "John Doe"
    */
   displayName?: string | null;
+  /**
+   * The language of the email with the code, when an admin requires email addresses to be
+   * confirmed; English unless given.
+   * @example "pl"
+   */
+  language?: EmailLanguage;
 }
 
 export interface AuthResponse {
@@ -1097,6 +1125,49 @@ export interface LoginRequest {
    * @example "admin"
    */
   password: string;
+}
+
+/** Confirms the email address of a new account with the code emailed to it, and logs in. */
+export interface VerifyEmailRequest {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   * @example "admin"
+   */
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 72
+   * @example "admin"
+   */
+  password: string;
+  /**
+   * The code from the email.
+   * @pattern ^\d{8}$
+   * @example "12345678"
+   */
+  code: string;
+}
+
+/** Emails a new code to an account whose address isn't confirmed yet. */
+export interface ResendVerificationRequest {
+  /**
+   * @minLength 1
+   * @maxLength 64
+   * @example "admin"
+   */
+  username: string;
+  /**
+   * @minLength 1
+   * @maxLength 72
+   * @example "admin"
+   */
+  password: string;
+  /**
+   * The language of the email; English unless given.
+   * @example "pl"
+   */
+  language?: EmailLanguage;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -2329,6 +2400,42 @@ export class Api<
         body: data,
         type: "application/json",
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Confirms the email address of a new account with the code emailed to it, and logs in like `POST /auth/login`. An account that is already confirmed is just logged in.
+     *
+     * @tags Auth
+     * @name VerifyEmail
+     * @request POST:/auth/verify-email
+     */
+    verifyEmail: (data: VerifyEmailRequest, params: RequestParams = {}) =>
+      this.request<AuthResponse, ErrorResponse>({
+        path: `/auth/verify-email`,
+        method: "POST",
+        body: data,
+        type: "application/json",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Emails a new code to an account whose address isn't confirmed yet. Does nothing if it is, or if the last code went out less than a minute ago.
+     *
+     * @tags Auth
+     * @name ResendVerificationCode
+     * @request POST:/auth/verify-email/resend
+     */
+    resendVerificationCode: (
+      data: ResendVerificationRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/auth/verify-email/resend`,
+        method: "POST",
+        body: data,
+        type: "application/json",
         ...params,
       }),
 

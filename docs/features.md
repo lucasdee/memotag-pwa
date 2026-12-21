@@ -7,6 +7,10 @@ What the app does for its users, screen by screen. How it is built is in [archit
 - A home screen with Log in and Register, the login and register pages, and the Settings page, where signing in lands. Every other page needs a signed-in user.
 - Signed-in pages have an app bar with the Memotag logo, dark in every theme so the logo reads on it, and links to Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu. Log out asks first ("Do you want to log out?").
 - An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
+- **Confirming the email address:** while an ADMIN requires it (Settings > System), registering shows a code screen instead of signing in: the API emails an 8-digit code, in the app's language, and the user enters it to sign in. Spaces in a pasted code don't count. Logging in to an account that still waits for its code shows the same screen.
+  - Send a new code emails another, which replaces the old one, and then waits a minute before it can be pressed again, as the API sends no code sooner. Right after registering it starts that minute already waiting, and so it does after the email couldn't be sent, as the API stored the new code before it failed.
+  - A wrong code is marked on the field; one that expired, or whose 5 tries are used up, says to ask for a new one. Back returns to the form, empty after registering.
+  - The code screen keeps the username and password in memory only: after a reload, logging in again brings it back.
 
 ## Settings
 
@@ -14,7 +18,7 @@ What the app does for its users, screen by screen. How it is built is in [archit
 | ---------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Profile    | Everyone    | The account (email, global role, member since, user id), the display name, the default currency of new shopping lists, and Delete account |
 | Local      | Everyone    | This device's settings: language, theme, editor mode, date and time, battery, keeping the screen on, and the version the app runs         |
-| System     | Everyone    | Allow new users to register, which only ADMINs change; ADMINs also see Roles                                                              |
+| System     | Everyone    | Allow new users to register, and require them to confirm their email address, which only ADMINs change; ADMINs also see Roles             |
 | Categories | Everyone    | The shopping categories; MODs and ADMINs change them                                                                                      |
 | Products   | Everyone    | Everyone's products; MODs and ADMINs change them                                                                                          |
 
@@ -43,6 +47,7 @@ A switch the browser can't support is greyed out and says why (see [Browser supp
 ### System
 
 - **Allow new users to register:** ADMINs can turn registration off; everyone else sees the switch greyed out. While it is off, the Register button on the home screen and the link on the login page are greyed out (not hidden) with a note saying registration is turned off, the register page greys out its form, and existing users still log in. If the setting can't be read, registering is offered and the API decides. A registration refused because it was turned off meanwhile greys out the form and keeps what was typed.
+- **Require new users to confirm their email address:** off by default. While it is on, new users enter a code emailed to them before they can log in (see [Signing in and the app bar](#signing-in-and-the-app-bar)). Turning it off lets those still waiting for their code log in.
 - **Roles,** for ADMINs only: the users whose global role is MOD or ADMIN (themselves included), each with a picker to give them another role (USER, MOD or ADMIN).
   - Find a user searches every user by username or display name, ignoring case and accents, and lists the first 20 matches.
   - Changing your own role asks first; then the admin-only settings and Roles go away at once.

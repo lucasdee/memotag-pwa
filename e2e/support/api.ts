@@ -63,7 +63,8 @@ export const getSettings = async (request: APIRequestContext): Promise<SystemSet
 /**
  * Logs the user in. With a browser context's `request`, the refresh-token cookie lands in
  * that context, so the app restores the session when a page in it loads. Returns null
- * when the API rejects the credentials (for example because the user is gone).
+ * when the API rejects the credentials (for example because the user is gone), or the account
+ * still waits for the code that confirms its email address (403, the only one login answers).
  */
 export const login = async (
   request: APIRequestContext,
@@ -73,7 +74,7 @@ export const login = async (
     headers: NEW_CONNECTION,
     data: { username: user.username, password: user.password },
   });
-  if (response.status() === 401) return null;
+  if (response.status() === 401 || response.status() === 403) return null;
   if (!response.ok()) throw await failed(`Logging in ${user.username}`, response);
   return (await response.json()) as AuthResponse;
 };

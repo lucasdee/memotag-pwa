@@ -63,6 +63,9 @@
     "REFRESH_TOKEN_EXPIRED": "Token odświeżania wygasł",
     "INVALID_CREDENTIALS": "Nieprawidłowe dane logowania",
     "REGISTRATION_CLOSED": "Rejestracja jest wyłączona",
+    "EMAIL_NOT_VERIFIED": "Potwierdź adres e-mail kodem wysłanym na ten adres",
+    "VERIFICATION_CODE_INVALID": "Kod jest nieprawidłowy",
+    "VERIFICATION_CODE_EXPIRED": "Ten kod jest już nieważny, poproś o nowy",
     "INCORRECT_PASSWORD": "Nieprawidłowe hasło",
     "SETTINGS_ADMIN_ONLY": "Tylko administratorzy mogą zmieniać ustawienia systemowe",
     "TOKENS_ADMIN_ONLY": "Tylko administratorzy mogą unieważniać wygasłe tokeny",
@@ -107,7 +110,8 @@
     "BAD_REQUEST": "Nie można przetworzyć żądania",
     "VALIDATION_FAILED": "Nieprawidłowe dane",
     "TOO_MANY_REQUESTS": "Zbyt wiele żądań, spróbuj ponownie później",
-    "INTERNAL_ERROR": "Wewnętrzny błąd serwera"
+    "INTERNAL_ERROR": "Wewnętrzny błąd serwera",
+    "EMAIL_SEND_FAILED": "Nie udało się wysłać e-maila z kodem, spróbuj ponownie później"
   },
   "home": {
     "tagline": "Pisz notatki w Markdownie, oznaczaj je tagami i udostępniaj innym.",
@@ -131,6 +135,16 @@
     "usernameTaken": "Ta nazwa użytkownika jest już zajęta",
     "emailTaken": "Konto z tym adresem e-mail już istnieje"
   },
+  "verifyEmail": {
+    "title": "Potwierdź adres e-mail",
+    "sentTo": "Na adres {{email}} wysłano 8-cyfrowy kod. Wpisz go, aby dokończyć zakładanie konta.",
+    "sent": "Wpisz 8-cyfrowy kod wysłany na Twój adres e-mail. Po jego potwierdzeniu możesz się zalogować.",
+    "code": "Kod",
+    "submit": "Potwierdź",
+    "resend": "Wyślij nowy kod",
+    "resent": "Nowy kod jest już w drodze. Działa tylko najnowszy kod.",
+    "back": "Wstecz"
+  },
   "validation": {
     "enterUsername": "Podaj nazwę użytkownika",
     "enterPassword": "Podaj hasło",
@@ -141,6 +155,7 @@
     "passwordTooManyBytes": "Podaj krótsze hasło. Może mieć najwyżej 72 bajty, a znaki takie jak litery z ogonkami czy emoji zajmują więcej niż jeden bajt",
     "emailInvalid": "Podaj prawidłowy adres e-mail",
     "emailTooLong": "Adres e-mail może mieć najwyżej 128 znaków",
+    "codeInvalid": "Podaj 8-cyfrowy kod",
     "displayNameTooLong": "Wyświetlana nazwa może mieć najwyżej 64 znaki",
     "nameTooShort": "Nazwa musi mieć co najmniej 1 znak",
     "nameTooLong": "Nazwa może mieć najwyżej 64 znaki",
@@ -249,7 +264,9 @@
     "adminsOnly": "Zmieniać je mogą tylko administratorzy.",
     "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
     "allowRegistration": "Zezwalaj na rejestrację nowych użytkowników",
-    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy."
+    "allowRegistrationHelp": "Gdy ta opcja jest wyłączona, rejestracja jest niedostępna i logować się mogą tylko istniejący użytkownicy.",
+    "requireEmailConfirmation": "Wymagaj od nowych użytkowników potwierdzenia adresu e-mail",
+    "requireEmailConfirmationHelp": "Nowi użytkownicy przed pierwszym logowaniem wpisują kod wysłany e-mailem. Wyłączenie tej opcji pozwala zalogować się tym, którzy wciąż czekają na kod."
   },
   "globalRoles": {
     "title": "Role",

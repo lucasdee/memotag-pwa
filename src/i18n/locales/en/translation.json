@@ -63,6 +63,9 @@
     "REFRESH_TOKEN_EXPIRED": "Refresh token expired",
     "INVALID_CREDENTIALS": "Invalid credentials",
     "REGISTRATION_CLOSED": "Registration is turned off",
+    "EMAIL_NOT_VERIFIED": "Please confirm your email address with the code sent to it",
+    "VERIFICATION_CODE_INVALID": "The code is incorrect",
+    "VERIFICATION_CODE_EXPIRED": "The code is no longer valid, please request a new one",
     "INCORRECT_PASSWORD": "Incorrect password",
     "SETTINGS_ADMIN_ONLY": "Only admins can change the system settings",
     "TOKENS_ADMIN_ONLY": "Only admins can revoke expired tokens",
@@ -107,7 +110,8 @@
     "BAD_REQUEST": "The request could not be processed",
     "VALIDATION_FAILED": "Validation failed",
     "TOO_MANY_REQUESTS": "Too many requests, please try again later",
-    "INTERNAL_ERROR": "Internal server error"
+    "INTERNAL_ERROR": "Internal server error",
+    "EMAIL_SEND_FAILED": "The email with the code could not be sent, please try again later"
   },
   "home": {
     "tagline": "Write memos in markdown, tag them, and share them with others.",
@@ -131,6 +135,16 @@
     "usernameTaken": "This username is already taken",
     "emailTaken": "An account with this email address already exists"
   },
+  "verifyEmail": {
+    "title": "Confirm your email address",
+    "sentTo": "We sent an 8-digit code to {{email}}. Enter it to finish creating your account.",
+    "sent": "Enter the 8-digit code sent to your email address. You can log in once it's confirmed.",
+    "code": "Code",
+    "submit": "Confirm",
+    "resend": "Send a new code",
+    "resent": "A new code is on its way. Only the newest code works.",
+    "back": "Back"
+  },
   "validation": {
     "enterUsername": "Please enter your username",
     "enterPassword": "Please enter your password",
@@ -141,6 +155,7 @@
     "passwordTooManyBytes": "Please provide a shorter password. It can be at most 72 bytes, and characters such as accented letters or emoji take more than one byte",
     "emailInvalid": "Please provide a valid email address",
     "emailTooLong": "Please provide an email address that is at most 128 characters long",
+    "codeInvalid": "Please provide the 8-digit code",
     "displayNameTooLong": "Please provide a display name that is at most 64 characters long",
     "nameTooShort": "Please provide a name that is at least 1 character long",
     "nameTooLong": "Please provide a name that is at most 64 characters long",
@@ -237,7 +252,9 @@
     "adminsOnly": "Only administrators can change them.",
     "saveFailed": "Could not save the change. {{error}}",
     "allowRegistration": "Allow new users to register",
-    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in."
+    "allowRegistrationHelp": "When this is off, registering is greyed out and only existing users can log in.",
+    "requireEmailConfirmation": "Require new users to confirm their email address",
+    "requireEmailConfirmationHelp": "New users enter a code emailed to them before they can log in. Turning this off lets those still waiting for their code log in."
   },
   "globalRoles": {
     "title": "Roles",

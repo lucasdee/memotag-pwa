@@ -1,6 +1,6 @@
 // Runs the end-to-end tests against a throwaway MySQL in Docker instead of the database in
-// the API's .env: starts e2e/compose.yml, applies the API's migrations, runs Playwright with
-// the API pointed at it, and removes the database again.
+// the API's .env: starts e2e/compose.yml (the database and a mail catcher), applies the API's
+// migrations, runs Playwright with the API pointed at them, and removes them again.
 //
 //   npm run test:e2e:local                       all tests
 //   npm run test:e2e:local -- e2e/auth.spec.ts   any Playwright arguments, such as a file or --ui
@@ -54,9 +54,9 @@ const run = (command, commandArgs, options = {}) => {
 // Ctrl+C also reaches the child processes; this process stays alive to remove the database.
 process.on('SIGINT', () => {});
 
-console.log('Starting the database (e2e/compose.yml)...');
+console.log('Starting the database and the mail catcher (e2e/compose.yml)...');
 if (run('docker', [...compose, 'up', '--detach', '--wait']) !== 0) {
-  console.error('Could not start the database. Is Docker running?');
+  console.error('Could not start them. Is Docker running?');
   process.exit(1);
 }
 

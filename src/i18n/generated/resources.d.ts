@@ -11,6 +11,8 @@ export default interface Resources {
       "CATEGORY_NOT_FOUND": "Category not found",
       "CATEGORY_ORDER_CHANGED": "The categories were changed meanwhile; load them again to order them",
       "DUPLICATE_VALUE": "A resource with the same unique value already exists",
+      "EMAIL_NOT_VERIFIED": "Please confirm your email address with the code sent to it",
+      "EMAIL_SEND_FAILED": "The email with the code could not be sent, please try again later",
       "INCORRECT_PASSWORD": "Incorrect password",
       "INTERNAL_ERROR": "Internal server error",
       "INVALID_CREDENTIALS": "Invalid credentials",
@@ -54,7 +56,9 @@ export default interface Resources {
       "USERNAME_TAKEN": "Username is already taken",
       "USER_NOT_FOUND": "User not found",
       "VALIDATION_FAILED": "Validation failed",
-      "VALUE_TOO_LONG": "A provided value is too long"
+      "VALUE_TOO_LONG": "A provided value is too long",
+      "VERIFICATION_CODE_EXPIRED": "The code is no longer valid, please request a new one",
+      "VERIFICATION_CODE_INVALID": "The code is incorrect"
     },
     "app": {
       "install": "Install App",
@@ -506,6 +510,8 @@ export default interface Resources {
       "intro": "These settings apply to everyone who uses Memotag.",
       "loadFailed": "Could not load the system settings. {{error}}",
       "loading": "Loading system settings",
+      "requireEmailConfirmation": "Require new users to confirm their email address",
+      "requireEmailConfirmationHelp": "New users enter a code emailed to them before they can log in. Turning this off lets those still waiting for their code log in.",
       "saveFailed": "Could not save the change. {{error}}"
     },
     "topBar": {
@@ -540,6 +546,7 @@ export default interface Resources {
       "typeToSearch": "Type a username or display name"
     },
     "validation": {
+      "codeInvalid": "Please provide the 8-digit code",
       "contentTooLong_one": "Please provide content that is at most {{count}} character long",
       "contentTooLong_other": "Please provide content that is at most {{count}} characters long",
       "contentTooShort": "Please provide content that is at least 3 characters long",
@@ -574,6 +581,16 @@ export default interface Resources {
       "usernameTooShort": "Please provide a username that is at least 3 characters long",
       "variantTooLong_one": "Please provide a variant that is at most {{count}} character long",
       "variantTooLong_other": "Please provide a variant that is at most {{count}} characters long"
+    },
+    "verifyEmail": {
+      "back": "Back",
+      "code": "Code",
+      "resend": "Send a new code",
+      "resent": "A new code is on its way. Only the newest code works.",
+      "sent": "Enter the 8-digit code sent to your email address. You can log in once it's confirmed.",
+      "sentTo": "We sent an 8-digit code to {{email}}. Enter it to finish creating your account.",
+      "submit": "Confirm",
+      "title": "Confirm your email address"
     }
   }
 }
