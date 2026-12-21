@@ -1,5 +1,5 @@
 import { useState, type FC, type FormEvent } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
 import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import CenteredCard from '../components/CenteredCard';
@@ -16,6 +16,7 @@ import { useRegistrationEnabled } from '../hooks/useSystemSettings';
 const LoginPage: FC = () => {
   const { login, signedOutBy } = useAuth();
   const { t } = useTranslation();
+  const location = useLocation();
   const registrationEnabled = useRegistrationEnabled();
   const [values, setValues] = useState<LoginValues>({ username: '', password: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -83,7 +84,9 @@ const LoginPage: FC = () => {
         <Typography variant='body2'>
           {t('login.noAccount')}{' '}
           {registrationEnabled ? (
-            <Link component={RouterLink} to='/register'>
+            // The state says where PublicOnly takes the user after registering. Replaced, as Back
+            // to this page would take them there again.
+            <Link component={RouterLink} to='/register' state={location.state} replace>
               {t('common.register')}
             </Link>
           ) : (

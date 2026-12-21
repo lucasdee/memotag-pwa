@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { fillLoginForm } from './support/auth';
+import { fillLoginForm, fillRegisterForm } from './support/auth';
 import { contentEditor, memoContent } from './support/memos';
 
 /**
@@ -46,6 +46,29 @@ test.describe('sharing into the app', () => {
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'New memo' })).toBeHidden();
     expect(new URL(page.url()).pathname).not.toMatch(/share-target|new/);
+  });
+
+  test('a visitor without an account registers and gets what was shared', async ({
+    newUser,
+    pageFor,
+  }) => {
+    const page = await pageFor(null);
+
+    await openShare(page, { title: 'Pancakes', text: 'Milk and eggs' });
+    await page.getByRole('link', { name: 'Register' }).click();
+    // The login form has a Username field too: fill in the register form, once it is there.
+    await expect(page.getByRole('heading', { name: 'Register' })).toBeVisible();
+    await fillRegisterForm(page, newUser('alice'));
+
+    await expect(page.getByRole('heading', { name: 'New memo' })).toBeVisible();
+    await expect(page.getByLabel('Title')).toHaveValue('Pancakes');
+    await expect(contentEditor(page)).toContainText('Milk and eggs');
+    await page.getByRole('button', { name: 'Create memo' }).click();
+    await expect(page.getByRole('heading', { name: 'Pancakes', level: 1 })).toBeVisible();
+
+    // Back leaves the app: a login page left in the history would open an empty form again.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/logo\.svg$/);
   });
 
   test('a second share joins the first one’s unsaved memo', async ({ createUser, pageFor }) => {

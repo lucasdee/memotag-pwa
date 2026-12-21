@@ -33,6 +33,14 @@ const renderRegister = async () => {
   return result;
 };
 
+/** Opens a page that needs a signed-in user, and registers from the login page that comes instead. */
+const renderRegisterFrom = async (route: string) => {
+  const result = renderWithProviders(<AppRoutes />, { route });
+  await result.user.click(await screen.findByRole('link', { name: 'Register' }));
+  await screen.findByRole('heading', { name: 'Register' });
+  return result;
+};
+
 const fillAndSubmit = async (
   user: Awaited<ReturnType<typeof renderRegister>>['user'],
   values: Values,
@@ -87,6 +95,15 @@ describe('RegisterPage', () => {
         language: 'en',
       },
     ]);
+  });
+
+  it('shows the page the visitor first asked for', async () => {
+    const { user } = await renderRegisterFrom('/memos');
+
+    await fillAndSubmit(user, VALID);
+
+    expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/memos');
   });
 
   it('sends the email as typed and shows it as the API stored it, lowercased', async () => {
@@ -261,6 +278,18 @@ describe('RegisterPage', () => {
 
       expect(await screen.findByRole('heading', { name: 'newbie' })).toBeInTheDocument();
       expect(currentLocation()).toHaveTextContent('/settings/profile');
+    });
+
+    it('shows the page the visitor first asked for once the code is confirmed', async () => {
+      requireConfirmation();
+      const { user } = await renderRegisterFrom('/memos');
+      await fillAndSubmit(user, VALID);
+
+      await user.type(await screen.findByLabelText('Code'), VERIFICATION_CODE);
+      await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+      expect(currentLocation()).toHaveTextContent('/memos');
     });
 
     it('goes back to an empty form', async () => {

@@ -104,6 +104,18 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('heading', { name: 'Register' })).toBeInTheDocument();
   });
 
+  it('shows the page the visitor first asked for, also after a look at the register page', async () => {
+    const { user } = renderWithProviders(<AppRoutes />, { route: '/memos' });
+    await user.click(await screen.findByRole('link', { name: 'Register' }));
+    await user.click(await screen.findByRole('link', { name: 'Log in' }));
+    await screen.findByRole('heading', { name: 'Log in' });
+
+    await fillAndSubmit(user, testUser.username, TEST_PASSWORD);
+
+    expect(await screen.findByRole('heading', { name: 'My memos' })).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/memos');
+  });
+
   it('greys out the Register link while registration is turned off', async () => {
     mockApi.settings = { ...mockApi.settings, registrationEnabled: false };
     await renderLogin();
