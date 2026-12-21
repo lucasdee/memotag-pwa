@@ -16,6 +16,7 @@ import { readMemoDraft, saveMemoDraft } from '../../utils/memoDrafts';
 
 /** The icon each navigation entry shows, by the test id MUI gives its icons. */
 const icons = [
+  ['Home', 'HomeIcon'],
   ['Memos', 'StickyNote2Icon'],
   ['Shopping', 'ShoppingCartIcon'],
   ['Settings', 'SettingsIcon'],
@@ -48,6 +49,18 @@ describe('AppLayout', () => {
     expect(screen.getByRole('main')).toContainElement(
       screen.getByRole('heading', { name: 'My memos' }),
     );
+  });
+
+  it.each(['Memotag', 'Home'])('goes to the Welcome page from the %s link', async (name) => {
+    const { user } = await renderSignedIn();
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Alice Liddell!' }),
+    ).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/home');
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('active');
   });
 
   it('shows an icon with each link and Log out', async () => {
@@ -141,7 +154,8 @@ describe('AppLayout', () => {
       stubScreenWidth(360);
       const { user } = await renderSignedIn();
       const banner = screen.getByRole('banner');
-      expect(within(banner).queryByRole('link')).not.toBeInTheDocument();
+      // Only the logo.
+      expect(within(banner).getByRole('link')).toHaveAccessibleName('Memotag');
       expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument();
 
       const menuButton = within(banner).getByRole('button', { name: 'Menu' });
@@ -153,7 +167,7 @@ describe('AppLayout', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
-      ).toEqual(['Memos', 'Shopping', 'Settings', 'Log out']);
+      ).toEqual(['Home', 'Memos', 'Shopping', 'Settings', 'Log out']);
       expect(within(menu).getByRole('menuitem', { name: 'Memos' })).toHaveAttribute(
         'aria-current',
         'page',

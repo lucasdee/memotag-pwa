@@ -13,6 +13,7 @@ import type {
   MemoOnUser,
   MemoOnUserCreateRequest,
   MemoUpdateRequest,
+  Overview,
   Product,
   ProductCreateRequest,
   ProductUpdateRequest,
@@ -830,6 +831,29 @@ export const handlers = [
   http.get(api('/users/me'), ({ request }) =>
     isAuthorized(request) ? HttpResponse.json(mockApi.user) : unauthorized(),
   ),
+
+  // Like the API, except that an item's change doesn't move its list up: the fake keeps no date of it.
+  http.get(api('/users/me/overview'), ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const latest = <T extends { updatedAt: string }>(all: T[]) =>
+      [...all].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5);
+    return HttpResponse.json({
+      memoCount: mockApi.memos.length,
+      shoppingListCount: mockApi.lists.length,
+      recentMemos: latest(mockApi.memos.map(({ memo }) => memo)).map(
+        ({ uuid, title, updatedAt }) => ({ uuid, title, updatedAt }),
+      ),
+      recentShoppingLists: latest(mockApi.lists.map(({ list }) => list)).map(
+        ({ uuid, title, itemCount, checkedCount, completed }) => ({
+          uuid,
+          title,
+          itemCount,
+          checkedCount,
+          completed,
+        }),
+      ),
+    } satisfies Overview);
+  }),
 
   // Like the API: the display name trimmed (empty removes it), and only a currency Intl knows.
   http.patch(api('/users/me'), async ({ request }) => {

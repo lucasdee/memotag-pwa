@@ -218,6 +218,67 @@ export interface User {
   createdAt: string;
 }
 
+/** A memo as an overview shows it: enough to name and open it, without its content. */
+export interface MemoSummary {
+  /** @example "123e4567-e89b-12d3-a456-426614174000" */
+  uuid: string;
+  /** @example "My first memo" */
+  title: string;
+  /**
+   * When the memo was last edited; its creation time if it never was.
+   * @format date-time
+   * @example "2024-01-02T00:00:00.000Z"
+   */
+  updatedAt: string;
+}
+
+/** A shopping list as an overview shows it: its title and how far along it is. */
+export interface ShoppingListSummary {
+  /** @example "0b6e2f8a-5d1c-4f3e-9a7b-2c8d4e6f1a3b" */
+  uuid: string;
+  /** @example "Weekend shopping" */
+  title: string;
+  /**
+   * @format double
+   * @example 10
+   */
+  itemCount: number;
+  /**
+   * How many of its items are checked.
+   * @format double
+   * @example 3
+   */
+  checkedCount: number;
+  /**
+   * Whether every item is checked. A list without items isn't completed.
+   * @example false
+   */
+  completed: boolean;
+}
+
+/** What a client shows first: how many memos and shopping lists you have, and the latest. */
+export interface Overview {
+  /**
+   * How many memos are assigned to you, your own included.
+   * @format double
+   * @example 12
+   */
+  memoCount: number;
+  /**
+   * How many shopping lists are assigned to you, your own included.
+   * @format double
+   * @example 3
+   */
+  shoppingListCount: number;
+  /** Your 5 memos edited last, by anyone, last edited first. */
+  recentMemos: MemoSummary[];
+  /**
+   * Your 5 shopping lists changed last, by anyone, last changed first. Adding, editing or checking
+   * an item counts as a change, though it leaves the list's `updatedAt`; deleting one doesn't.
+   */
+  recentShoppingLists: ShoppingListSummary[];
+}
+
 /** Changes to your own account. Fields left out stay as they are. */
 export interface UserUpdateRequest {
   /**
@@ -1594,6 +1655,23 @@ export class Api<
         body: data,
         secure: true,
         type: "application/json",
+        ...params,
+      }),
+
+    /**
+     * @description Returns how many memos and shopping lists are assigned to you, and the 5 of each that were edited last, by anyone, last edited first.
+     *
+     * @tags Users
+     * @name GetOverview
+     * @request GET:/users/me/overview
+     * @secure
+     */
+    getOverview: (params: RequestParams = {}) =>
+      this.request<Overview, any>({
+        path: `/users/me/overview`,
+        method: "GET",
+        secure: true,
+        format: "json",
         ...params,
       }),
   };

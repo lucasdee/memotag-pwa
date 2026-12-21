@@ -7,12 +7,12 @@ import FullPageSpinner from '../components/FullPageSpinner';
 export type FromState = { from?: string };
 
 /** The page a signed-in user lands on. */
-const HOME_FOR_USERS = '/settings/profile';
+const HOME_FOR_USERS = '/home';
 
 /**
  * Renders its children (or the nested routes) only for visitors who are not signed
  * in. A signed-in user, including one who just signed in on this page, goes back to
- * where RequireAuth sent them from, or to their profile in the settings.
+ * where RequireAuth sent them from, or to the Welcome page.
  */
 export const PublicOnly: FC<{ children?: ReactNode }> = ({ children }) => {
   const { status } = useAuth();

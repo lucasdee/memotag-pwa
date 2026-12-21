@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures';
 import { apiAs, getSettings, login } from './support/api';
-import { fillLoginForm, fillRegisterForm } from './support/auth';
+import { expectWelcome, fillLoginForm, fillRegisterForm } from './support/auth';
 import { endResendPause, setGlobalRole } from './support/db';
 import { verificationEmail } from './support/mail';
 import { shownName, type RegisteredUser } from './support/users';
@@ -73,8 +73,7 @@ test.describe('email confirmation', () => {
     await expect(visitor.getByText('The code is incorrect')).toBeVisible();
 
     await enterCode(visitor, code);
-    await expect(visitor.getByRole('heading', { name: shownName(user) })).toBeVisible();
-    await expect(visitor).toHaveURL(/\/settings\/profile$/);
+    await expectWelcome(visitor, user);
   });
 
   test('a mistyped address is corrected by going back and registering again', async ({
@@ -99,7 +98,8 @@ test.describe('email confirmation', () => {
 
     const { code } = await verificationEmail(user.email);
     await enterCode(visitor, code);
-    await expect(visitor.getByRole('heading', { name: shownName(user) })).toBeVisible();
+    await expectWelcome(visitor, user);
+    await visitor.getByRole('link', { name: 'Settings' }).click();
     await expect(visitor.getByText(user.email)).toBeVisible();
   });
 
@@ -132,7 +132,7 @@ test.describe('email confirmation', () => {
     await expect(page.getByText('The code is incorrect')).toBeVisible();
 
     await enterCode(page, second);
-    await expect(page.getByRole('heading', { name: shownName(user) })).toBeVisible();
+    await expectWelcome(page, user);
   });
 
   test('an admin turning confirmation off lets the accounts waiting for their code log in', async ({

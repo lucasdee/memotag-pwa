@@ -17,6 +17,7 @@
     "close": "Zamknij"
   },
   "nav": {
+    "home": "Start",
     "memos": "Notatki",
     "shoppingLists": "Zakupy",
     "settings": "Ustawienia",
@@ -117,6 +118,25 @@
     "tagline": "Pisz notatki w Markdownie, oznaczaj je tagami i udostępniaj innym.",
     "accountDeleted": "Twoje konto i notatki zostały usunięte.",
     "registrationOff": "Rejestracja jest wyłączona."
+  },
+  "welcome": {
+    "title": "Witaj, {{name}}!",
+    "memoCount_one": "{{count, number}} notatka",
+    "memoCount_few": "{{count, number}} notatki",
+    "memoCount_many": "{{count, number}} notatek",
+    "memoCount_other": "{{count, number}} notatki",
+    "listCount_one": "{{count, number}} lista zakupów",
+    "listCount_few": "{{count, number}} listy zakupów",
+    "listCount_many": "{{count, number}} list zakupów",
+    "listCount_other": "{{count, number}} listy zakupów",
+    "createMemo": "Utwórz nową notatkę",
+    "createList": "Utwórz nową listę zakupów",
+    "recentMemos": "Ostatnie notatki",
+    "recentLists": "Ostatnie listy zakupów",
+    "lastChange": "Ostatnia zmiana: {{date}}",
+    "allMemos": "Zobacz wszystkie notatki",
+    "allLists": "Zobacz wszystkie listy zakupów",
+    "loadFailed": "Nie udało się wczytać notatek i list zakupów. {{error}}"
   },
   "login": {
     "title": "Logowanie",

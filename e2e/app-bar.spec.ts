@@ -29,12 +29,14 @@ test.describe('app bar', () => {
     await page.goto('/memos');
 
     await expect(menuButton(page)).toBeVisible();
-    await expect(page.getByRole('banner').getByRole('link')).toHaveCount(0);
+    // Only the logo.
+    await expect(page.getByRole('banner').getByRole('link')).toHaveAccessibleName('Memotag');
     await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
     expect(await horizontalOverflow(page)).toBe(0);
 
     await menuButton(page).click();
     await expect(page.getByRole('menuitem')).toHaveText([
+      'Home',
       'Memos',
       'Shopping',
       'Settings',
@@ -80,5 +82,30 @@ test.describe('app bar', () => {
     // 900 px is the narrowest screen that gets the links: they must still fit.
     await page.evaluate(() => document.fonts.ready);
     expect(await horizontalOverflow(page)).toBe(0);
+  });
+
+  test.describe('in Polish', () => {
+    test.use({ locale: 'pl-PL' });
+
+    test('fits the narrowest screen with links, with the date and time on', async ({
+      createUser,
+      pageFor,
+    }) => {
+      const page = await pageFor(await createUser('alice'));
+      await page.addInitScript(() => localStorage.setItem('topBarClock', 'on'));
+      await page.setViewportSize({ width: 900, height: 740 });
+      await page.goto('/settings/profile');
+
+      const banner = page.getByRole('banner');
+      await expect(banner.locator('time')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await horizontalOverflow(page)).toBe(0);
+      // Rather than overflow, a button that lacks room wraps its label, and gets taller.
+      const heights = await banner
+        .locator('nav a, button')
+        .evaluateAll((all) => all.map((element) => element.getBoundingClientRect().height));
+      expect(heights).toHaveLength(5);
+      expect(Math.max(...heights)).toBeLessThan(40);
+    });
   });
 });

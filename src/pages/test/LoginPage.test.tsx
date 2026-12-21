@@ -48,13 +48,15 @@ describe('LoginPage', () => {
     expect(requests).toBe(0);
   });
 
-  it('logs in and shows the profile', async () => {
+  it('logs in and shows the Welcome page', async () => {
     const { user } = await renderLogin();
 
     await fillAndSubmit(user, testUser.username, TEST_PASSWORD);
 
-    expect(await screen.findByRole('heading', { name: testUser.displayName! })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/settings/profile');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Alice Liddell!' }),
+    ).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/home');
   });
 
   it('says so when the credentials are wrong, and lets the user try again', async () => {
@@ -140,8 +142,10 @@ describe('LoginPage', () => {
     await user.type(screen.getByLabelText('Code'), VERIFICATION_CODE);
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByRole('heading', { name: testUser.displayName! })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/settings/profile');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Alice Liddell!' }),
+    ).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/home');
   });
 
   it('goes back from the code to the login form', async () => {

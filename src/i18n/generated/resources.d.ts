@@ -404,6 +404,7 @@ export default interface Resources {
       "title": "My products"
     },
     "nav": {
+      "home": "Home",
       "memos": "Memos",
       "menu": "Menu",
       "settings": "Settings",
@@ -592,6 +593,21 @@ export default interface Resources {
       "sentTo": "We sent an 8-digit code to {{email}}. Enter it to finish creating your account.",
       "submit": "Confirm",
       "title": "Confirm your email address"
+    },
+    "welcome": {
+      "allLists": "View all shopping lists",
+      "allMemos": "View all memos",
+      "createList": "Create new shopping list",
+      "createMemo": "Create new memo",
+      "lastChange": "Last change: {{date}}",
+      "listCount_one": "{{count, number}} shopping list",
+      "listCount_other": "{{count, number}} shopping lists",
+      "loadFailed": "Could not load your memos and shopping lists. {{error}}",
+      "memoCount_one": "{{count, number}} memo",
+      "memoCount_other": "{{count, number}} memos",
+      "recentLists": "Recent shopping lists",
+      "recentMemos": "Recent memos",
+      "title": "Welcome, {{name}}!"
     }
   }
 }

@@ -49,13 +49,14 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/utils/storage.ts` — `localStorage` access that keeps working when storage is blocked or full
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/components/VerifyEmailForm.tsx` — the code screen that confirms a new account's email address, shown by the register and login pages
-- `src/pages/` — home, login, register, settings (with its Profile, Local, System, Categories and Products tabs), memo list, new memo, memo (read-only) and memo editor pages, and the same four for shopping lists
+- `src/pages/` — home (signed out), Welcome (signed in, at `/home`), login, register, settings (with its Profile, Local, System, Categories and Products tabs), memo list, new memo, memo (read-only) and memo editor pages, and the same four for shopping lists
 - `src/components/memos/` — memo card, the Edit, Assign and Delete buttons (`MemoActions`), tag input, and the delete dialog
 - `src/components/shoppingLists/` — shopping list card and delete dialog, and a list's items: the section (`ListItems`, with the drag between categories), each item (`ItemRow`), the add field (`ItemPicker`) and its question about a product's variants (`VariantChooser`), the edit dialog (`ItemDialog`) and the unit picker (`UnitSelect`, also in the product dialog)
 - `src/components/shared/` — what memos and shopping lists share: the form (`SharedForm`), the loader that keeps an item on screen when a refetch fails (`SharedLoader`), the list search (`SharedSearch`), the assignee list, user search, and the assign and remove-assignee dialogs; each keeps the texts that name the kind of item in small maps by `SharedKind` (`hooks/useSharing.ts`)
 - `src/components/ConfirmDialog.tsx` — the dialog that asks before something that can't be undone (deleting a memo or the account, removing an assignee, discarding changes)
 - `src/components/markdown/` — the markdown editor and viewer for memo content (Milkdown, and CodeMirror for the markdown source, both loaded lazily)
 - `src/hooks/useMemos.ts`, `src/hooks/useShoppingLists.ts`, `src/hooks/useUserSearch.ts` — React Query hooks for memos, shopping lists, their tags and users; `src/hooks/useSearchInUrl.ts` keeps a list's search in the address
+- `src/hooks/useOverview.ts` — the Welcome page's counts and latest memos and lists
 - `src/hooks/useSystemSettings.ts` — the system settings (`useRegistrationEnabled` for the pages shown before logging in)
 - `src/components/GlobalRoles.tsx`, `src/hooks/useGlobalRoles.ts` — the System tab's Roles, where admins give users global roles
 - `src/pages/CategorySettingsPage.tsx`, `src/pages/ProductSettingsPage.tsx`, `src/pages/MyProductsPage.tsx`, `src/components/catalog/`, `src/hooks/useCatalog.ts` — the shopping catalog: categories (ordered with dnd-kit), and products, everyone's and each user's own (`ProductCatalog` shows either)

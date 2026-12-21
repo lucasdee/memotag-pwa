@@ -23,6 +23,7 @@ import {
 } from '../api/shoppingLists';
 import { ApiError, hasStatus } from '../api/errors';
 import { NO_MEMO_SEARCH, type MemoSearch } from './useMemos';
+import { overviewKey } from './useOverview';
 import type {
   ShoppingListEntry,
   ShoppingListItem,
@@ -160,7 +161,8 @@ export const useSetListCurrency = () => {
 
 /**
  * For a list the user no longer has: it leaves the cached lists at once, and its own queries
- * are dropped, so a page still showing it doesn't refetch them (and get a 403).
+ * are dropped, so a page still showing it doesn't refetch them (and get a 403), as is the Welcome
+ * page's overview, which may show it.
  */
 export const useForgetShoppingList = () => {
   const queryClient = useQueryClient();
@@ -177,6 +179,7 @@ export const useForgetShoppingList = () => {
         },
     );
     queryClient.removeQueries({ queryKey: listKey(listUuid) });
+    queryClient.removeQueries({ queryKey: overviewKey });
     void invalidate();
   };
 };
@@ -199,9 +202,10 @@ export const useListItemsQuery = (listUuid: string) =>
   });
 
 /**
- * After an item changed: refetches the items, and the list and the lists for their counts. A 403
- * (the list is gone, or the user may no longer edit it), a 404 (the item is gone) or a 409 (the
- * list is full) means the items shown are out of date too.
+ * After an item changed: refetches the items, and for its counts the list, the lists and the
+ * Welcome page's overview, which may be open by now. A 403 (the list is gone, or the user may no
+ * longer edit it), a 404 (the item is gone) or a 409 (the list is full) means the items shown are
+ * out of date too.
  */
 const useRefreshItems = () => {
   const queryClient = useQueryClient();
@@ -210,6 +214,7 @@ const useRefreshItems = () => {
       queryClient.invalidateQueries({ queryKey: itemsKey(listUuid) }),
       queryClient.invalidateQueries({ queryKey: listKey(listUuid), exact: true }),
       queryClient.invalidateQueries({ queryKey: listListKey }),
+      queryClient.invalidateQueries({ queryKey: overviewKey }),
     ]);
 };
 

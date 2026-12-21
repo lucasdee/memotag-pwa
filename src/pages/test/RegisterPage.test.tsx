@@ -77,14 +77,14 @@ describe('RegisterPage', () => {
     expect(bodies).toHaveLength(0);
   });
 
-  it('creates the account, signs in and shows the profile', async () => {
+  it('creates the account, signs in and shows the Welcome page', async () => {
     const bodies = captureRegister();
     const { user } = await renderRegister();
 
     await fillAndSubmit(user, { ...VALID, displayName: '  New Bie  ' });
 
-    expect(await screen.findByRole('heading', { name: 'New Bie' })).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/settings/profile');
+    expect(await screen.findByRole('heading', { name: 'Welcome, New Bie!' })).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/home');
     expect(bodies).toEqual([
       {
         username: 'newbie',
@@ -108,7 +108,7 @@ describe('RegisterPage', () => {
 
   it('sends the email as typed and shows it as the API stored it, lowercased', async () => {
     const bodies = captureRegister();
-    const { user } = await renderRegister();
+    const { user } = await renderRegisterFrom('/settings/profile');
 
     await fillAndSubmit(user, { ...VALID, email: 'NewBie@Example.COM' });
 
@@ -122,7 +122,7 @@ describe('RegisterPage', () => {
 
     await fillAndSubmit(user, VALID);
 
-    expect(await screen.findByRole('heading', { name: 'newbie' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome, newbie!' })).toBeInTheDocument();
     expect(bodies[0]).not.toHaveProperty('displayName');
   });
 
@@ -276,8 +276,8 @@ describe('RegisterPage', () => {
       await user.type(screen.getByLabelText('Code'), VERIFICATION_CODE);
       await user.click(screen.getByRole('button', { name: 'Confirm' }));
 
-      expect(await screen.findByRole('heading', { name: 'newbie' })).toBeInTheDocument();
-      expect(currentLocation()).toHaveTextContent('/settings/profile');
+      expect(await screen.findByRole('heading', { name: 'Welcome, newbie!' })).toBeInTheDocument();
+      expect(currentLocation()).toHaveTextContent('/home');
     });
 
     it('shows the page the visitor first asked for once the code is confirmed', async () => {

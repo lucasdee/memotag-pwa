@@ -17,7 +17,7 @@ const TestRoutes = () => (
       }
     />
     <Route element={<PublicOnly />}>
-      <Route path='/welcome' element={<p>welcome page</p>} />
+      <Route path='/register' element={<p>register page</p>} />
     </Route>
     <Route
       path='/secret'
@@ -28,7 +28,7 @@ const TestRoutes = () => (
       }
     />
     <Route element={<RequireAuth />}>
-      <Route path='/settings/profile' element={<p>profile page</p>} />
+      <Route path='/home' element={<p>home page</p>} />
     </Route>
   </Routes>
 );
@@ -56,9 +56,9 @@ describe('RequireAuth', () => {
 
   it('renders the nested route for a signed-in user', async () => {
     mockApi.session = true;
-    renderWithProviders(<TestRoutes />, { route: '/settings/profile' });
+    renderWithProviders(<TestRoutes />, { route: '/home' });
 
-    expect(await screen.findByText('profile page')).toBeInTheDocument();
+    expect(await screen.findByText('home page')).toBeInTheDocument();
   });
 });
 
@@ -70,17 +70,17 @@ describe('PublicOnly', () => {
   });
 
   it('renders its children or nested route for anonymous visitors', async () => {
-    renderWithProviders(<TestRoutes />, { route: '/welcome' });
+    renderWithProviders(<TestRoutes />, { route: '/register' });
 
-    expect(await screen.findByText('welcome page')).toBeInTheDocument();
+    expect(await screen.findByText('register page')).toBeInTheDocument();
   });
 
-  it('sends a signed-in user to their profile', async () => {
+  it('sends a signed-in user to the Welcome page', async () => {
     mockApi.session = true;
     renderWithProviders(<TestRoutes />, { route: '/login' });
 
-    expect(await screen.findByText('profile page')).toBeInTheDocument();
-    expect(currentLocation()).toHaveTextContent('/settings/profile');
+    expect(await screen.findByText('home page')).toBeInTheDocument();
+    expect(currentLocation()).toHaveTextContent('/home');
   });
 
   it('sends a signed-in user back to the page RequireAuth sent them from', async () => {

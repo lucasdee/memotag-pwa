@@ -8,6 +8,7 @@ import AppLayout from './components/AppLayout';
 import { PublicOnly } from './auth/PublicOnly';
 import { RequireAuth } from './auth/RequireAuth';
 import HomePage from './pages/HomePage';
+import WelcomePage from './pages/WelcomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProfileSettingsPage from './pages/ProfileSettingsPage';
@@ -37,6 +38,7 @@ export const AppRoutes: FC = () => (
     <Route element={<RequireAuth />}>
       <Route path='share-target' element={<ShareTargetPage />} />
       <Route element={<AppLayout />}>
+        <Route path='home' element={<WelcomePage />} />
         <Route path='memos' element={<MemosPage />} />
         <Route path='memos/new' element={<CreateMemoPage />} />
         <Route path='memos/:memoUuid' element={<MemoPage />} />

@@ -78,7 +78,9 @@ describe('VerifyEmailForm', () => {
 
     await enterCode(user, '1234 5678');
 
-    expect(await screen.findByRole('heading', { name: testUser.displayName! })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Alice Liddell!' }),
+    ).toBeInTheDocument();
     expect(bodies).toEqual([
       { username: testUser.username, password: TEST_PASSWORD, code: VERIFICATION_CODE },
     ]);
