@@ -9,7 +9,7 @@ What the app does for its users, screen by screen. How it is built is in [archit
 - An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
 - **Confirming the email address:** while an ADMIN requires it (Settings > System), registering shows a code screen instead of signing in: the API emails an 8-digit code, in the app's language, and the user enters it to sign in. Spaces in a pasted code don't count. Logging in to an account that still waits for its code shows the same screen.
   - Send a new code emails another, which replaces the old one, and then waits a minute before it can be pressed again, as the API sends no code sooner. Right after registering it starts that minute already waiting, and so it does after the email couldn't be sent, as the API stored the new code before it failed.
-  - A wrong code is marked on the field; one that expired, or whose 5 tries are used up, says to ask for a new one. Back returns to the form, empty after registering.
+  - A wrong code is marked on the field; one that expired, or whose 5 tries are used up, says to ask for a new one. Back returns to the form, empty after registering. Registering again with the same username and password replaces the account still waiting for its code, so a mistyped email address can be corrected at once.
   - The code screen keeps the username and password in memory only: after a reload, logging in again brings it back.
 
 ## Settings
