@@ -1,5 +1,5 @@
 import { useState, type FC, type FormEvent } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
 import { Alert, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -38,13 +38,14 @@ const errorsFrom = (error: unknown, t: TFunction): FieldErrors => {
 };
 
 /**
- * Creates the account and signs in; PublicOnly then shows the profile. While an admin requires
- * email addresses to be confirmed, it asks for the emailed code first. While an admin has
- * turned registration off, the form is greyed out.
+ * Creates the account and signs in; PublicOnly then takes the user where they were going, or to
+ * their profile. While an admin requires email addresses to be confirmed, it asks for the emailed
+ * code first. While an admin has turned registration off, the form is greyed out.
  */
 const RegisterPage: FC = () => {
   const { register } = useAuth();
   const { t } = useTranslation();
+  const location = useLocation();
   const registrationEnabled = useRegistrationEnabled();
   const registrationRefused = useRegistrationRefused();
   const [values, setValues] = useState<RegisterValues>(EMPTY);
@@ -158,7 +159,9 @@ const RegisterPage: FC = () => {
         </Button>
         <Typography variant='body2'>
           {t('register.alreadyRegistered')}{' '}
-          <Link component={RouterLink} to='/login'>
+          {/* The state says where PublicOnly takes the user after logging in. Replaced, as Back to
+              this page would take them there again. */}
+          <Link component={RouterLink} to='/login' state={location.state} replace>
             {t('common.logIn')}
           </Link>
         </Typography>

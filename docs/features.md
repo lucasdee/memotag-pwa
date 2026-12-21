@@ -5,6 +5,7 @@ What the app does for its users, screen by screen. How it is built is in [archit
 ## Signing in and the app bar
 
 - A home screen with Log in and Register, the login and register pages, and the Settings page, where signing in lands. Every other page needs a signed-in user.
+- Opening a page that needs a signed-in user asks to log in first, then shows that page. Registering instead leads there too, with or without the emailed code.
 - Signed-in pages have an app bar with the Memotag logo, dark in every theme so the logo reads on it, and links to Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu. Log out asks first ("Do you want to log out?").
 - An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
 - **Confirming the email address:** while an ADMIN requires it (Settings > System), registering shows a code screen instead of signing in: the API emails an 8-digit code, in the app's language, and the user enters it to sign in. Spaces in a pasted code don't count. Logging in to an account that still waits for its code shows the same screen.
@@ -70,7 +71,7 @@ A switch the browser can't support is greyed out and says why (see [Browser supp
 - **New memo** opens the memo once it is created, in place of the form, so Back returns to where you came from.
 - **The editor** (`/memos/<uuid>/edit`) changes the title, content and tags. USERs, who can't edit, are sent from the editor's address to the memo's page.
 - **Make a copy,** on any memo shared with you, opens a new memo with its title (as "… (copy)"), content and tags. The copy counts as unsaved changes until it is created.
-- **Share into Memotag** from other apps: the installed app is in the system's share menu for text, links, and `.md` and `.txt` files. What is shared opens a new memo with it, unsaved until it is created; signed out, you log in first.
+- **Share into Memotag** from other apps: the installed app is in the system's share menu for text, links, and `.md` and `.txt` files. What is shared opens a new memo with it, unsaved until it is created; signed out, you log in or register first.
   - A shared page becomes a link named by the page's title, `[title](link)`, and the memo gets that title. A link inside a sentence, one of several, or one shared without a title stays as it is.
   - Text without a title leaves the title for you to type. Its line breaks are kept.
   - A file's memo is titled with the file's name. Several files shared at once become one memo.

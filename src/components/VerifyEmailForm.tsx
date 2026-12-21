@@ -22,9 +22,9 @@ type Props = {
 };
 
 /**
- * Asks for the code emailed to a new account, and signs in with it; PublicOnly then shows the
- * profile. The credentials stay in memory only: a reload ends here, and logging in again comes
- * back to this screen.
+ * Asks for the code emailed to a new account, and signs in with it; PublicOnly then takes the user
+ * where they were going, or to their profile. The credentials stay in memory only: a reload ends
+ * here, and logging in again comes back to this screen.
  */
 const VerifyEmailForm: FC<Props> = ({ credentials, email, justSent = false, onCancel }) => {
   const { verifyEmail, resendVerificationCode } = useAuth();
