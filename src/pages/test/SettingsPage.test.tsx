@@ -12,8 +12,11 @@ import { stubScreenWidth } from '../../test/matchMedia';
 import { stubWakeLock, unstubWakeLock } from '../../test/wakeLock';
 import {
   KEEP_SCREEN_ON_KEY,
+  SCREEN_SAVER_BOUNCE_KEY,
   SCREEN_SAVER_DELAY_KEY,
+  SCREEN_SAVER_EXACT_KEY,
   SCREEN_SAVER_KEY,
+  SCREEN_SAVER_SHOW_BEST_KEY,
   SHOW_BATTERY_KEY,
   SHOW_CLOCK_KEY,
 } from '../../hooks/useStoredFlag';
@@ -308,6 +311,37 @@ describe('SettingsPage', () => {
       expect(toggle()).not.toBeChecked();
       await user.click(keepOn);
       expect(toggle()).toBeChecked();
+    });
+
+    it('bounces the logo once turned on, with its own settings shown only then', async () => {
+      const { user } = await renderSettings('/settings/local');
+      const bounce = screen.getByRole('switch', { name: 'Bouncing logo' });
+      const best = () => screen.queryByRole('switch', { name: 'Show the best score' });
+      const exact = () => screen.queryByRole('switch', { name: 'Count only exact corner hits' });
+
+      // Set while the screen saver is off too, for Preview.
+      expect(bounce).toBeEnabled();
+      expect(bounce).not.toBeChecked();
+      expect(best()).not.toBeInTheDocument();
+      expect(exact()).not.toBeInTheDocument();
+      // Below the screen saver's switch and above the time.
+      expect(toggle().compareDocumentPosition(bounce)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(bounce.compareDocumentPosition(delay())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      await user.click(bounce);
+      expect(localStorage.getItem(SCREEN_SAVER_BOUNCE_KEY)).toBe('on');
+      expect(best()).toBeChecked();
+      expect(exact()).not.toBeChecked();
+      expect(exact()).toHaveAccessibleDescription(/have a best score of their own/);
+
+      await user.click(best()!);
+      await user.click(exact()!);
+      expect(localStorage.getItem(SCREEN_SAVER_SHOW_BEST_KEY)).toBe('off');
+      expect(localStorage.getItem(SCREEN_SAVER_EXACT_KEY)).toBe('on');
+
+      await user.click(bounce);
+      expect(best()).not.toBeInTheDocument();
+      expect(exact()).not.toBeInTheDocument();
     });
 
     it('starts after 5 minutes, or another time from the list', async () => {

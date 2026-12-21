@@ -12,7 +12,10 @@ import { useThemePreference } from '../theme/useThemePreference';
 import { useEditorMode, type EditorMode } from '../components/markdown/useEditorMode';
 import {
   KEEP_SCREEN_ON_KEY,
+  SCREEN_SAVER_BOUNCE_KEY,
+  SCREEN_SAVER_EXACT_KEY,
   SCREEN_SAVER_KEY,
+  SCREEN_SAVER_SHOW_BEST_KEY,
   SHOW_BATTERY_KEY,
   SHOW_CLOCK_KEY,
   useStoredFlag,
@@ -49,6 +52,10 @@ const LocalSettingsPage: FC = () => {
   const [keepScreenOn, setKeepScreenOn] = useStoredFlag(KEEP_SCREEN_ON_KEY);
   const [screenSaver, setScreenSaver] = useStoredFlag(SCREEN_SAVER_KEY);
   const { delay, setDelay, delays } = useScreenSaverDelay();
+  // Not greyed out with the screen saver, as they change what Preview shows.
+  const [bounce, setBounce] = useStoredFlag(SCREEN_SAVER_BOUNCE_KEY);
+  const [showBest, setShowBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
+  const [exactCorners, setExactCorners] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
   const canShowBattery = batterySupported();
   const canKeepScreenOn = wakeLockSupported();
   // Without Keep the screen on, the device turns the screen off by itself. The switch shows off
@@ -118,6 +125,28 @@ const LocalSettingsPage: FC = () => {
           onChange={setScreenSaver}
           disabled={!canUseScreenSaver}
         />
+        <SwitchSetting
+          label={t('localSettings.screenSaverBounce')}
+          help={t('localSettings.screenSaverBounceHelp')}
+          checked={bounce}
+          onChange={setBounce}
+        />
+        {bounce && (
+          <Stack spacing={2} sx={{ pl: 4 }}>
+            <SwitchSetting
+              label={t('localSettings.screenSaverShowBest')}
+              help={t('localSettings.screenSaverShowBestHelp')}
+              checked={showBest}
+              onChange={setShowBest}
+            />
+            <SwitchSetting
+              label={t('localSettings.screenSaverExactCorners')}
+              help={t('localSettings.screenSaverExactCornersHelp')}
+              checked={exactCorners}
+              onChange={setExactCorners}
+            />
+          </Stack>
+        )}
         {/* On phones the button doesn't fit beside the list, and goes below it. */}
         <Stack direction='row' useFlexGap spacing={2} sx={{ flexWrap: 'wrap' }}>
           <TextField

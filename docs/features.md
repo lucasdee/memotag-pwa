@@ -58,6 +58,10 @@ Everything on this tab is remembered on the device, not the account.
   - It covers the whole window in black, with the logo, the time, the date and the battery level (as in the app bar, whether or not that is on), dimmed. Every minute they move to a random spot, a little both across and up or down, and never closer than 16 px to an edge.
   - A click, a tap, any key or Android's Back button (in Chromium-based browsers) closes it, and does nothing else on the page underneath, which stays as it was.
   - When a new version is ready, it says "Update available"; the notice with Reload and Later is underneath.
+  - **Bouncing logo** (off by default) mimics an old DVD player instead: the logo (`logo512.png`, a quarter of the screen's shorter side) bounces from edge to edge at a random angle, and a number in the centre counts its corner hits, from 0 each time. Nothing else shows, an update included. Its switches show only while it is on, and stay on while the screen saver is off, as they change what Preview shows:
+    - **Show the best score** (on by default) adds the most corner hits on the device under the count.
+    - **Count only exact corner hits** (off by default): otherwise, hitting one edge within 4% of the logo's size of the other counts too, about one in every few minutes. Exact hits, both edges in the same frame, are rare, and have a best score of their own.
+    - The count lights up when it goes up, and the best score when it is beaten. They move every minute like the normal content.
   - In a browser tab, the browser's own bars stay visible, as a page may enter full screen only right after a click. The installed app has none where the system lets it fill the screen, as Android does.
 - **The version** the app runs, at the end of the tab: the commit it was built from and the commit's date.
 

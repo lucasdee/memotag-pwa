@@ -318,10 +318,16 @@ export default interface Resources {
         "system": "System"
       },
       "screenSaver": "Screen saver",
+      "screenSaverBounce": "Bouncing logo",
+      "screenSaverBounceHelp": "Instead of the time and date, the logo bounces from edge to edge, as on an old DVD player, and the number in the centre counts how often it hits a corner.",
       "screenSaverDelay": "Start after",
+      "screenSaverExactCorners": "Count only exact corner hits",
+      "screenSaverExactCornersHelp": "Otherwise, the logo hitting one edge a few pixels before the other counts too. Exact hits are rare, as on the real players, and have a best score of their own.",
       "screenSaverHelp": "After a time without activity, a black screen with the time, date and battery level protects the screen from burn-in. Click it or press any key to close it.",
       "screenSaverNeedsScreenOn": "Turn on “Keep the screen on” to use the screen saver.",
       "screenSaverPreview": "Preview",
+      "screenSaverShowBest": "Show the best score",
+      "screenSaverShowBestHelp": "The most corner hits on this device so far, under the count.",
       "showBattery": "Show the battery level in the top bar",
       "showBatteryHelp": "Shown above the date and time. A computer at 100% and charging doesn’t show it, as one without a battery reports the same.",
       "showClock": "Show the date and time in the top bar",
@@ -473,6 +479,10 @@ export default interface Resources {
       "removeTitle": "Remove {{user}}?"
     },
     "screenSaver": {
+      "best": "Best: {{value, number}}",
+      "corners_one": "{{count, number}} corner hit",
+      "corners_other": "{{count, number}} corner hits",
+      "count": "{{value, number}}",
       "label": "Screen saver",
       "updateAvailable": "Update available"
     },
