@@ -77,6 +77,32 @@ test.describe('email confirmation', () => {
     await expect(visitor).toHaveURL(/\/settings\/profile$/);
   });
 
+  test('a mistyped address is corrected by going back and registering again', async ({
+    newUser,
+    pageFor,
+    errors,
+  }) => {
+    const visitor = await pageFor(null, 'visitor');
+    const user = newUser('typo');
+    // Another domain, not a longer name: Mailpit's search also finds addresses that contain it.
+    const mistyped = user.email.replace(/com$/, 'org');
+    await visitor.goto('/register');
+    errors.allow(/^\[visitor\] POST \/auth\/login -> 403$/);
+
+    await fillRegisterForm(visitor, { ...user, email: mistyped });
+    await expect(visitor.getByText(`We sent an 8-digit code to ${mistyped}.`)).toBeVisible();
+
+    await visitor.getByRole('button', { name: 'Back' }).click();
+    // The same username and password: the API replaces the account still waiting for its code.
+    await fillRegisterForm(visitor, user);
+    await expect(visitor.getByText(`We sent an 8-digit code to ${user.email}.`)).toBeVisible();
+
+    const { code } = await verificationEmail(user.email);
+    await enterCode(visitor, code);
+    await expect(visitor.getByRole('heading', { name: shownName(user) })).toBeVisible();
+    await expect(visitor.getByText(user.email)).toBeVisible();
+  });
+
   test('logging in asks for the code, and a new code replaces the old one', async ({
     createUser,
     pageFor,
