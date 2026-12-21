@@ -20,6 +20,17 @@ const nameLink = (text: string, title: string) =>
     : text;
 
 /**
+ * The title for a share. With a selection and the link to it (`#:~:text=`), which comes last,
+ * Chrome on Android may send "Including link: https://example.com/", in the phone's language,
+ * instead of the page's title. Such a share is titled with the site's name.
+ */
+const shareTitle = (title: string, content: string) => {
+  const link = content.split(/\s+/).at(-1) ?? '';
+  const [, address, site] = /^(https?:\/\/(?:www\.)?([^/]+)\/).*#:~:text=/.exec(link) ?? [];
+  return cutTitle(address && title.includes(address) ? site : title.replace(/\s+/g, ' '));
+};
+
+/**
  * Makes single line breaks markdown's hard ones, which would otherwise show as a space. Two
  * spaces rather than a backslash, which would show at the end of a list item.
  */
@@ -52,11 +63,11 @@ export const shareTargetValues = async (form: FormData): Promise<MemoValues> => 
     };
   }
 
-  const title = cutTitle(get('title').replace(/\s+/g, ' '));
   // Android has no field for the link: it comes in the text, or from some apps in the title.
   const url = get('url');
   const content = text.split(/\s+/).includes(url) ? text : [text, url].filter(Boolean).join('\n\n');
   if (!content) return { title: '', content: get('title'), tags: [] };
+  const title = shareTitle(get('title'), content);
   return { title, content: keepLineBreaks(nameLink(content, title)), tags: [] };
 };
 

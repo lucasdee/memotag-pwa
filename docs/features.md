@@ -73,6 +73,7 @@ A switch the browser can't support is greyed out and says why (see [Browser supp
 - **Make a copy,** on any memo shared with you, opens a new memo with its title (as "… (copy)"), content and tags. The copy counts as unsaved changes until it is created.
 - **Share into Memotag** from other apps: the installed app is in the system's share menu for text, links, and `.md` and `.txt` files. What is shared opens a new memo with it, unsaved until it is created; signed out, you log in or register first.
   - A shared page becomes a link named by the page's title, `[title](link)`, and the memo gets that title. A link inside a sentence, one of several, or one shared without a title stays as it is.
+  - A selection shared from Chrome on Android with the link to it is named by the site, such as `example.com`, when Chrome doesn't send the page's title with it.
   - Text without a title leaves the title for you to type. Its line breaks are kept.
   - A file's memo is titled with the file's name. Several files shared at once become one memo.
   - An unsaved new memo is added to rather than replaced (see [Never losing work](#never-losing-work)).

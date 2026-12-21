@@ -49,6 +49,27 @@ describe('shareTargetValues', () => {
       );
     });
 
+    it.each([
+      ['in Polish', 'W tym link: https://example.com/', 'https://example.com/a'],
+      ['in Japanese', 'リンク: https://example.com/ を含む', 'https://example.com/a'],
+      ['without “www.”', 'W tym link: https://www.example.com/', 'https://www.example.com/a'],
+    ])('names a selection by its site for Chrome’s own title, %s', async (_case, title, page) => {
+      const link = `${page}#:~:text=some`;
+
+      expect(await values({ title, text: `"some words"\n ${link}` })).toEqual({
+        title: 'example.com',
+        content: `"some words"  \n[example.com](${link})`,
+        tags: [],
+      });
+    });
+
+    it.each([
+      ['a page', 'About https://example.com/', 'https://example.com/a'],
+      ['a selection', 'About https://other.example/', 'https://example.com/a#:~:text=some'],
+    ])('keeps the title of %s that has an address in it', async (_case, title, text) => {
+      expect((await values({ title, text })).title).toBe(title);
+    });
+
     it('escapes what markdown would read in a title or an address', async () => {
       const shared = { title: '[Solved] a_b *c* $& `d`', text: 'https://example.com/A_(b)' };
 
