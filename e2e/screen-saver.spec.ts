@@ -85,6 +85,68 @@ test.describe('screen saver', () => {
     await expect(dialog).toBeVisible();
   });
 
+  test('bounces the logo, counting corner hits and keeping the best score', async ({
+    createUser,
+    pageFor,
+  }) => {
+    const page = await pageFor(await createUser('alice'));
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.clock.install();
+    await page.goto('/settings/local');
+    const count = saver(page).getByRole('img', { name: /corner/ });
+    const logo = saver(page).getByRole('img', { name: 'Memotag' });
+    /**
+     * Opens Preview with the logo heading up and to the left at 45°, `left` and `top` pixels
+     * from those edges: it is a quarter of 720 px, with a transparent border of a 32nd of that.
+     */
+    const preview = async (left: number, top: number) => {
+      await page.evaluate(
+        ([left, top]) => {
+          const border = 180 / 32;
+          const random = [0.5, 0.2, 0.2, left / (1100 + 2 * border), top / (540 + 2 * border)];
+          // Over and over: the dev server's StrictMode starts the logo twice.
+          let calls = 0;
+          Math.random = () => random[calls++ % random.length];
+        },
+        [left, top],
+      );
+      await page.getByRole('button', { name: 'Preview' }).click();
+      await expect(logo).toHaveAttribute('src', '/logo512.png');
+    };
+
+    await toggle(page, 'Bouncing logo').click();
+    await expect(toggle(page, 'Show the best score')).toBeChecked();
+    await preview(100, 100);
+    await expect(count).toHaveAccessibleName('0 corner hits');
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    const { width, height } = (await logo.boundingBox())!;
+    expect(width).toBeCloseTo(180);
+    expect(height).toBeCloseTo(180);
+
+    // 100 px at 15% of 720 a second, at 45°, takes about 1.3 s.
+    await page.clock.runFor(2000);
+    await expect(count).toHaveAccessibleName('1 corner hit');
+    await expect(saver(page).getByText('Best: 1')).toBeVisible();
+    // Bounced off the corner, and still on the screen.
+    const box = (await logo.boundingBox())!;
+    expect(box.x).toBeGreaterThan(-6);
+    expect(box.y).toBeGreaterThan(-6);
+    await saver(page).click();
+
+    // The best score stays for the next screen saver; exact hits have their own.
+    await preview(300, 200);
+    await expect(count).toHaveAccessibleName('0 corner hits');
+    await expect(saver(page).getByText('Best: 1')).toBeVisible();
+    await saver(page).click();
+    await toggle(page, 'Count only exact corner hits').click();
+    await preview(100, 103);
+    await page.clock.runFor(3000);
+    await expect(count).toHaveAccessibleName('0 corner hits');
+    await expect(saver(page).getByText('Best: 0')).toBeVisible();
+  });
+
   for (const { locale, preview, name } of [
     { locale: 'en-US', preview: 'Preview', name: 'Screen saver' },
     { locale: 'pl-PL', preview: 'Podgląd', name: 'Wygaszacz ekranu' },

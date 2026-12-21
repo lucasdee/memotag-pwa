@@ -262,13 +262,23 @@
     "screenSaver": "Screen saver",
     "screenSaverHelp": "After a time without activity, a black screen with the time, date and battery level protects the screen from burn-in. Click it or press any key to close it.",
     "screenSaverNeedsScreenOn": "Turn on “Keep the screen on” to use the screen saver.",
+    "screenSaverBounce": "Bouncing logo",
+    "screenSaverBounceHelp": "Instead of the time and date, the logo bounces from edge to edge, as on an old DVD player, and the number in the centre counts how often it hits a corner.",
+    "screenSaverShowBest": "Show the best score",
+    "screenSaverShowBestHelp": "The most corner hits on this device so far, under the count.",
+    "screenSaverExactCorners": "Count only exact corner hits",
+    "screenSaverExactCornersHelp": "Otherwise, the logo hitting one edge a few pixels before the other counts too. Exact hits are rare, as on the real players, and have a best score of their own.",
     "screenSaverDelay": "Start after",
     "screenSaverPreview": "Preview",
     "version": "Version {{commit}}, {{date}}"
   },
   "screenSaver": {
     "label": "Screen saver",
-    "updateAvailable": "Update available"
+    "updateAvailable": "Update available",
+    "count": "{{value, number}}",
+    "corners_one": "{{count, number}} corner hit",
+    "corners_other": "{{count, number}} corner hits",
+    "best": "Best: {{value, number}}"
   },
   "systemSettings": {
     "loading": "Loading system settings",

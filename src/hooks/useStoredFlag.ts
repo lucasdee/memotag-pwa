@@ -11,6 +11,16 @@ export const KEEP_SCREEN_ON_KEY = 'keepScreenOn';
 export const SCREEN_SAVER_KEY = 'screenSaver';
 /** After how many minutes without activity the screen saver starts on this device. */
 export const SCREEN_SAVER_DELAY_KEY = 'screenSaverDelay';
+/** Whether the screen saver bounces the logo across the screen, as an old DVD player did. */
+export const SCREEN_SAVER_BOUNCE_KEY = 'screenSaverBounce';
+/** Whether the bouncing logo's best count of corner hits shows; on until turned off. */
+export const SCREEN_SAVER_SHOW_BEST_KEY = 'screenSaverShowBest';
+/** Whether the bouncing logo counts only exact corner hits, rather than near ones. */
+export const SCREEN_SAVER_EXACT_KEY = 'screenSaverExactCorners';
+/** The best count of corner hits on this device, near ones counted (a number, not a flag). */
+export const SCREEN_SAVER_BEST_KEY = 'screenSaverBest';
+/** The best count of exact corner hits on this device (a number, not a flag). */
+export const SCREEN_SAVER_BEST_EXACT_KEY = 'screenSaverBestExact';
 /** Whether shopping lists group their items by category on this device; on until turned off. */
 export const GROUP_BY_CATEGORY_KEY = 'shoppingGroupByCategory';
 

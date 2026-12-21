@@ -1,13 +1,24 @@
-import { useEffect, useRef, useState, type FC } from 'react';
+import { useCallback, useEffect, useRef, useState, type FC } from 'react';
 import { Box, GlobalStyles, Stack } from '@mui/material';
+import { keyframes } from '@mui/material/styles';
 import { yellow } from '@mui/material/colors';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useTranslation } from 'react-i18next';
 import { useBatteryLevel } from '../hooks/useBatteryLevel';
 import { useNow } from '../hooks/useNow';
 import { useScreenSaver } from '../hooks/useScreenSaver';
+import {
+  SCREEN_SAVER_BEST_EXACT_KEY,
+  SCREEN_SAVER_BEST_KEY,
+  SCREEN_SAVER_BOUNCE_KEY,
+  SCREEN_SAVER_EXACT_KEY,
+  SCREEN_SAVER_SHOW_BEST_KEY,
+  useStoredFlag,
+} from '../hooks/useStoredFlag';
 import { formatDay, formatTime } from '../utils/format';
+import { readStored, writeStored } from '../utils/storage';
 import BatteryLevel from './BatteryLevel';
+import BouncingLogo from './BouncingLogo';
 
 declare global {
   interface Window {
@@ -33,15 +44,117 @@ const nextOffset = (from: number) => {
   return next;
 };
 
+/** The size of the clock, and of the bouncing logo's count. */
+const BIG = { fontSize: 'min(16vw, 28vh)', fontWeight: 300, lineHeight: 1 };
+
+/** Lights a number up, then dims it to the screen saver's 0.6 again. */
+const flash = keyframes`
+  from { opacity: 1; text-shadow: 0 0 0.2em #fff; }
+  to { opacity: 0.6; }
+`;
+
+/** Dimmed, and lit up for a moment when `lit`: less light wears the screen less. */
+const dimmed = (lit: boolean) => ({
+  opacity: 0.6,
+  animation: lit ? `${flash} 1.5s ease-out` : 'none',
+});
+
 type Props = {
   /** Whether a new version of the app waits for a reload. */
   updateReady: boolean;
 };
 
-const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) => {
+/** The normal screen saver's content: the logo, time, date and battery level, and any update. */
+const Clock: FC<Props> = ({ updateReady }) => {
   const { t } = useTranslation();
   const now = useNow();
   const battery = useBatteryLevel(true);
+
+  return (
+    <>
+      <Box
+        component='img'
+        src='/logo.svg'
+        alt={t('common.appName')}
+        sx={{ height: '1.75em', aspectRatio: '2480 / 512' }}
+      />
+      <Box component='time' dateTime={now.toISOString()} sx={{ ...BIG, whiteSpace: 'nowrap' }}>
+        {formatTime(now)}
+      </Box>
+      <div>{formatDay(now)}</div>
+      {battery && <BatteryLevel battery={battery} />}
+      {updateReady && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            mt: '0.75em',
+            px: 1,
+            py: 0.5,
+            border: 1,
+            borderRadius: 1,
+            // The logo's yellow.
+            color: yellow[600],
+          }}
+        >
+          <RefreshIcon aria-hidden sx={{ fontSize: 'calc(4em / 3)' }} />
+          {t('screenSaver.updateAvailable')}
+        </Box>
+      )}
+    </>
+  );
+};
+
+type CountProps = {
+  /** How many corners the logo has hit since the screen saver opened. */
+  count: number;
+  /** Whether only exact corner hits count, which have a best score of their own. */
+  exact: boolean;
+};
+
+/**
+ * The bouncing logo's count of corner hits, which lights up when it goes up, and the best count
+ * on this device, which lights up when beaten, if it is turned on.
+ */
+const CornerCount: FC<CountProps> = ({ count, exact }) => {
+  const { t } = useTranslation();
+  const [showBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
+  const bestKey = exact ? SCREEN_SAVER_BEST_EXACT_KEY : SCREEN_SAVER_BEST_KEY;
+  // The best before this screen saver: anything else stored counts as none.
+  const [before] = useState(() => Math.max(Number.parseInt(readStored(bestKey) ?? '', 10) || 0, 0));
+  const best = Math.max(before, count);
+
+  useEffect(() => {
+    if (count > before) writeStored(bestKey, String(count));
+  }, [count, before, bestKey]);
+
+  return (
+    <>
+      {/* Keyed, so it lights up again with every change. */}
+      <Box
+        key={`count${count}`}
+        role='img'
+        aria-label={t('screenSaver.corners', { count })}
+        sx={{ ...BIG, ...dimmed(count > 0) }}
+      >
+        {t('screenSaver.count', { value: count })}
+      </Box>
+      {showBest && (
+        <Box key={`best${best}`} sx={dimmed(best > before)}>
+          {t('screenSaver.best', { value: best })}
+        </Box>
+      )}
+    </>
+  );
+};
+
+const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) => {
+  const { t } = useTranslation();
+  const [bounce] = useStoredFlag(SCREEN_SAVER_BOUNCE_KEY);
+  const [exact] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
+  const [corners, setCorners] = useState(0);
+  const countCorner = useCallback(() => setCorners((count) => count + 1), []);
   const root = useRef<HTMLDivElement>(null);
   // From the centre.
   const [[x, y], setSpot] = useState([0, 0]);
@@ -117,56 +230,31 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
           maxWidth: `calc(${100 - 2 * SHIFT}vw - 32px)`,
           fontSize: 'clamp(16px, min(5vw, 5vh), 32px)',
           lineHeight: 1.2,
-          // Dimmed: less light wears the screen less, and is easier on the eyes at night.
-          opacity: 0.6,
+          // Dimmed: less light wears the screen less, and is easier on the eyes at night. The
+          // count dims itself, so it can light up.
+          opacity: bounce ? 1 : 0.6,
           transition: 'transform 1s ease-in-out',
           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         }}
       >
-        <Box
-          component='img'
-          src='/logo.svg'
-          alt={t('common.appName')}
-          sx={{ height: '1.75em', aspectRatio: '2480 / 512' }}
-        />
-        <Box
-          component='time'
-          dateTime={now.toISOString()}
-          sx={{ fontSize: 'min(16vw, 28vh)', fontWeight: 300, lineHeight: 1, whiteSpace: 'nowrap' }}
-        >
-          {formatTime(now)}
-        </Box>
-        <div>{formatDay(now)}</div>
-        {battery && <BatteryLevel battery={battery} />}
-        {updateReady && (
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.5,
-              mt: '0.75em',
-              px: 1,
-              py: 0.5,
-              border: 1,
-              borderRadius: 1,
-              // The logo's yellow.
-              color: yellow[600],
-            }}
-          >
-            <RefreshIcon aria-hidden sx={{ fontSize: 'calc(4em / 3)' }} />
-            {t('screenSaver.updateAvailable')}
-          </Box>
+        {bounce ? (
+          <CornerCount count={corners} exact={exact} />
+        ) : (
+          <Clock updateReady={updateReady} />
         )}
       </Stack>
+      {bounce && <BouncingLogo exact={exact} onCorner={countCorner} />}
     </Box>
   );
 };
 
 /**
  * The screen saver: the logo, time, date and battery level, dimmed on a black screen, moving
- * every minute to a random spot. It starts after a time without activity (useScreenSaver) and
- * closes on a click, a key or Android's Back button. Not an MUI Modal, whose focus trap would
- * compete with that of a dialog left open underneath. Render it once.
+ * every minute to a random spot. In its bouncing mode, the logo bounces across the screen
+ * instead, and the count of its corner hits moves every minute in the same way. It starts after
+ * a time without activity (useScreenSaver) and closes on a click, a key or Android's Back
+ * button. Not an MUI Modal, whose focus trap would compete with that of a dialog left open
+ * underneath. Render it once.
  */
 const ScreenSaver: FC<Props> = ({ updateReady }) => {
   const [open, close] = useScreenSaver();
