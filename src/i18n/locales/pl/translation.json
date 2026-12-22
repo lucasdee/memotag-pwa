@@ -383,7 +383,8 @@
     "COSMETICS_HYGIENE": "Kosmetyki i higiena osobista",
     "PAPER_PRODUCTS": "Artykuły papierowe",
     "BABY": "Dla dzieci",
-    "PETS": "Dla zwierząt"
+    "PETS": "Dla zwierząt",
+    "ELECTRONICS": "Elektronika"
   },
   "categorySettings": {
     "loading": "Wczytywanie kategorii",

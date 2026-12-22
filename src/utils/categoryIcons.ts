@@ -13,6 +13,7 @@ import coldCuts from '../assets/categoryIcons/cold-cuts.svg';
 import cosmeticsHygiene from '../assets/categoryIcons/cosmetics-hygiene.svg';
 import dairy from '../assets/categoryIcons/dairy.svg';
 import drinks from '../assets/categoryIcons/drinks.svg';
+import electronics from '../assets/categoryIcons/electronics.svg';
 import fishSeafood from '../assets/categoryIcons/fish-seafood.svg';
 import frozen from '../assets/categoryIcons/frozen.svg';
 import fruit from '../assets/categoryIcons/fruit.svg';
@@ -59,6 +60,7 @@ export const ICON_FILES = {
   PAPER_PRODUCTS: paperProducts,
   BABY: baby,
   PETS: pets,
+  ELECTRONICS: electronics,
 } as const satisfies Record<CategoryIcon, string>;
 
 /** The icons a category can have, in the order the picker offers them. */
@@ -91,6 +93,7 @@ const ICON_LABELS = {
   PAPER_PRODUCTS: 'categoryIcons.PAPER_PRODUCTS',
   BABY: 'categoryIcons.BABY',
   PETS: 'categoryIcons.PETS',
+  ELECTRONICS: 'categoryIcons.ELECTRONICS',
 } as const satisfies Record<CategoryIcon, string>;
 
 /** What an icon shows: "Fruit", "Owoce". */

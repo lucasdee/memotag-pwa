@@ -355,7 +355,8 @@
     "COSMETICS_HYGIENE": "Cosmetics and personal care",
     "PAPER_PRODUCTS": "Paper products",
     "BABY": "For children",
-    "PETS": "For pets"
+    "PETS": "For pets",
+    "ELECTRONICS": "Electronics"
   },
   "categorySettings": {
     "loading": "Loading categories",

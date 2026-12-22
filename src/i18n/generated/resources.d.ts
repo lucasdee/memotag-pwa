@@ -126,6 +126,7 @@ export default interface Resources {
       "COSMETICS_HYGIENE": "Cosmetics and personal care",
       "DAIRY": "Dairy",
       "DRINKS": "Drinks",
+      "ELECTRONICS": "Electronics",
       "FISH_SEAFOOD": "Fish and seafood",
       "FROZEN": "Frozen food",
       "FRUIT": "Fruit",
