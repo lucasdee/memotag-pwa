@@ -41,7 +41,8 @@ export type CategoryIcon =
   | "COSMETICS_HYGIENE"
   | "PAPER_PRODUCTS"
   | "BABY"
-  | "PETS";
+  | "PETS"
+  | "ELECTRONICS";
 
 /**
  * What an item's quantity counts, and what its unit price is per: pieces, kilograms, litres,
