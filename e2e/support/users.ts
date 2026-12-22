@@ -16,8 +16,11 @@ export const USERNAME_PREFIX = 'e2e_';
 /**
  * Test users' passwords follow from their usernames, so the cleanup script can sign in as
  * users a stopped run left behind and delete them. Only ever use this against a test database.
+ * The username is reversed because a password may not contain it. With "Pw-" in front, the
+ * password also has a lowercase and an uppercase letter, a digit (the "2" of "e2e") and a symbol,
+ * and is at least 12 characters long, as the API's password rules require.
  */
-export const passwordFor = (username: string) => `pw-${username}`;
+export const passwordFor = (username: string) => `Pw-${[...username].reverse().join('')}`;
 
 // Unique per worker process: the start time, plus the worker index and a counter per user.
 const run = Date.now().toString(36);

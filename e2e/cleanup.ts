@@ -57,7 +57,8 @@ try {
     }
     console.log(`Deleted ${usernames.length - skipped.length} test users.`);
     if (skipped.length) {
-      // Made before passwords followed from usernames, such as by the old E2E scripts.
+      // Made before passwords followed from usernames, such as by the old E2E scripts, or
+      // before passwordFor changed to meet the API's password rules.
       console.log(`Skipped ${skipped.length} whose password isn't passwordFor(username):`);
       for (const username of skipped) console.log(`  ${username}`);
     }
