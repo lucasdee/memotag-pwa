@@ -6,10 +6,11 @@ import { useTranslation } from 'react-i18next';
 import CenteredCard from '../components/CenteredCard';
 import VerifyEmailForm from '../components/VerifyEmailForm';
 import { useAuth } from '../auth/useAuth';
-import { errorMessage, fieldErrors, hasStatus, isApiError } from '../api/errors';
+import { errorMessage, fieldErrors, hasStatus, isApiError, isRefusedPassword } from '../api/errors';
 import type { LoginRequest } from '../api/types';
 import {
   hasErrors,
+  newPasswordInput,
   validateRegister,
   type FieldErrors,
   type RegisterValues,
@@ -34,6 +35,7 @@ const errorsFrom = (error: unknown, t: TFunction): FieldErrors => {
       ? { username: t('register.usernameTaken') }
       : { email: t('register.emailTaken') };
   }
+  if (isRefusedPassword(error)) return { password: errorMessage(error) };
   return fieldErrors(error);
 };
 
@@ -140,12 +142,15 @@ const RegisterPage: FC = () => {
           label={t('common.password')}
           type='password'
           autoComplete='new-password'
+          slotProps={{ htmlInput: newPasswordInput }}
           {...field('password')}
+          helperText={errors.password ?? t('common.passwordRules')}
         />
         <TextField
           label={t('register.confirmPassword')}
           type='password'
           autoComplete='new-password'
+          slotProps={{ htmlInput: newPasswordInput }}
           {...field('confirmPassword')}
         />
         <Button

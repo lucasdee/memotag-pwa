@@ -12,6 +12,7 @@ import type {
 export type {
   AuthResponse,
   CategoryIcon,
+  ChangePasswordRequest,
   DeleteAccountRequest,
   ErrorCode,
   ErrorResponse,

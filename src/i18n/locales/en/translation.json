@@ -14,7 +14,8 @@
     "logIn": "Log in",
     "register": "Register",
     "logOut": "Log out",
-    "close": "Close"
+    "close": "Close",
+    "passwordRules": "At least 12 characters, with a lowercase and an uppercase letter, a digit and a symbol"
   },
   "nav": {
     "home": "Home",
@@ -105,6 +106,8 @@
     "SHOPPING_LIST_ALREADY_ASSIGNED": "The user is already assigned to the shopping list",
     "SHOPPING_LIST_FULL": "A shopping list can have at most 200 items",
     "SHOPPING_LIST_CURRENCY_LOCKED": "The currency can't change once items have prices",
+    "PASSWORD_TOO_COMMON": "This password is too common, please choose another one",
+    "PASSWORD_BREACHED": "This password has appeared in a data breach, please choose another one",
     "DUPLICATE_VALUE": "A resource with the same unique value already exists",
     "VALUE_TOO_LONG": "A provided value is too long",
     "REFERENCE_MISSING": "A referenced resource does not exist",
@@ -166,9 +169,11 @@
     "enterPassword": "Please enter your password",
     "usernameTooShort": "Please provide a username that is at least 3 characters long",
     "usernameTooLong": "Please provide a username that is at most 64 characters long",
-    "passwordTooShort": "Please provide a password that is at least 6 characters long",
+    "passwordTooShort": "Please provide a password that is at least 12 characters long",
     "passwordTooLong": "Please provide a password that is at most 72 characters long",
     "passwordTooManyBytes": "Please provide a shorter password. It can be at most 72 bytes, and characters such as accented letters or emoji take more than one byte",
+    "passwordTooSimple": "Please provide a password with a lowercase letter, an uppercase letter, a digit and a symbol",
+    "passwordContainsName": "Please provide a password that doesn't contain your username or the first part of your email address",
     "emailInvalid": "Please provide a valid email address",
     "emailTooLong": "Please provide an email address that is at most 128 characters long",
     "codeInvalid": "Please provide the 8-digit code",
@@ -206,7 +211,18 @@
     "saved": "Saved.",
     "saveFailed": "Could not save the change. {{error}}",
     "defaultCurrencyHelp": "The currency of the shopping lists you create. Lists you already have keep theirs.",
+    "changePassword": "Change password",
     "deleteAccount": "Delete account"
+  },
+  "changePassword": {
+    "title": "Change your password",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "signOutOthers": "Sign out other devices",
+    "signOutOthersHelp": "This device stays signed in.",
+    "changed": "Your password has been changed.",
+    "changedSignedOut": "Your password has been changed, and your other devices have been signed out."
   },
   "currency": {
     "label": "Currency",

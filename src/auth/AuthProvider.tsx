@@ -136,6 +136,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
       resendVerificationCode,
       logout,
       deleteAccount,
+      // Nothing to keep: the session's tokens and the user stay as they are.
+      changePassword: authApi.changePassword,
       refreshUser,
       updateProfile,
     }),

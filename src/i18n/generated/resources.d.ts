@@ -23,6 +23,8 @@ export default interface Resources {
       "MEMO_EDIT_FORBIDDEN": "Only the memo's author, ADMINs and MODs can edit it",
       "MEMO_NO_ACCESS": "Memo not found or you do not have access to it",
       "NOT_ASSIGNED": "The user is not assigned to the memo",
+      "PASSWORD_BREACHED": "This password has appeared in a data breach, please choose another one",
+      "PASSWORD_TOO_COMMON": "This password is too common, please choose another one",
       "PRODUCT_NAME_TAKEN": "A product with this name already exists",
       "PRODUCT_NOT_FOUND": "Product not found",
       "REFERENCE_MISSING": "A referenced resource does not exist",
@@ -168,6 +170,16 @@ export default interface Resources {
       "picked": "Picked up {{name}}.",
       "roleDescription": "movable category"
     },
+    "changePassword": {
+      "changed": "Your password has been changed.",
+      "changedSignedOut": "Your password has been changed, and your other devices have been signed out.",
+      "confirm": "Confirm new password",
+      "current": "Current password",
+      "new": "New password",
+      "signOutOthers": "Sign out other devices",
+      "signOutOthersHelp": "This device stays signed in.",
+      "title": "Change your password"
+    },
     "common": {
       "appName": "Memotag",
       "assign": "Assign",
@@ -180,6 +192,7 @@ export default interface Resources {
       "logIn": "Log in",
       "logOut": "Log out",
       "password": "Password",
+      "passwordRules": "At least 12 characters, with a lowercase and an uppercase letter, a digit and a symbol",
       "register": "Register",
       "retry": "Retry",
       "tags": "Tags",
@@ -451,6 +464,7 @@ export default interface Resources {
       "search": "Find a product"
     },
     "profile": {
+      "changePassword": "Change password",
       "defaultCurrencyHelp": "The currency of the shopping lists you create. Lists you already have keep theirs.",
       "deleteAccount": "Delete account",
       "memberSince": "Member since",
@@ -582,9 +596,11 @@ export default interface Resources {
       "enterUsername": "Please enter your username",
       "nameTooLong": "Please provide a name that is at most 64 characters long",
       "nameTooShort": "Please provide a name that is at least 1 character long",
+      "passwordContainsName": "Please provide a password that doesn't contain your username or the first part of your email address",
       "passwordTooLong": "Please provide a password that is at most 72 characters long",
       "passwordTooManyBytes": "Please provide a shorter password. It can be at most 72 bytes, and characters such as accented letters or emoji take more than one byte",
-      "passwordTooShort": "Please provide a password that is at least 6 characters long",
+      "passwordTooShort": "Please provide a password that is at least 12 characters long",
+      "passwordTooSimple": "Please provide a password with a lowercase letter, an uppercase letter, a digit and a symbol",
       "passwordsDiffer": "The passwords do not match",
       "priceInvalid": "Please provide a price such as {{example}}",
       "priceTooHigh": "Please provide a price of at most {{max}}",
