@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { changePassword, login } from './support/api';
 import { fillLoginForm } from './support/auth';
+import { passwordChangedEmail } from './support/mail';
 import { shownName, type RegisteredUser } from './support/users';
 
 const SIGNED_OUT_OTHERS =
@@ -58,6 +59,12 @@ test.describe('changing your password', () => {
       await expect(page.getByText(SIGNED_OUT_OTHERS)).toBeVisible();
       await expect(dialog).toHaveCount(0);
 
+      await test.step('the account is told by email', async () => {
+        const { text } = await passwordChangedEmail(alice.email);
+        expect(text).toContain('Your other devices were signed out.');
+        expect(text).toContain('reply to this email');
+      });
+
       await test.step('another tab of this browser stays signed in', async () => {
         const tab = await page.context().newPage();
         errors.watch(tab, 'laptop tab');
@@ -94,6 +101,9 @@ test.describe('changing your password', () => {
     try {
       await changeInUi(page, alice.password, next, { signOutOthers: false });
       await expect(page.getByText('Your password has been changed.')).toBeVisible();
+      expect((await passwordChangedEmail(alice.email)).text).toContain(
+        'Your other devices stay signed in.',
+      );
 
       await phone.reload();
       await expectProfile(phone, alice);

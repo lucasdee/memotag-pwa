@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { useAuth } from '../../auth/useAuth';
+import i18n from '../../i18n/i18n';
 import ChangePasswordDialog from '../ChangePasswordDialog';
 import { server } from '../../test/server';
 import { TEST_PASSWORD, api, mockApi, testUser } from '../../test/handlers';
@@ -79,7 +80,21 @@ describe('ChangePasswordDialog', () => {
     await vi.waitFor(() => expect(onChanged).toHaveBeenCalledExactlyOnceWith(true));
     expect(mockApi.password).toBe(NEW_PASSWORD);
     expect(mockApi.signedOutOtherDevices).toBe(true);
+    expect(mockApi.passwordChangedEmails).toEqual(['en']);
     expect(screen.getByText('status: authenticated')).toBeInTheDocument();
+  });
+
+  it('has the API email the change in the language the app is in', async () => {
+    const { user, onChanged } = await renderDialog();
+    await user.type(field('Current password'), TEST_PASSWORD);
+    await user.type(field('New password'), NEW_PASSWORD);
+    await user.type(field('Confirm new password'), NEW_PASSWORD);
+
+    await act(() => i18n.changeLanguage('pl'));
+    await user.click(within(dialog()).getByRole('button', { name: 'Zmień hasło' }));
+
+    await vi.waitFor(() => expect(onChanged).toHaveBeenCalledOnce());
+    expect(mockApi.passwordChangedEmails).toEqual(['pl']);
   });
 
   it('keeps the other devices signed in when asked to', async () => {

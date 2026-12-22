@@ -41,7 +41,7 @@ The tabs scroll sideways on phones.
 ### Profile
 
 - The display name and the default currency are changed here. A new account's currency is USD; lists already made keep theirs.
-- **Changing the password** asks for the current one and the new one twice. **Sign out other devices**, on unless unticked, ends every other login, so a password someone else may know leaves no session behind; this browser stays signed in, in all its tabs. Signed-out devices notice when they next refresh their session, a few minutes at most, or at once on a reload. A wrong current password shows on its field, a message confirms the change, and password managers offer to update the saved password (the dialog names the account to them).
+- **Changing the password** asks for the current one and the new one twice. **Sign out other devices**, on unless unticked, ends every other login, so a password someone else may know leaves no session behind; this browser stays signed in, in all its tabs. Signed-out devices notice when they next refresh their session, a few minutes at most, or at once on a reload. A wrong current password shows on its field, a message confirms the change, and password managers offer to update the saved password (the dialog names the account to them). The API then emails the account, in the app's language, when the password changed and whether the other devices were signed out, so an owner who didn't make the change hears of it.
 - **Deleting the account** asks for the password. It deletes the memos and shopping lists the user wrote, the assignments they made, and their access to memos and lists shared with them, then signs them out.
 
 ### This device (Local)

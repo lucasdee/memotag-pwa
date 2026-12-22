@@ -140,6 +140,8 @@ export const mockApi = {
   emailVerified: true,
   /** The language of each email with a code the fake API sent, oldest first. */
   verificationEmails: [] as (string | undefined)[],
+  /** The language of each email about a password change the fake API sent, oldest first. */
+  passwordChangedEmails: [] as (string | undefined)[],
   /** The global roles of `otherUsers`, by uuid; USER when missing. */
   globalRoles: {} as Record<string, Role>,
   /** The shopping categories, in their order. */
@@ -340,6 +342,7 @@ export const resetMockApi = () => {
   mockApi.settings = { ...DEFAULT_SETTINGS };
   mockApi.emailVerified = true;
   mockApi.verificationEmails = [];
+  mockApi.passwordChangedEmails = [];
   mockApi.globalRoles = {};
   mockApi.categories = [];
   mockApi.products = [];
@@ -933,8 +936,8 @@ export const handlers = [
     return HttpResponse.json({ ...target, role });
   }),
 
-  // Like the API: checks the new password, then the current one, and signs out the other devices
-  // unless told not to; this one stays signed in.
+  // Like the API: checks the new password, then the current one, signs out the other devices
+  // unless told not to (this one stays signed in), and then emails the account in `language`.
   http.put(api('/auth/password'), async ({ request }) => {
     if (!isAuthorized(request)) return unauthorized();
     const body = (await request.json()) as ChangePasswordRequest;
@@ -944,6 +947,7 @@ export const handlers = [
     }
     mockApi.password = body.newPassword;
     mockApi.signedOutOtherDevices = body.signOutOtherDevices ?? true;
+    mockApi.passwordChangedEmails.push(body.language);
     return new HttpResponse(null, { status: 204 });
   }),
 

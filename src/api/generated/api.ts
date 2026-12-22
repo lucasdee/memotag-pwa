@@ -1268,6 +1268,11 @@ export interface ChangePasswordRequest {
    * @example true
    */
   signOutOtherDevices?: boolean;
+  /**
+   * The language of the email that tells the account about the change; English unless given.
+   * @example "pl"
+   */
+  language?: EmailLanguage;
 }
 
 export type QueryParamsType = Record<string | number, any>;
