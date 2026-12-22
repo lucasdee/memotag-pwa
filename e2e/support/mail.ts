@@ -37,3 +37,21 @@ export const verificationEmail = async (address: string, previous?: string) => {
     .toBe(true);
   return email!;
 };
+
+/** The text of the newest email to `address` about a password change, once one has arrived. */
+export const passwordChangedEmail = async (address: string) => {
+  let message: Message | undefined;
+  await expect
+    .poll(
+      async () => {
+        message = (await emailsTo(address)).find(({ Subject }) =>
+          /password was changed/.test(Subject),
+        );
+        return message !== undefined;
+      },
+      { message: `an email about a password change to ${address} in Mailpit (e2e/compose.yml)` },
+    )
+    .toBe(true);
+  const response = await fetch(`${MAILPIT_URL}/api/v1/message/${message!.ID}`);
+  return ((await response.json()) as { Text: string }).Text;
+};

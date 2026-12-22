@@ -43,9 +43,10 @@ export type AuthContextValue = {
    */
   deleteAccount: (password: string) => Promise<void>;
   /**
-   * Changes the password after the API checks the current one. This device stays signed in;
-   * unless `signOutOtherDevices` is false, every other one is signed out. Rejects with a 403 for
-   * a wrong current password, or a 422 for a new one the API refuses.
+   * Changes the password after the API checks the current one, which then emails the account
+   * about it, in the app's language. This device stays signed in; unless `signOutOtherDevices` is
+   * false, every other one is signed out. Rejects with a 403 for a wrong current password, or a
+   * 422 for a new one the API refuses.
    */
   changePassword: (request: ChangePasswordRequest) => Promise<void>;
   /**
