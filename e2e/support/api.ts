@@ -93,6 +93,26 @@ export const deleteAccount = async (request: APIRequestContext, user: TestUser) 
 };
 
 /**
+ * Changes the user's password from `user.password` to `newPassword`, keeping their other logins.
+ * Returns false if `user.password` doesn't log in, such as when the change a test would undo
+ * never happened.
+ */
+export const changePassword = async (
+  request: APIRequestContext,
+  user: TestUser,
+  newPassword: string,
+) => {
+  const auth = await login(request, user);
+  if (!auth) return false;
+  const response = await request.put(`${API_URL}/auth/password`, {
+    headers: { ...NEW_CONNECTION, Authorization: `Bearer ${auth.accessToken}` },
+    data: { currentPassword: user.password, newPassword, signOutOtherDevices: false },
+  });
+  if (!response.ok()) throw await failed(`Changing the password of ${user.username}`, response);
+  return true;
+};
+
+/**
  * Calls the API as the user, to set up what a test needs but doesn't test, such as memos
  * that already exist. Logs in once.
  */

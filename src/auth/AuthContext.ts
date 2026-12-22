@@ -1,5 +1,11 @@
 import { createContext } from 'react';
-import type { LoginRequest, RegisterRequest, User, UserUpdateRequest } from '../api/types';
+import type {
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  User,
+  UserUpdateRequest,
+} from '../api/types';
 
 /** `loading` until the app knows whether the refresh-token cookie holds a session. */
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
@@ -36,6 +42,12 @@ export type AuthContextValue = {
    * signed in, if the API refuses, e.g. with a 403 for a wrong password.
    */
   deleteAccount: (password: string) => Promise<void>;
+  /**
+   * Changes the password after the API checks the current one. This device stays signed in;
+   * unless `signOutOtherDevices` is false, every other one is signed out. Rejects with a 403 for
+   * a wrong current password, or a 422 for a new one the API refuses.
+   */
+  changePassword: (request: ChangePasswordRequest) => Promise<void>;
   /**
    * Reads the signed-in user again, e.g. after their global role changed. Keeps them as they
    * were if that fails.

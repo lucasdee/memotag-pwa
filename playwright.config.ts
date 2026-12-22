@@ -67,15 +67,18 @@ export default defineConfig({
     {
       // The tests register many users in a short time: the API's per-IP limits would stop them,
       // and at its usual bcrypt cost every register and login takes ~200 ms of its one thread,
-      // which the workers queue behind. Its emails go to the mail catcher of e2e/compose.yml,
-      // never to a mailbox the API's .env may name: dotenv doesn't override what is set here. A
-      // backend that is already running must have been started with RATE_LIMIT_ENABLED=false,
-      // BCRYPT_COST=4 and these EMAIL_SUPPORT_* settings.
+      // which the workers queue behind. Every new password would also be sent to Have I Been
+      // Pwned: test runs don't depend on an outside service. Its emails go to the mail catcher of
+      // e2e/compose.yml, never to a mailbox the API's .env may name: dotenv doesn't override what
+      // is set here. A backend that is already running must have been started with
+      // RATE_LIMIT_ENABLED=false, BCRYPT_COST=4, PASSWORD_BREACH_CHECK=false and these
+      // EMAIL_SUPPORT_* settings.
       command: process.env.E2E_API_CMD ?? 'npm run dev',
       cwd: process.env.API_DIR ?? '../memotag-api',
       env: {
         RATE_LIMIT_ENABLED: 'false',
         BCRYPT_COST: '4',
+        PASSWORD_BREACH_CHECK: 'false',
         EMAIL_SUPPORT_SMTP_HOST: '127.0.0.1',
         EMAIL_SUPPORT_SMTP_PORT: '1025',
         EMAIL_SUPPORT_USER: 'e2e@example.com',

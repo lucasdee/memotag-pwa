@@ -52,8 +52,8 @@ export type ItemUnit = "PIECE" | "KG" | "L" | "PACK" | "M";
 
 /**
  * Codes for errors that aren't thrown as an AuthError, ForbiddenError, NotFoundError,
- * ConflictError or ServiceUnavailableError: validation, database errors caused by the request's data, malformed
- * requests, rate limits and unexpected errors.
+ * ConflictError, UnprocessableError or ServiceUnavailableError: validation, database errors
+ * caused by the request's data, malformed requests, rate limits and unexpected errors.
  */
 export type HandlerErrorCode =
   | "VALIDATION_FAILED"
@@ -67,6 +67,15 @@ export type HandlerErrorCode =
 
 /** 503 codes: a service the API depends on, such as the mail server, failed. */
 export type ServiceUnavailableErrorCode = "EMAIL_SEND_FAILED";
+
+/**
+ * 422 codes: the request is valid, but a rule that needs more than the field itself refuses it.
+ * They have codes of their own, unlike the field checks' VALIDATION_FAILED, so that clients can
+ * word them in their own language.
+ */
+export type UnprocessableErrorCode =
+  | "PASSWORD_TOO_COMMON"
+  | "PASSWORD_BREACHED";
 
 /** 409 codes: the request clashes with what is already there. */
 export type ConflictErrorCode =
@@ -156,6 +165,7 @@ export type ErrorCode =
   | ForbiddenErrorCode
   | NotFoundErrorCode
   | ConflictErrorCode
+  | UnprocessableErrorCode
   | ServiceUnavailableErrorCode
   | HandlerErrorCode;
 
@@ -1134,9 +1144,13 @@ export interface RegisterRequest {
    */
   username: string;
   /**
-   * @minLength 6
+   * At most 72 bytes, with a lowercase and an uppercase letter, a digit and a symbol, and
+   * neither the username nor the email address's local part in it. A common password with digits
+   * and symbols added (422 `PASSWORD_TOO_COMMON`), or one found in a known data breach (422
+   * `PASSWORD_BREACHED`), is refused.
+   * @minLength 12
    * @maxLength 72
-   * @example "secret123"
+   * @example "Correct-Horse-7"
    */
   password: string;
   /**
@@ -1230,6 +1244,30 @@ export interface ResendVerificationRequest {
    * @example "pl"
    */
   language?: EmailLanguage;
+}
+
+/** Changes your password. */
+export interface ChangePasswordRequest {
+  /**
+   * Your current password.
+   * @minLength 1
+   * @maxLength 72
+   * @example "Correct-Horse-7"
+   */
+  currentPassword: string;
+  /**
+   * The new password, with the same rules as at registration.
+   * @minLength 12
+   * @maxLength 72
+   * @example "Battery-Staple-9"
+   */
+  newPassword: string;
+  /**
+   * Whether every other device is signed out: true unless given. The login whose refresh token
+   * cookie comes with the request stays signed in.
+   * @example true
+   */
+  signOutOtherDevices?: boolean;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -2544,6 +2582,24 @@ export class Api<
       this.request<void, ErrorResponse>({
         path: `/auth/logout`,
         method: "POST",
+        ...params,
+      }),
+
+    /**
+     * @description Changes your password, after checking the current one. The new one follows the same rules as at registration. Unless `signOutOtherDevices` is false, every other device is signed out: the login whose refresh token cookie comes with the request stays, and without the cookie every login ends. Access tokens already issued stay valid until they expire.
+     *
+     * @tags Auth
+     * @name ChangePassword
+     * @request PUT:/auth/password
+     * @secure
+     */
+    changePassword: (data: ChangePasswordRequest, params: RequestParams = {}) =>
+      this.request<void, ErrorResponse>({
+        path: `/auth/password`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: "application/json",
         ...params,
       }),
 

@@ -14,7 +14,8 @@
     "logIn": "Zaloguj się",
     "register": "Zarejestruj się",
     "logOut": "Wyloguj się",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "passwordRules": "Co najmniej 12 znaków, w tym mała i wielka litera, cyfra oraz symbol"
   },
   "nav": {
     "home": "Start",
@@ -105,6 +106,8 @@
     "SHOPPING_LIST_ALREADY_ASSIGNED": "Ten użytkownik ma już dostęp do listy zakupów",
     "SHOPPING_LIST_FULL": "Lista zakupów może mieć najwyżej 200 pozycji",
     "SHOPPING_LIST_CURRENCY_LOCKED": "Nie można zmienić waluty, gdy pozycje mają już ceny",
+    "PASSWORD_TOO_COMMON": "To hasło jest zbyt popularne, wybierz inne",
+    "PASSWORD_BREACHED": "To hasło pojawiło się w wycieku danych, wybierz inne",
     "DUPLICATE_VALUE": "Taka wartość już istnieje",
     "VALUE_TOO_LONG": "Podana wartość jest za długa",
     "REFERENCE_MISSING": "Wskazany zasób nie istnieje",
@@ -170,9 +173,11 @@
     "enterPassword": "Podaj hasło",
     "usernameTooShort": "Nazwa użytkownika musi mieć co najmniej 3 znaki",
     "usernameTooLong": "Nazwa użytkownika może mieć najwyżej 64 znaki",
-    "passwordTooShort": "Hasło musi mieć co najmniej 6 znaków",
+    "passwordTooShort": "Hasło musi mieć co najmniej 12 znaków",
     "passwordTooLong": "Hasło może mieć najwyżej 72 znaki",
     "passwordTooManyBytes": "Podaj krótsze hasło. Może mieć najwyżej 72 bajty, a znaki takie jak litery z ogonkami czy emoji zajmują więcej niż jeden bajt",
+    "passwordTooSimple": "Hasło musi zawierać małą i wielką literę, cyfrę oraz symbol",
+    "passwordContainsName": "Hasło nie może zawierać Twojej nazwy użytkownika ani początku Twojego adresu e-mail",
     "emailInvalid": "Podaj prawidłowy adres e-mail",
     "emailTooLong": "Adres e-mail może mieć najwyżej 128 znaków",
     "codeInvalid": "Podaj 8-cyfrowy kod",
@@ -222,7 +227,18 @@
     "saved": "Zapisano.",
     "saveFailed": "Nie udało się zapisać zmiany. {{error}}",
     "defaultCurrencyHelp": "Waluta list zakupów, które tworzysz. Twoje dotychczasowe listy zachowują swoją.",
+    "changePassword": "Zmień hasło",
     "deleteAccount": "Usuń konto"
+  },
+  "changePassword": {
+    "title": "Zmień hasło",
+    "current": "Obecne hasło",
+    "new": "Nowe hasło",
+    "confirm": "Powtórz nowe hasło",
+    "signOutOthers": "Wyloguj inne urządzenia",
+    "signOutOthersHelp": "To urządzenie pozostanie zalogowane.",
+    "changed": "Hasło zostało zmienione.",
+    "changedSignedOut": "Hasło zostało zmienione, a Twoje pozostałe urządzenia zostały wylogowane."
   },
   "currency": {
     "label": "Waluta",

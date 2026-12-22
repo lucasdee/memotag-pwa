@@ -3,6 +3,7 @@
 // are shown the same way (see fieldErrors in api/errors.ts). In English, the messages
 // are the API's word for word (the catalogs' `validation` texts).
 
+import type { InputHTMLAttributes } from 'react';
 import i18n from '../i18n/i18n';
 import { currencyDigits, formatPrice, priceInput, quantityInput } from './format';
 
@@ -11,6 +12,27 @@ export type FieldErrors<K extends string = string> = Partial<Record<K, string>>;
 
 /** bcrypt, which the API hashes passwords with, only uses the first 72 bytes. */
 const MAX_PASSWORD_BYTES = 72;
+
+/** The API's shortest new password. Login takes shorter ones, set before the rule. */
+const MIN_PASSWORD_LENGTH = 12;
+
+/**
+ * The kinds of characters the API requires in a new password: a lowercase and an uppercase
+ * letter (of any script, so `ą` and `Ł` count), a digit 0–9, and a symbol, which is anything
+ * that is neither a letter nor a digit, spaces and emoji included.
+ */
+const PASSWORD_KINDS = [/\p{Ll}/u, /\p{Lu}/u, /[0-9]/, /[^\p{L}\p{Nd}]/u];
+
+/** Names shorter than this don't count: an email address `ab@…` would forbid every "ab". */
+const MIN_NAME_LENGTH = 3;
+
+/**
+ * The password rules in the `passwordrules` attribute's terms, for new-password fields: Safari
+ * and password managers that read it then suggest passwords the API accepts.
+ */
+export const newPasswordInput = {
+  passwordrules: `minlength: ${MIN_PASSWORD_LENGTH}; required: lower; required: upper; required: digit; required: special;`,
+} as InputHTMLAttributes<HTMLInputElement>;
 
 /** The API's email pattern. */
 const EMAIL_PATTERN = /^(.+)@(.+)\.(.+)$/;
@@ -27,10 +49,33 @@ export const validateUsername = (username: string): string | undefined => {
   if (length > 64) return i18n.t('validation.usernameTooLong');
 };
 
-export const validatePassword = (password: string): string | undefined => {
-  if (password.length < 6) return i18n.t('validation.passwordTooShort');
+/** What a new password may not contain: the username, and the email address before its `@`. */
+export type PasswordNames = { username: string; email: string };
+
+/**
+ * A new password, as the API checks it at registration and when it is changed. The names are
+ * compared ignoring case, in the form the API stores them: the username in NFC, the email in NFC
+ * and lowercased. The API also refuses common passwords and ones found in data breaches, which
+ * only it can tell (`isRefusedPassword`).
+ */
+export const validatePassword = (
+  password: string,
+  { username, email }: PasswordNames,
+): string | undefined => {
+  if (password.length < MIN_PASSWORD_LENGTH) return i18n.t('validation.passwordTooShort');
   if (password.length > 72) return i18n.t('validation.passwordTooLong');
   if (byteLength(password) > MAX_PASSWORD_BYTES) return i18n.t('validation.passwordTooManyBytes');
+  if (!PASSWORD_KINDS.every((kind) => kind.test(password))) {
+    return i18n.t('validation.passwordTooSimple');
+  }
+  const storedEmail = email.normalize('NFC').toLowerCase();
+  const at = storedEmail.lastIndexOf('@');
+  // Without an `@` the email is invalid anyway, and has no local part to compare.
+  const names = [username.normalize('NFC').toLowerCase(), at < 0 ? '' : storedEmail.slice(0, at)];
+  const lowered = password.normalize('NFC').toLowerCase();
+  if (names.some((name) => name.length >= MIN_NAME_LENGTH && lowered.includes(name))) {
+    return i18n.t('validation.passwordContainsName');
+  }
 };
 
 /**
@@ -94,9 +139,26 @@ export const validateRegister = (values: RegisterValues) =>
     username: validateUsername(values.username),
     email: validateEmail(values.email),
     displayName: validateDisplayName(values.displayName),
-    password: validatePassword(values.password),
+    password: validatePassword(values.password, values),
     confirmPassword:
       values.confirmPassword === values.password ? undefined : i18n.t('validation.passwordsDiffer'),
+  });
+
+export type ChangePasswordValues = {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+};
+
+/** The current password only needs filling in: the API decides whether it is right. */
+export const validateChangePassword = (values: ChangePasswordValues, names: PasswordNames) =>
+  compact<keyof ChangePasswordValues>({
+    currentPassword: values.currentPassword ? undefined : i18n.t('validation.enterPassword'),
+    newPassword: validatePassword(values.newPassword, names),
+    confirmPassword:
+      values.confirmPassword === values.newPassword
+        ? undefined
+        : i18n.t('validation.passwordsDiffer'),
   });
 
 export const MAX_TAGS = 10;

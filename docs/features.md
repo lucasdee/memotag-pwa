@@ -6,6 +6,7 @@ What the app does for its users, screen by screen. How it is built is in [archit
 
 - A home screen with Log in and Register, and the login and register pages. Every other page needs a signed-in user. Signing in lands on the [Welcome page](#welcome-page), and so does opening the app while still signed in.
 - Opening a page that needs a signed-in user asks to log in first, then shows that page. Registering instead leads there too, with or without the emailed code.
+- **Passwords**, when registering and when changing one: at least 12 characters, with a lowercase and an uppercase letter, a digit and a symbol (letters with accents count, and so does a space as a symbol), and not containing the username or the part of the email address before the `@`. The field says so before anything is typed, and the app checks it before sending. The API also refuses a common password with digits and symbols added (`Password123!`) and one found in a data breach; that shows on the field too. Logging in still takes passwords set before these rules.
 - Signed-in pages have an app bar with the Memotag logo, which leads to the Welcome page, dark in every theme so the logo reads on it, and links to Home (the Welcome page), Memos, Shopping and Settings, and Log out. On phones and tablets held upright (narrower than 900 px), the links and Log out are in a menu. Log out asks first ("Do you want to log out?").
 - An expired session sends the user to the login page and, after logging in, back to the page they were on. Logging out or deleting the account goes to the home screen.
 - **Confirming the email address:** while an ADMIN requires it (Settings > System), registering shows a code screen instead of signing in: the API emails an 8-digit code, in the app's language, and the user enters it to sign in. Spaces in a pasted code don't count. Logging in to an account that still waits for its code shows the same screen.
@@ -27,19 +28,20 @@ Below each five, a link leads to all of them, which stay sorted by when they wer
 
 ## Settings
 
-| Tab        | Who sees it | What's on it                                                                                                                                 |
-| ---------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Profile    | Everyone    | The account (email, global role, member since, user id), the display name, the default currency of new shopping lists, and Delete account    |
-| Local      | Everyone    | This device's settings: language, theme, editor mode, date and time, battery, keeping the screen on, the screen saver, and the app's version |
-| System     | Everyone    | Allow new users to register, and require them to confirm their email address, which only ADMINs change; ADMINs also see Roles                |
-| Categories | Everyone    | The shopping categories; MODs and ADMINs change them                                                                                         |
-| Products   | Everyone    | Everyone's products; MODs and ADMINs change them                                                                                             |
+| Tab        | Who sees it | What's on it                                                                                                                                               |
+| ---------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Profile    | Everyone    | The account (email, global role, member since, user id), the display name, the default currency of new shopping lists, Change password, and Delete account |
+| Local      | Everyone    | This device's settings: language, theme, editor mode, date and time, battery, keeping the screen on, the screen saver, and the app's version               |
+| System     | Everyone    | Allow new users to register, and require them to confirm their email address, which only ADMINs change; ADMINs also see Roles                              |
+| Categories | Everyone    | The shopping categories; MODs and ADMINs change them                                                                                                       |
+| Products   | Everyone    | Everyone's products; MODs and ADMINs change them                                                                                                           |
 
 The tabs scroll sideways on phones.
 
 ### Profile
 
 - The display name and the default currency are changed here. A new account's currency is USD; lists already made keep theirs.
+- **Changing the password** asks for the current one and the new one twice. **Sign out other devices**, on unless unticked, ends every other login, so a password someone else may know leaves no session behind; this browser stays signed in, in all its tabs. Signed-out devices notice when they next refresh their session, a few minutes at most, or at once on a reload. A wrong current password shows on its field, a message confirms the change, and password managers offer to update the saved password (the dialog names the account to them).
 - **Deleting the account** asks for the password. It deletes the memos and shopping lists the user wrote, the assignments they made, and their access to memos and lists shared with them, then signs them out.
 
 ### This device (Local)

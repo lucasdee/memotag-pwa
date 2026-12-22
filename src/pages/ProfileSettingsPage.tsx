@@ -13,16 +13,18 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/useAuth';
 import { errorMessage, fieldErrors } from '../api/errors';
+import ChangePasswordDialog from '../components/ChangePasswordDialog';
 import CurrencyPicker from '../components/CurrencyPicker';
 import DeleteAccountDialog from '../components/DeleteAccountDialog';
+import { useNotice } from '../hooks/useNotice';
 import { formatDate } from '../utils/format';
 import { validateDisplayName } from '../utils/validation';
 import type { User } from '../api/types';
 
 /**
  * The Settings page's Profile tab: the signed-in user's account, their display name and the
- * default currency of their new shopping lists, which they change here, and Delete account. Only
- * rendered inside RequireAuth, so `user` is set.
+ * default currency of their new shopping lists, which they change here, Change password, and
+ * Delete account. Only rendered inside RequireAuth, so `user` is set.
  */
 const ProfileSettingsPage: FC = () => {
   const { user } = useAuth();
@@ -32,6 +34,8 @@ const ProfileSettingsPage: FC = () => {
 const Profile: FC<{ user: User }> = ({ user }) => {
   const { updateProfile } = useAuth();
   const { t } = useTranslation();
+  const { showNotice, snackbar } = useNotice();
+  const [changingPassword, setChangingPassword] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [displayName, setDisplayName] = useState(user.displayName ?? '');
   const [nameState, setNameState] = useState<{ error?: string; saved?: boolean }>({});
@@ -127,11 +131,29 @@ const Profile: FC<{ user: User }> = ({ user }) => {
       />
       <Divider />
       <div>
+        <Button variant='outlined' onClick={() => setChangingPassword(true)}>
+          {t('profile.changePassword')}
+        </Button>
+      </div>
+      <ChangePasswordDialog
+        open={changingPassword}
+        user={user}
+        onClose={() => setChangingPassword(false)}
+        onChanged={(signedOutOthers) => {
+          setChangingPassword(false);
+          showNotice(
+            signedOutOthers ? t('changePassword.changedSignedOut') : t('changePassword.changed'),
+          );
+        }}
+      />
+      <Divider />
+      <div>
         <Button color='error' variant='outlined' onClick={() => setDeleting(true)}>
           {t('profile.deleteAccount')}
         </Button>
       </div>
       <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
+      {snackbar}
     </Stack>
   );
 };

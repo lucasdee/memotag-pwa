@@ -3,6 +3,7 @@ import { API_URL } from '../config';
 import type {
   AuthResponse,
   CategoryIcon,
+  ChangePasswordRequest,
   DeleteAccountRequest,
   ErrorCode,
   ErrorResponse,
@@ -131,6 +132,8 @@ export const mockApi = {
   lists: [] as MockList[],
   /** Set once `DELETE /users/me` succeeded. */
   accountDeleted: false,
+  /** Whether the last password change signed out the other devices; unset before one. */
+  signedOutOtherDevices: undefined as boolean | undefined,
   /** The system settings, which only a user with the global role ADMIN may change. */
   settings: { ...DEFAULT_SETTINGS } as SystemSettings,
   /** Whether `user`'s email address is confirmed; false once registered while it must be. */
@@ -309,6 +312,22 @@ const storedTags = (tags: string[] = []) =>
  */
 const foldText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+/**
+ * A few of the words the API's common-password check knows. Like there, a password is too common
+ * when its letters alone, ignoring case, spell one: `Password123!` is.
+ */
+const COMMON_PASSWORD_WORDS = ['password', 'qwerty', 'welcome'];
+
+const isCommonPassword = (password: string) =>
+  COMMON_PASSWORD_WORDS.includes(password.toLowerCase().replace(/\P{L}/gu, ''));
+
+const tooCommon = () =>
+  errorResponse(
+    422,
+    'PASSWORD_TOO_COMMON',
+    'This password is too common, please choose another one',
+  );
+
 export const resetMockApi = () => {
   mockApi.session = false;
   mockApi.user = { ...testUser };
@@ -317,6 +336,7 @@ export const resetMockApi = () => {
   mockApi.memos = [];
   mockApi.lists = [];
   mockApi.accountDeleted = false;
+  mockApi.signedOutOtherDevices = undefined;
   mockApi.settings = { ...DEFAULT_SETTINGS };
   mockApi.emailVerified = true;
   mockApi.verificationEmails = [];
@@ -585,6 +605,7 @@ const tagCounts = (tagLists: string[][]) => {
 export const handlers = [
   http.post(api('/auth/register'), async ({ request }) => {
     const body = (await request.json()) as RegisterRequest;
+    if (isCommonPassword(body.password)) return tooCommon();
     if (!mockApi.settings.registrationEnabled)
       return forbidden('REGISTRATION_CLOSED', 'Registration is turned off');
     mockApi.user = {
@@ -910,6 +931,20 @@ export const handlers = [
     if (target.uuid === mockApi.user.uuid) mockApi.user = { ...mockApi.user, role };
     else mockApi.globalRoles[target.uuid] = role;
     return HttpResponse.json({ ...target, role });
+  }),
+
+  // Like the API: checks the new password, then the current one, and signs out the other devices
+  // unless told not to; this one stays signed in.
+  http.put(api('/auth/password'), async ({ request }) => {
+    if (!isAuthorized(request)) return unauthorized();
+    const body = (await request.json()) as ChangePasswordRequest;
+    if (isCommonPassword(body.newPassword)) return tooCommon();
+    if (body.currentPassword !== mockApi.password) {
+      return forbidden('INCORRECT_PASSWORD', 'Incorrect password');
+    }
+    mockApi.password = body.newPassword;
+    mockApi.signedOutOtherDevices = body.signOutOtherDevices ?? true;
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // Like the API: checks the password, then deletes the account and all its sessions.

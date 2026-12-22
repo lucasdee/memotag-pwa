@@ -22,6 +22,7 @@ import {
   validateDisplayName,
   validateEmail,
   validateLogin,
+  validateChangePassword,
   validatePassword,
   validateRegister,
   validateUsername,
@@ -57,20 +58,64 @@ describe('validateUsername after Unicode NFC, like the API', () => {
   });
 });
 
-describe('validatePassword', () => {
+describe('validatePassword, as the API checks new passwords', () => {
+  const alice = { username: 'alice', email: 'a.smith@example.com' };
+  const check = (password: string, names = alice) => validatePassword(password, names);
+
+  const KINDS =
+    'Please provide a password with a lowercase letter, an uppercase letter, a digit and a symbol';
+  const NAMES =
+    "Please provide a password that doesn't contain your username or the first part of your email address";
+
   it.each([
-    ['12345', 'Please provide a password that is at least 6 characters long'],
-    ['a'.repeat(73), 'Please provide a password that is at most 72 characters long'],
-    ['123456', undefined],
-    ['a'.repeat(72), undefined],
-  ])('%s -> %s', (password, message) => {
-    expect(validatePassword(password)).toBe(message);
+    [
+      '11 characters',
+      'Short-Pw-1!',
+      'Please provide a password that is at least 12 characters long',
+    ],
+    [
+      '73 characters',
+      `Aa1-${'a'.repeat(69)}`,
+      'Please provide a password that is at most 72 characters long',
+    ],
+    ['no lowercase letter', 'CORRECT-HORSE-7', KINDS],
+    ['no uppercase letter', 'correct-horse-7', KINDS],
+    ['no digit', 'Correct-Horse-Seven', KINDS],
+    ['no symbol', 'CorrectHorse7', KINDS],
+    ['a non-Latin digit only', 'Correct-Horse-٧', KINDS],
+    ['the username', 'Hi-alice-2024', NAMES],
+    ['the username in other cases', 'Hi-ALICE-2024', NAMES],
+    ['the email’s local part', 'A.Smith-2024!', NAMES],
+  ])('rejects one with %s', (_label, password, message) => {
+    expect(check(password)).toBe(message);
+  });
+
+  it.each([
+    ['one of each kind, 12 characters', 'Correct-Hor7'],
+    ['Polish letters as the lowercase and uppercase ones', 'ŁÓDŹ-zażółć-9'],
+    ['a space as the symbol', 'Correct Horse 7'],
+    ['72 characters', `Aa1-${'a'.repeat(68)}`],
+  ])('accepts one with %s', (_label, password) => {
+    expect(check(password)).toBeUndefined();
   });
 
   it('rejects passwords over 72 bytes even within 72 characters', () => {
     // "ą" takes 2 bytes in UTF-8: 40 characters, 80 bytes.
-    expect(validatePassword('ą'.repeat(40))).toMatch(/at most 72 bytes/);
-    expect(validatePassword('ą'.repeat(36))).toBeUndefined();
+    expect(check(`Ą1-${'ą'.repeat(37)}`)).toMatch(/at most 72 bytes/);
+    // 2 + 1 + 1 + 34 × 2 = 72 bytes.
+    expect(check(`Ą1-${'ą'.repeat(34)}`)).toBeUndefined();
+  });
+
+  it('compares the username in Unicode NFC, as the API stores it', () => {
+    // The username's accent is one code point; the password spells it with a combining one.
+    expect(check('Hi-Rene\u0301-2024', { username: 'Ren\u00e9', email: 'x@example.com' })).toBe(
+      NAMES,
+    );
+  });
+
+  it('ignores an email local part shorter than 3 characters, and an email without an @', () => {
+    expect(check('Correct-Horse-7', { username: 'bob', email: 'co@example.com' })).toBeUndefined();
+    expect(check('Correct-Horse-7', { username: 'bob', email: 'correct' })).toBeUndefined();
   });
 });
 
@@ -174,12 +219,18 @@ describe('validateRegister', () => {
     username: 'alice',
     email: 'alice@example.com',
     displayName: '',
-    password: 'secret123',
-    confirmPassword: 'secret123',
+    password: 'Correct-Horse-7',
+    confirmPassword: 'Correct-Horse-7',
   };
 
   it('accepts valid values', () => {
     expect(validateRegister(valid)).toEqual({});
+  });
+
+  it('checks the password against the username and email being registered', () => {
+    expect(
+      validateRegister({ ...valid, password: 'Hi-alice-2024', confirmPassword: 'Hi-alice-2024' }),
+    ).toEqual({ password: expect.stringMatching(/doesn't contain your username/) });
   });
 
   it('reports every invalid field', () => {
@@ -195,7 +246,33 @@ describe('validateRegister', () => {
       username: expect.stringMatching(/at least 3/),
       email: 'Please provide a valid email address',
       displayName: expect.stringMatching(/at most 64/),
-      password: expect.stringMatching(/at least 6/),
+      password: expect.stringMatching(/at least 12/),
+      confirmPassword: 'The passwords do not match',
+    });
+  });
+});
+
+describe('validateChangePassword', () => {
+  const alice = { username: 'alice', email: 'alice@example.com' };
+  const valid = {
+    currentPassword: 'old',
+    newPassword: 'Battery-Staple-9',
+    confirmPassword: 'Battery-Staple-9',
+  };
+
+  it('accepts any current password, which only the API can check', () => {
+    expect(validateChangePassword(valid, alice)).toEqual({});
+  });
+
+  it('reports every invalid field', () => {
+    expect(
+      validateChangePassword(
+        { currentPassword: '', newPassword: 'Hi-alice-2024', confirmPassword: 'other' },
+        alice,
+      ),
+    ).toEqual({
+      currentPassword: 'Please enter your password',
+      newPassword: expect.stringMatching(/doesn't contain your username/),
       confirmPassword: 'The passwords do not match',
     });
   });

@@ -101,8 +101,21 @@ test.describe('registration', () => {
 
     await expect(page.getByText(/username that is at least 3/)).toBeVisible();
     await expect(page.getByText('Please provide a valid email address')).toBeVisible();
-    await expect(page.getByText(/password that is at least 6/)).toBeVisible();
+    await expect(page.getByText(/password that is at least 12/)).toBeVisible();
     expect(sent, 'POST /auth/register was sent').toBe(false);
+  });
+
+  test('a common password is refused on its field', async ({ page, errors, newUser }) => {
+    errors.allow(/^\[page\] POST \/auth\/register -> 422$/);
+
+    await page.goto('/register');
+    // It meets every rule the app checks; only the API knows it is a common word with additions.
+    await fillRegisterForm(page, { ...newUser('alice'), password: 'Password-2024!' });
+
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAccessibleDescription(
+      'This password is too common, please choose another one',
+    );
+    await expect(page).toHaveURL(/\/register$/);
   });
 });
 

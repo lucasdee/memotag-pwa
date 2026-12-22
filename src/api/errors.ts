@@ -32,6 +32,13 @@ export const hasStatus = (error: unknown, ...statuses: number[]): error is ApiEr
   isApiError(error) && statuses.includes(error.status);
 
 /**
+ * Whether the API refused a new password as a common one or one found in a data breach: the
+ * checks only it can make. Forms show the error on the new password's field.
+ */
+export const isRefusedPassword = (error: unknown): error is ApiError =>
+  isApiError(error) && (error.code === 'PASSWORD_TOO_COMMON' || error.code === 'PASSWORD_BREACHED');
+
+/**
  * The field messages of a 422 response, keyed by top-level field name: `body.username`
  * and `username` both become `username`, and an invalid list item such as
  * `body.tags.$1` becomes `tags`. The first message for a field wins.

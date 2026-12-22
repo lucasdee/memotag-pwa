@@ -15,8 +15,8 @@ type Values = Partial<
 const VALID: Values = {
   username: 'newbie',
   email: 'newbie@example.com',
-  password: 'secret123',
-  confirm: 'secret123',
+  password: 'Correct-Horse-7',
+  confirm: 'Correct-Horse-7',
 };
 
 const labels = {
@@ -72,7 +72,7 @@ describe('RegisterPage', () => {
 
     expect(screen.getByText(/username that is at least 3/)).toBeInTheDocument();
     expect(screen.getByText('Please provide a valid email address')).toBeInTheDocument();
-    expect(screen.getByText(/password that is at least 6/)).toBeInTheDocument();
+    expect(screen.getByText(/password that is at least 12/)).toBeInTheDocument();
     expect(screen.getByText('The passwords do not match')).toBeInTheDocument();
     expect(bodies).toHaveLength(0);
   });
@@ -89,7 +89,7 @@ describe('RegisterPage', () => {
       {
         username: 'newbie',
         email: 'newbie@example.com',
-        password: 'secret123',
+        password: 'Correct-Horse-7',
         displayName: 'New Bie',
         // The email with a code, when one is required, is in the app's language.
         language: 'en',
@@ -172,6 +172,31 @@ describe('RegisterPage', () => {
     await fillAndSubmit(user, VALID);
 
     expect(await screen.findByText('Please provide a valid email address')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the password rules under the field until it has an error', async () => {
+    const { user } = await renderRegister();
+    const rules = /At least 12 characters, with a lowercase and an uppercase letter/;
+
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(rules);
+
+    await fillAndSubmit(user, { ...VALID, password: 'Hi-newbie-2024', confirm: 'Hi-newbie-2024' });
+
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+      "Please provide a password that doesn't contain your username or the first part of your email address",
+    );
+  });
+
+  it('shows a password the API finds too common on its field', async () => {
+    const { user } = await renderRegister();
+
+    // Every rule the app checks passes; only the API knows the word.
+    await fillAndSubmit(user, { ...VALID, password: 'Password123!', confirm: 'Password123!' });
+
+    const message = 'This password is too common, please choose another one';
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(message);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

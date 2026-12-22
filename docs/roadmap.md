@@ -2,9 +2,9 @@
 
 Suggested next steps for the app, from what the code, its `shortcut:` comments and these docs leave open. None is planned yet; each says why it matters and what it would touch. The API's are in memotag-api's [roadmap](https://github.com/lucasdee/memotag-api/blob/main/docs/roadmap.md).
 
-## Change your password
+## Reset a forgotten password
 
-Nobody can change their password, as the API has no way to yet (its roadmap plans `PUT /users/me/password`). Once it does, the Profile tab would get a form with the current password and the new one twice, checked with `validatePassword` (`utils/validation.ts`) before it is sent. A wrong current password is a 403 that shows on its field. The API logs out every device and answers with a new login; the app keeps its access token in `tokenStore` as after logging in (the new refresh cookie replaces the old one), so this device stays signed in.
+Whoever forgot their password can't get back in: changing it (Settings > Profile) needs the current one. Once the API can reset it with an emailed code (its roadmap), the login page would get **Forgot your password?**: the email address, then the code and the new password twice, checked with `validatePassword` like the register form, on a screen like `VerifyEmailForm`.
 
 ## Check items off while offline
 
