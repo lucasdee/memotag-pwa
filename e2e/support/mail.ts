@@ -38,7 +38,7 @@ export const verificationEmail = async (address: string, previous?: string) => {
   return email!;
 };
 
-/** The newest email to `address` about a password change, with its text, once one has arrived. */
+/** The text of the newest email to `address` about a password change, once one has arrived. */
 export const passwordChangedEmail = async (address: string) => {
   let message: Message | undefined;
   await expect
@@ -53,5 +53,5 @@ export const passwordChangedEmail = async (address: string) => {
     )
     .toBe(true);
   const response = await fetch(`${MAILPIT_URL}/api/v1/message/${message!.ID}`);
-  return { subject: message!.Subject, text: ((await response.json()) as { Text: string }).Text };
+  return ((await response.json()) as { Text: string }).Text;
 };

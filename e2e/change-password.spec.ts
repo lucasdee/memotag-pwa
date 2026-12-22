@@ -60,7 +60,7 @@ test.describe('changing your password', () => {
       await expect(dialog).toHaveCount(0);
 
       await test.step('the account is told by email', async () => {
-        const { text } = await passwordChangedEmail(alice.email);
+        const text = await passwordChangedEmail(alice.email);
         expect(text).toContain('Your other devices were signed out.');
         expect(text).toContain('reply to this email');
       });
@@ -101,7 +101,7 @@ test.describe('changing your password', () => {
     try {
       await changeInUi(page, alice.password, next, { signOutOthers: false });
       await expect(page.getByText('Your password has been changed.')).toBeVisible();
-      expect((await passwordChangedEmail(alice.email)).text).toContain(
+      expect(await passwordChangedEmail(alice.email)).toContain(
         'Your other devices stay signed in.',
       );
 
