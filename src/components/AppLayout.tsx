@@ -80,14 +80,14 @@ const AppLayout: FC = () => {
       <AppBar position='sticky'>
         <Toolbar sx={{ gap: 1 }}>
           <Box sx={{ flexGrow: 1, display: 'flex' }}>
-            {/* The height and the wordmark's shape (2645 × 512) reserve its space, so the bar
+            {/* The height and the wordmark's shape (2807 × 512) reserve its space, so the bar
                 doesn't shift as it loads. */}
             <Box component={RouterLink} to='/home' sx={{ display: 'flex' }}>
               <Box
                 component='img'
                 src='/logo.svg'
                 alt={t('common.appName')}
-                sx={{ height: 28, aspectRatio: '2645 / 512' }}
+                sx={{ height: 28, aspectRatio: '2807 / 512' }}
               />
             </Box>
           </Box>
