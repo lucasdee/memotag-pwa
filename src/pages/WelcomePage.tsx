@@ -76,7 +76,7 @@ const WelcomePage: FC = () => {
         </Stack>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
-          sx={{ gap: 2, width: { xs: '100%', sm: 'auto' }, my: 2 }}
+          sx={{ gap: 2, width: { xs: '100%', sm: 'auto' } }}
         >
           <Button
             component={RouterLink}
