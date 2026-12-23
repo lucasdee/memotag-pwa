@@ -145,11 +145,9 @@ describe('ScreenSaver', () => {
 });
 
 describe('ScreenSaver bouncing the logo', () => {
-  // jsdom's window is 1024 × 768: the logo is a quarter of 768, its file's transparent border
-  // a 32nd of that, and it moves 15% of 768 a second.
+  // jsdom's window is 1024 × 768: the logo is a quarter of 768, and it moves 15% of 768 a second.
   const SIZE = 192;
-  const BORDER = 6;
-  const ROOM = [1024 - SIZE + 2 * BORDER, 768 - SIZE + 2 * BORDER];
+  const ROOM = [1024 - SIZE, 768 - SIZE];
 
   /**
    * Opens the bouncing screen saver with the logo heading up and to the left at 45°, `left` and
@@ -180,7 +178,7 @@ describe('ScreenSaver bouncing the logo', () => {
     await bounce(100, 100);
 
     expect(logo()).toHaveAttribute('src', '/logo512.png');
-    expect(logo()).toHaveStyle({ width: `${SIZE}px`, transform: 'translate(94px, 94px)' });
+    expect(logo()).toHaveStyle({ width: `${SIZE}px`, transform: 'translate(100px, 100px)' });
     expect(saver()!.querySelector('time')).not.toBeInTheDocument();
     expect(count()).toHaveAccessibleName('0 corner hits');
     expect(count()).toHaveTextContent(/^0$/);
@@ -192,8 +190,8 @@ describe('ScreenSaver bouncing the logo', () => {
     expect(count()).toHaveAccessibleName('1 corner hit');
     // Back off the corner, down and to the right.
     const [x, y] = /translate\((\S+)px, (\S+)px\)/.exec(logo().style.transform)!.slice(1);
-    expect(Number(x)).toBeGreaterThan(-BORDER);
-    expect(Number(y)).toBeGreaterThan(-BORDER);
+    expect(Number(x)).toBeGreaterThan(0);
+    expect(Number(y)).toBeGreaterThan(0);
   });
 
   it.each([
