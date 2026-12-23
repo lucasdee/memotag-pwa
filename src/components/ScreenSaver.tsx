@@ -76,7 +76,7 @@ const Clock: FC<Props> = ({ updateReady }) => {
         component='img'
         src='/logo.svg'
         alt={t('common.appName')}
-        sx={{ height: '1.75em', aspectRatio: '2480 / 512' }}
+        sx={{ height: '1.75em', aspectRatio: '2645 / 512' }}
       />
       <Box component='time' dateTime={now.toISOString()} sx={{ ...BIG, whiteSpace: 'nowrap' }}>
         {formatTime(now)}

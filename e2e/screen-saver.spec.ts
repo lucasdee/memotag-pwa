@@ -97,13 +97,12 @@ test.describe('screen saver', () => {
     const logo = saver(page).getByRole('img', { name: 'Memotag' });
     /**
      * Opens Preview with the logo heading up and to the left at 45°, `left` and `top` pixels
-     * from those edges: it is a quarter of 720 px, with a transparent border of a 32nd of that.
+     * from those edges: it is a quarter of 720 px.
      */
     const preview = async (left: number, top: number) => {
       await page.evaluate(
         ([left, top]) => {
-          const border = 180 / 32;
-          const random = [0.5, 0.2, 0.2, left / (1100 + 2 * border), top / (540 + 2 * border)];
+          const random = [0.5, 0.2, 0.2, left / 1100, top / 540];
           // Over and over: the dev server's StrictMode starts the logo twice.
           let calls = 0;
           Math.random = () => random[calls++ % random.length];
@@ -131,8 +130,8 @@ test.describe('screen saver', () => {
     await expect(saver(page).getByText('Best: 1')).toBeVisible();
     // Bounced off the corner, and still on the screen.
     const box = (await logo.boundingBox())!;
-    expect(box.x).toBeGreaterThan(-6);
-    expect(box.y).toBeGreaterThan(-6);
+    expect(box.x).toBeGreaterThan(0);
+    expect(box.y).toBeGreaterThan(0);
     await saver(page).click();
 
     // The best score stays for the next screen saver; exact hits have their own.
