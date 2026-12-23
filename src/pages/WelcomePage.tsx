@@ -48,30 +48,35 @@ const WelcomePage: FC = () => {
 
   return (
     <Container maxWidth='md' sx={{ py: 4 }}>
-      <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', mb: 4 }}>
+      <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 2, mb: 4 }}>
         {/* The icon, not the wordmark, whose yellow letters are hardly visible on a light page. */}
         <Box component='img' src='/logo512.png' alt='' sx={{ width: 128, height: 128 }} />
         <Typography variant='h4' component='h1' sx={{ maxWidth: '100%', wordBreak: 'break-word' }}>
           {t('welcome.title', { name: user.displayName || user.username })}
         </Typography>
         {/* As high as the chips from the start, so the buttons below don't move under a finger. */}
-        <Stack direction='row' sx={{ minHeight: 32, gap: 1 }}>
+        <Stack
+          direction='row'
+          sx={{ minHeight: 48, gap: 2, my: 2, flexWrap: 'wrap', justifyContent: 'center' }}
+        >
           {overview && (
             <>
               <Chip
                 icon={<StickyNote2Icon />}
                 label={t('welcome.memoCount', { count: overview.memoCount })}
+                sx={{ py: 3, px: { xs: 1, sm: 2 } }}
               />
               <Chip
                 icon={<ShoppingCartIcon />}
                 label={t('welcome.listCount', { count: overview.shoppingListCount })}
+                sx={{ py: 3, px: { xs: 1, sm: 2 } }}
               />
             </>
           )}
         </Stack>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
-          sx={{ gap: 2, width: { xs: '100%', sm: 'auto' } }}
+          sx={{ gap: 2, width: { xs: '100%', sm: 'auto' }, my: 2 }}
         >
           <Button
             component={RouterLink}
