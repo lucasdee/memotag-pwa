@@ -13,6 +13,7 @@ import { stubWakeLock, unstubWakeLock } from '../../test/wakeLock';
 import {
   KEEP_SCREEN_ON_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
+  SCREEN_SAVER_BRIGHTNESS_KEY,
   SCREEN_SAVER_DELAY_KEY,
   SCREEN_SAVER_EXACT_KEY,
   SCREEN_SAVER_KEY,
@@ -311,6 +312,28 @@ describe('SettingsPage', () => {
       expect(toggle()).not.toBeChecked();
       await user.click(keepOn);
       expect(toggle()).toBeChecked();
+    });
+
+    it('sets how bright its content is, 60% unless changed, also while it is off', async () => {
+      const { user } = await renderSettings('/settings/local');
+      const brightness = screen.getByRole('slider', { name: 'Brightness' });
+
+      // Set while the screen saver is off too, for Preview.
+      expect(toggle()).not.toBeChecked();
+      expect(brightness).toBeEnabled();
+      expect(brightness).toHaveValue('60');
+      expect(brightness).toHaveAttribute('aria-valuetext', '60%');
+      expect(brightness).toHaveAccessibleDescription(/^How bright the screen saver’s content is/);
+      // Right below the screen saver's switch.
+      const bounce = screen.getByRole('switch', { name: 'Bouncing logo' });
+      expect(toggle().compareDocumentPosition(brightness)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(brightness.compareDocumentPosition(bounce)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      brightness.focus();
+      await user.keyboard('{ArrowLeft}');
+
+      expect(brightness).toHaveAttribute('aria-valuetext', '50%');
+      expect(localStorage.getItem(SCREEN_SAVER_BRIGHTNESS_KEY)).toBe('50');
     });
 
     it('bounces the logo once turned on, with its own settings shown only then', async () => {

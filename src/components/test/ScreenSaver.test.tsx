@@ -7,6 +7,7 @@ import {
   SCREEN_SAVER_BEST_EXACT_KEY,
   SCREEN_SAVER_BEST_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
+  SCREEN_SAVER_BRIGHTNESS_KEY,
   SCREEN_SAVER_EXACT_KEY,
   SCREEN_SAVER_SHOW_BEST_KEY,
 } from '../../hooks/useStoredFlag';
@@ -59,6 +60,17 @@ describe('ScreenSaver', () => {
     await open({ updateReady: true });
 
     expect(within(saver()!).getByText('Update available')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['60% unless chosen', null, '0.6'],
+    ['60% for a value not offered', '7', '0.6'],
+    ['the brightness chosen', '30', '0.3'],
+  ])('dims its content to %s', async (_, stored, opacity) => {
+    if (stored) localStorage.setItem(SCREEN_SAVER_BRIGHTNESS_KEY, stored);
+    await open();
+
+    expect(saver()!.querySelector('.MuiStack-root')).toHaveStyle({ opacity });
   });
 
   it('moves every minute to a random spot, both ways at once, never more than 8%', async () => {
@@ -227,6 +239,15 @@ describe('ScreenSaver bouncing the logo', () => {
     expect(count()).toHaveAccessibleName('1 corner hit');
     expect(within(saver()!).getByText('Best: 5')).toBeInTheDocument();
     expect(localStorage.getItem(SCREEN_SAVER_BEST_KEY)).toBe('5');
+  });
+
+  it('dims the logo, the count and the best score to the brightness chosen', async () => {
+    localStorage.setItem(SCREEN_SAVER_BRIGHTNESS_KEY, '30');
+    await bounce(100, 100);
+
+    expect(logo()).toHaveStyle({ opacity: '0.3' });
+    expect(count()).toHaveStyle({ opacity: '0.3' });
+    expect(within(saver()!).getByText('Best: 0')).toHaveStyle({ opacity: '0.3' });
   });
 
   it('leaves the best score out when it is turned off', async () => {

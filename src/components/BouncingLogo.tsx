@@ -12,6 +12,8 @@ const NEAR = 0.04;
 type Props = {
   /** Counts only a hit on both edges in the same frame, rather than within a few pixels. */
   exact: boolean;
+  /** How bright it is, from 0.1 to 1: the screen saver's brightness. */
+  opacity: number;
   /** Called on every corner hit. Keep it the same function, or the logo starts over. */
   onCorner: () => void;
 };
@@ -28,7 +30,7 @@ const room = () => {
  * random angle between 30° and 60° from a random spot, scaled to the screen. Moved in every
  * animation frame, outside React's rendering.
  */
-const BouncingLogo: FC<Props> = ({ exact, onCorner }) => {
+const BouncingLogo: FC<Props> = ({ exact, opacity, onCorner }) => {
   const { t } = useTranslation();
   const logo = useRef<HTMLImageElement>(null);
 
@@ -82,7 +84,7 @@ const BouncingLogo: FC<Props> = ({ exact, onCorner }) => {
       component='img'
       src='/logo512.png'
       alt={t('common.appName')}
-      sx={{ position: 'absolute', top: 0, left: 0, aspectRatio: '1', opacity: 0.6 }}
+      sx={{ position: 'absolute', top: 0, left: 0, aspectRatio: '1', opacity }}
     />
   );
 };

@@ -6,7 +6,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { useTranslation } from 'react-i18next';
 import { useBatteryLevel } from '../hooks/useBatteryLevel';
 import { useNow } from '../hooks/useNow';
-import { useScreenSaver } from '../hooks/useScreenSaver';
+import { useScreenSaver, useScreenSaverBrightness } from '../hooks/useScreenSaver';
 import {
   SCREEN_SAVER_BEST_EXACT_KEY,
   SCREEN_SAVER_BEST_KEY,
@@ -47,15 +47,17 @@ const nextOffset = (from: number) => {
 /** The size of the clock, and of the bouncing logo's count. */
 const BIG = { fontSize: 'min(16vw, 28vh)', fontWeight: 300, lineHeight: 1 };
 
-/** Lights a number up, then dims it to the screen saver's 0.6 again. */
+/**
+ * Lights a number up, then dims it again: without a `to`, an animation ends at the element's own
+ * opacity, the brightness chosen. At full brightness, the glow still lights it up.
+ */
 const flash = keyframes`
   from { opacity: 1; text-shadow: 0 0 0.2em #fff; }
-  to { opacity: 0.6; }
 `;
 
-/** Dimmed, and lit up for a moment when `lit`: less light wears the screen less. */
-const dimmed = (lit: boolean) => ({
-  opacity: 0.6,
+/** Dimmed to `opacity`, and lit up for a moment when `lit`: less light wears the screen less. */
+const dimmed = (lit: boolean, opacity: number) => ({
+  opacity,
   animation: lit ? `${flash} 1.5s ease-out` : 'none',
 });
 
@@ -111,13 +113,15 @@ type CountProps = {
   count: number;
   /** Whether only exact corner hits count, which have a best score of their own. */
   exact: boolean;
+  /** The brightness chosen, from 0.1 to 1, that they dim back to. */
+  opacity: number;
 };
 
 /**
  * The bouncing logo's count of corner hits, which lights up when it goes up, and the best count
  * on this device, which lights up when beaten, if it is turned on.
  */
-const CornerCount: FC<CountProps> = ({ count, exact }) => {
+const CornerCount: FC<CountProps> = ({ count, exact, opacity }) => {
   const { t } = useTranslation();
   const [showBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
   const bestKey = exact ? SCREEN_SAVER_BEST_EXACT_KEY : SCREEN_SAVER_BEST_KEY;
@@ -136,12 +140,12 @@ const CornerCount: FC<CountProps> = ({ count, exact }) => {
         key={`count${count}`}
         role='img'
         aria-label={t('screenSaver.corners', { count })}
-        sx={{ ...BIG, ...dimmed(count > 0) }}
+        sx={{ ...BIG, ...dimmed(count > 0, opacity) }}
       >
         {t('screenSaver.count', { value: count })}
       </Box>
       {showBest && (
-        <Box key={`best${best}`} sx={dimmed(best > before)}>
+        <Box key={`best${best}`} sx={dimmed(best > before, opacity)}>
           {t('screenSaver.best', { value: best })}
         </Box>
       )}
@@ -153,6 +157,8 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
   const { t } = useTranslation();
   const [bounce] = useStoredFlag(SCREEN_SAVER_BOUNCE_KEY);
   const [exact] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
+  const [brightness] = useScreenSaverBrightness();
+  const opacity = brightness / 100;
   const [corners, setCorners] = useState(0);
   const countCorner = useCallback(() => setCorners((count) => count + 1), []);
   const root = useRef<HTMLDivElement>(null);
@@ -230,20 +236,20 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
           maxWidth: `calc(${100 - 2 * SHIFT}vw - 32px)`,
           fontSize: 'clamp(16px, min(5vw, 5vh), 32px)',
           lineHeight: 1.2,
-          // Dimmed: less light wears the screen less, and is easier on the eyes at night. The
-          // count dims itself, so it can light up.
-          opacity: bounce ? 1 : 0.6,
+          // Dimmed to the brightness chosen: less light wears the screen less, and is easier on
+          // the eyes at night. The count dims itself, so it can light up.
+          opacity: bounce ? 1 : opacity,
           transition: 'transform 1s ease-in-out',
           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
         }}
       >
         {bounce ? (
-          <CornerCount count={corners} exact={exact} />
+          <CornerCount count={corners} exact={exact} opacity={opacity} />
         ) : (
           <Clock updateReady={updateReady} />
         )}
       </Stack>
-      {bounce && <BouncingLogo exact={exact} onCorner={countCorner} />}
+      {bounce && <BouncingLogo exact={exact} opacity={opacity} onCorner={countCorner} />}
     </Box>
   );
 };

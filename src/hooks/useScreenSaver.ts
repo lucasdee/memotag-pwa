@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   KEEP_SCREEN_ON_KEY,
+  SCREEN_SAVER_BRIGHTNESS_KEY,
   SCREEN_SAVER_DELAY_KEY,
   SCREEN_SAVER_KEY,
   useStoredChoice,
@@ -14,6 +15,25 @@ const SCREEN_SAVER_DELAYS = ['1', '2', '5', '10', '15', '30', '60', '120', '240'
 export const useScreenSaverDelay = () => {
   const [delay, setDelay] = useStoredChoice(SCREEN_SAVER_DELAY_KEY, SCREEN_SAVER_DELAYS, '5');
   return { delay, setDelay, delays: SCREEN_SAVER_DELAYS };
+};
+
+/** The screen saver's brightnesses to choose from, in percent (as they are stored). */
+const BRIGHTNESSES = ['10', '20', '30', '40', '50', '60', '70', '80', '90', '100'] as const;
+
+/**
+ * How bright the screen saver's content is, in percent (60 unless changed), and a setter. Never 0,
+ * where it would show nothing and look switched off.
+ */
+export const useScreenSaverBrightness = () => {
+  const [brightness, setBrightness] = useStoredChoice(
+    SCREEN_SAVER_BRIGHTNESS_KEY,
+    BRIGHTNESSES,
+    '60',
+  );
+  return [
+    Number(brightness),
+    (percent: number) => setBrightness(String(percent) as typeof brightness),
+  ] as const;
 };
 
 const PREVIEW_EVENT = 'screensaverpreview';
