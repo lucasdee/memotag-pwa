@@ -1,14 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import ScreenSaver from '../ScreenSaver';
 import { previewScreenSaver } from '../../hooks/useScreenSaver';
 import { stubBattery, unstubBattery } from '../../test/battery';
 import {
+  SCREEN_SAVER_ANNOUNCE_KEY,
   SCREEN_SAVER_BEST_EXACT_KEY,
   SCREEN_SAVER_BEST_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
   SCREEN_SAVER_BRIGHTNESS_KEY,
   SCREEN_SAVER_EXACT_KEY,
+  SCREEN_SAVER_FEWEST_EXACT_KEY,
+  SCREEN_SAVER_FEWEST_KEY,
   SCREEN_SAVER_SHOW_BEST_KEY,
 } from '../../hooks/useStoredFlag';
 
@@ -163,9 +166,9 @@ describe('ScreenSaver bouncing the logo', () => {
 
   /**
    * Opens the bouncing screen saver with the logo heading up and to the left at 45°, `left` and
-   * `top` pixels from those edges, and makes animation frames run on the fake clock.
+   * `top` pixels from those edges of its `room`, and makes animation frames run on the fake clock.
    */
-  const bounce = async (left: number, top: number) => {
+  const bounce = async (left: number, top: number, room = ROOM) => {
     localStorage.setItem(SCREEN_SAVER_BOUNCE_KEY, 'on');
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'].concat(
@@ -175,13 +178,14 @@ describe('ScreenSaver bouncing the logo', () => {
       ) as never,
     });
     // The angle (45°), heading left and up, and where it starts.
-    const random = [0.5, 0.2, 0.2, left / ROOM[0], top / ROOM[1]];
+    const random = [0.5, 0.2, 0.2, left / room[0], top / room[1]];
     const real = Math.random;
     vi.spyOn(Math, 'random').mockImplementation(() => random.shift() ?? real());
     await open();
   };
   const logo = () => within(saver()!).getByRole('img', { name: 'Memotag' });
   const count = () => within(saver()!).getByRole('img', { name: /corner/ });
+  const bounces = () => within(saver()!).getByText(/^Bounces:/);
   const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
   afterEach(() => vi.restoreAllMocks());
@@ -192,30 +196,119 @@ describe('ScreenSaver bouncing the logo', () => {
     expect(logo()).toHaveAttribute('src', '/logo512.png');
     expect(logo()).toHaveStyle({ width: `${SIZE}px`, transform: 'translate(100px, 100px)' });
     expect(saver()!.querySelector('time')).not.toBeInTheDocument();
-    expect(count()).toHaveAccessibleName('0 corner hits');
+    expect(count()).toHaveAccessibleName('0 corner hits, 0 bounces');
     expect(count()).toHaveTextContent(/^0$/);
+    expect(bounces()).toHaveTextContent(/^Bounces: 0$/);
 
     // 100 px at 15% of 768 a second, at 45°, takes about 1.2 s.
     wait(1000);
     expect(count()).toHaveTextContent(/^0$/);
     wait(500);
-    expect(count()).toHaveAccessibleName('1 corner hit');
+    expect(count()).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
+    expect(bounces()).toHaveTextContent(/^Bounces: 0$/);
     // Back off the corner, down and to the right.
     const [x, y] = /translate\((\S+)px, (\S+)px\)/.exec(logo().style.transform)!.slice(1);
     expect(Number(x)).toBeGreaterThan(0);
     expect(Number(y)).toBeGreaterThan(0);
   });
 
+  it('counts the bounces since the last corner hit', async () => {
+    // It hits the top 576 px from the left, then the bottom left corner.
+    await bounce(676, 100);
+
+    wait(1500);
+    expect(count()).toHaveAccessibleName('0 corner hits, 1 bounce');
+    expect(bounces()).toHaveTextContent(/^Bounces: 1$/);
+    // Not read out unless turned on.
+    expect(within(saver()!).queryByRole('status')).not.toBeInTheDocument();
+
+    // 576 px more takes about 7.1 s.
+    wait(7500);
+    expect(count()).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
+    expect(bounces()).toHaveTextContent(/^Bounces: 0$/);
+  });
+
+  // What is read out shows the bounces before the corner hit, which a top hit before it would add to.
   it.each([
-    ['counts', 'off', '1 corner hit'],
-    ['doesn’t count', 'on', '0 corner hits'],
-  ])('%s a hit 3 px off the corner with only exact hits counting %s', async (_, exact, counted) => {
-    localStorage.setItem(SCREEN_SAVER_EXACT_KEY, exact);
-    await bounce(100, 103);
+    ['after', 'off', 100, 103, '1 corner hit, 0 bounces since the last one', /^1 corner hit, 0/],
+    ['after', 'on', 100, 103, '0 corner hits, 2 bounces', /^$/],
+    ['before', 'off', 103, 100, '1 corner hit, 0 bounces since the last one', /^1 corner hit, 0/],
+    ['before', 'on', 103, 100, '0 corner hits, 2 bounces', /^$/],
+  ])(
+    'takes a top hit 3 px %s a side hit, with only exact hits counting %s',
+    async (_, exact, left, top, counted, readOut) => {
+      localStorage.setItem(SCREEN_SAVER_EXACT_KEY, exact);
+      localStorage.setItem(SCREEN_SAVER_ANNOUNCE_KEY, 'on');
+      await bounce(left, top);
+
+      wait(3000);
+
+      expect(count()).toHaveAccessibleName(counted);
+      expect(within(saver()!).getByRole('status')).toHaveTextContent(readOut);
+    },
+  );
+
+  it('counts a top hit held for a side hit that turns out no corner hit as a bounce', async () => {
+    // 7.6 px from the side when it hits the top: near enough for a corner hit (4% of 192 px), but
+    // the side is hit a frame too late for one.
+    await bounce(107.6, 100);
 
     wait(3000);
 
-    expect(count()).toHaveAccessibleName(counted);
+    expect(count()).toHaveAccessibleName('0 corner hits, 2 bounces');
+  });
+
+  it('reads out corner hits when turned on, with the bounces before them', async () => {
+    localStorage.setItem(SCREEN_SAVER_ANNOUNCE_KEY, 'on');
+    await bounce(676, 100);
+    const status = within(saver()!).getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+
+    wait(1500);
+    expect(status).toBeEmptyDOMElement();
+    wait(7500);
+    expect(status).toHaveTextContent(/^1 corner hit, 1 bounce before it$/);
+  });
+
+  describe('in a room twice as wide as high', () => {
+    // 700 × 400: the logo is 100 px, and from a corner it bounces off the bottom into the next.
+    const WIDE = [600, 300];
+
+    beforeEach(() => {
+      vi.stubGlobal('innerWidth', 700);
+      vi.stubGlobal('innerHeight', 400);
+    });
+
+    it('stores the fewest bounces between two corner hits, apart for exact hits', async () => {
+      localStorage.setItem(SCREEN_SAVER_FEWEST_EXACT_KEY, '7');
+      await bounce(100, 100, WIDE);
+
+      // 100 px at 15% of 400 a second, at 45°, takes about 2.4 s. The bounces before the first
+      // corner hit don't count: it started at a random spot.
+      wait(3000);
+      expect(count()).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
+      expect(within(saver()!).queryByText(/Fewest/)).not.toBeInTheDocument();
+      expect(localStorage.getItem(SCREEN_SAVER_FEWEST_KEY)).toBeNull();
+
+      // Twice 300 px more takes about 14.1 s.
+      wait(14_000);
+      expect(count()).toHaveAccessibleName('2 corner hits, 0 bounces since the last one');
+      expect(within(saver()!).getByText('Fewest: 1')).toBeInTheDocument();
+      expect(localStorage.getItem(SCREEN_SAVER_FEWEST_KEY)).toBe('1');
+      expect(localStorage.getItem(SCREEN_SAVER_FEWEST_EXACT_KEY)).toBe('7');
+    });
+
+    it('keeps a fewest it doesn’t beat', async () => {
+      localStorage.setItem(SCREEN_SAVER_FEWEST_KEY, '0');
+      await bounce(100, 100, WIDE);
+      expect(within(saver()!).getByText('Fewest: 0')).toBeInTheDocument();
+
+      wait(17_000);
+
+      expect(count()).toHaveAccessibleName('2 corner hits, 0 bounces since the last one');
+      expect(within(saver()!).getByText('Fewest: 0')).toBeInTheDocument();
+      expect(localStorage.getItem(SCREEN_SAVER_FEWEST_KEY)).toBe('0');
+    });
   });
 
   it('shows the best score, and stores a new one, apart for exact hits', async () => {
@@ -236,24 +329,29 @@ describe('ScreenSaver bouncing the logo', () => {
 
     wait(1500);
 
-    expect(count()).toHaveAccessibleName('1 corner hit');
+    expect(count()).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
     expect(within(saver()!).getByText('Best: 5')).toBeInTheDocument();
     expect(localStorage.getItem(SCREEN_SAVER_BEST_KEY)).toBe('5');
   });
 
-  it('dims the logo, the count and the best score to the brightness chosen', async () => {
+  it('dims the logo, the counts and the best scores to the brightness chosen', async () => {
     localStorage.setItem(SCREEN_SAVER_BRIGHTNESS_KEY, '30');
+    localStorage.setItem(SCREEN_SAVER_FEWEST_KEY, '4');
     await bounce(100, 100);
 
     expect(logo()).toHaveStyle({ opacity: '0.3' });
     expect(count()).toHaveStyle({ opacity: '0.3' });
+    expect(bounces()).toHaveStyle({ opacity: '0.3' });
+    expect(within(saver()!).getByText('Fewest: 4')).toHaveStyle({ opacity: '0.3' });
     expect(within(saver()!).getByText('Best: 0')).toHaveStyle({ opacity: '0.3' });
   });
 
-  it('leaves the best score out when it is turned off', async () => {
+  it('leaves the best scores out when they are turned off', async () => {
     localStorage.setItem(SCREEN_SAVER_SHOW_BEST_KEY, 'off');
+    localStorage.setItem(SCREEN_SAVER_FEWEST_KEY, '4');
     await bounce(100, 100);
 
     expect(within(saver()!).queryByText(/Best/)).not.toBeInTheDocument();
+    expect(within(saver()!).queryByText(/Fewest/)).not.toBeInTheDocument();
   });
 });
