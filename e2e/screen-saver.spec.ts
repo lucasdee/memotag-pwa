@@ -146,14 +146,14 @@ test.describe('screen saver', () => {
     await expect(saver(page).getByText('Best: 0')).toBeVisible();
   });
 
-  for (const { locale, preview, name } of [
-    { locale: 'en-US', preview: 'Preview', name: 'Screen saver' },
-    { locale: 'pl-PL', preview: 'Podgląd', name: 'Wygaszacz ekranu' },
+  for (const { locale, preview, name, brightness } of [
+    { locale: 'en-US', preview: 'Preview', name: 'Screen saver', brightness: 'Brightness' },
+    { locale: 'pl-PL', preview: 'Podgląd', name: 'Wygaszacz ekranu', brightness: 'Jasność' },
   ]) {
     test.describe(`in ${locale}`, () => {
       test.use({ locale });
 
-      test('previews while off, and moves every minute within the margins', async ({
+      test('previews while off, as bright as chosen, and moves every minute within the margins', async ({
         createUser,
         pageFor,
       }) => {
@@ -163,8 +163,15 @@ test.describe('screen saver', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.clock.install();
         await page.goto('/settings/local');
+        // From 60% to 80%, while the screen saver is off.
+        const slider = page.getByRole('slider', { name: brightness });
+        await slider.focus();
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowRight');
+        await expect(slider).toHaveAttribute('aria-valuetext', '80%');
         await page.getByRole('button', { name: preview }).click();
         const content = saver(page, name).locator('.MuiStack-root');
+        await expect(content).toHaveCSS('opacity', '0.8');
         // With its sign: the clock may show 42 too.
         await expect(content.getByText('42%')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);

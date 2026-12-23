@@ -1,5 +1,5 @@
-import type { FC } from 'react';
-import { Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { useId, type FC } from 'react';
+import { Button, MenuItem, Slider, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import TextFormatIcon from '@mui/icons-material/TextFormat';
 import CodeIcon from '@mui/icons-material/Code';
@@ -22,7 +22,11 @@ import {
 } from '../hooks/useStoredFlag';
 import { batterySupported } from '../hooks/useBatteryLevel';
 import { wakeLockSupported } from '../hooks/useWakeLock';
-import { previewScreenSaver, useScreenSaverDelay } from '../hooks/useScreenSaver';
+import {
+  previewScreenSaver,
+  useScreenSaverBrightness,
+  useScreenSaverDelay,
+} from '../hooks/useScreenSaver';
 import SwitchSetting from '../components/SwitchSetting';
 import { formatDate, formatMinutes } from '../utils/format';
 
@@ -53,6 +57,10 @@ const LocalSettingsPage: FC = () => {
   const [screenSaver, setScreenSaver] = useStoredFlag(SCREEN_SAVER_KEY);
   const { delay, setDelay, delays } = useScreenSaverDelay();
   // Not greyed out with the screen saver, as they change what Preview shows.
+  const [brightness, setBrightness] = useScreenSaverBrightness();
+  const brightnessId = useId();
+  const brightnessLabel = (percent: number) =>
+    t('localSettings.screenSaverBrightnessValue', { value: percent / 100 });
   const [bounce, setBounce] = useStoredFlag(SCREEN_SAVER_BOUNCE_KEY);
   const [showBest, setShowBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
   const [exactCorners, setExactCorners] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
@@ -125,6 +133,24 @@ const LocalSettingsPage: FC = () => {
           onChange={setScreenSaver}
           disabled={!canUseScreenSaver}
         />
+        <Stack spacing={0.5} sx={{ maxWidth: 360 }}>
+          <Typography id={brightnessId}>{t('localSettings.screenSaverBrightness')}</Typography>
+          <Slider
+            min={10}
+            max={100}
+            step={10}
+            value={brightness}
+            onChange={(_event, value) => setBrightness(value)}
+            valueLabelDisplay='auto'
+            valueLabelFormat={brightnessLabel}
+            getAriaValueText={brightnessLabel}
+            aria-labelledby={brightnessId}
+            slotProps={{ input: { 'aria-describedby': `${brightnessId}-help` } }}
+          />
+          <Typography id={`${brightnessId}-help`} variant='caption' color='text.secondary'>
+            {t('localSettings.screenSaverBrightnessHelp')}
+          </Typography>
+        </Stack>
         <SwitchSetting
           label={t('localSettings.screenSaverBounce')}
           help={t('localSettings.screenSaverBounceHelp')}
