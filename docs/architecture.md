@@ -52,9 +52,9 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/components/VerifyEmailForm.tsx` — the code screen that confirms a new account's email address, shown by the register and login pages
 - `src/pages/` — home (signed out), Welcome (signed in, at `/home`), login, register, settings (with its Profile, Local, System, Categories and Products tabs), memo list, new memo, memo (read-only) and memo editor pages, and the same four for shopping lists
-- `src/components/memos/` — memo card, the Edit, Assign and Delete buttons (`MemoActions`), tag input, and the delete dialog
+- `src/components/memos/` — memo card, its action buttons (`MemoActions`), tag input, and the delete dialog
 - `src/components/shoppingLists/` — shopping list card and delete dialog, and a list's items: the section (`ListItems`, with the drag between categories), each item (`ItemRow`), the add field (`ItemPicker`) and its question about a product's variants (`VariantChooser`), the edit dialog (`ItemDialog`) and the unit picker (`UnitSelect`, also in the product dialog)
-- `src/components/shared/` — what memos and shopping lists share: the form (`SharedForm`), the loader that keeps an item on screen when a refetch fails (`SharedLoader`), the list search (`SharedSearch`), the assignee list, user search, and the assign and remove-assignee dialogs; each keeps the texts that name the kind of item in small maps by `SharedKind` (`hooks/useSharing.ts`)
+- `src/components/shared/` — what memos and shopping lists share: the form (`SharedForm`), the loader that keeps an item on screen when a refetch fails (`SharedLoader`), the list search (`SharedSearch`), the assignee list, user search, the assign and remove-assignee dialogs, and the Download button; each keeps the texts that name the kind of item in small maps by `SharedKind` (`hooks/useSharing.ts`)
 - `src/components/ConfirmDialog.tsx` — the dialog that asks before something that can't be undone (deleting a memo or the account, removing an assignee, discarding changes)
 - `src/components/markdown/` — the markdown editor and viewer for memo content (Milkdown, and CodeMirror for the markdown source, both loaded lazily)
 - `src/hooks/useMemos.ts`, `src/hooks/useShoppingLists.ts`, `src/hooks/useUserSearch.ts` — React Query hooks for memos, shopping lists, their tags and users; `src/hooks/useSearchInUrl.ts` keeps a list's search in the address
@@ -66,6 +66,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/utils/permissions.ts` — what each role on a memo or shopping list allows
 - `src/utils/validation.ts` — form and tag checks mirroring the API's rules
 - `src/utils/items.ts` — item units and their texts, and what items and lists cost, rounded as the API rounds it
+- `src/utils/markdownFile.ts` — memos and shopping lists as markdown files, and saving them on the device
 - `src/components/CurrencyPicker.tsx` — the currency field of the Profile tab and of a list's List options dialog
 - `src/components/InstallPrompt.tsx` — custom PWA install UI
 - `src/components/UpdatePrompt.tsx` — service worker registration, and the notices about a new version (installing, then Reload or Later)

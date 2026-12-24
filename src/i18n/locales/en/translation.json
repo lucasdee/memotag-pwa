@@ -472,6 +472,11 @@
     "gone": "This memo no longer exists, or you no longer have access to it. What you see is how it was.",
     "refreshFailed": "Could not refresh the memo, so this may not be its latest version. {{error}}"
   },
+  "download": {
+    "button": "Download",
+    "heading": "Title as a heading",
+    "frontMatter": "Title and tags as front matter"
+  },
   "shoppingLists": {
     "title": "Shopping lists",
     "new": "New list",

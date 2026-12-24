@@ -222,6 +222,11 @@ export default interface Resources {
       "text": "The list is deleted for everyone it is shared with. This can’t be undone.",
       "title": "Delete “{{title}}”?"
     },
+    "download": {
+      "button": "Download",
+      "frontMatter": "Title and tags as front matter",
+      "heading": "Title as a heading"
+    },
     "editor": {
       "bold": "Bold",
       "bulletedList": "Bulleted list",

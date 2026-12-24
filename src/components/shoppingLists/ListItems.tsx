@@ -33,6 +33,7 @@ import ItemRow from './ItemRow';
 import CategoryLabel from '../catalog/CategoryLabel';
 import CurrencyPicker from '../CurrencyPicker';
 import RetryButton from '../RetryButton';
+import DownloadButton from '../shared/DownloadButton';
 import SwitchSetting from '../SwitchSetting';
 import { useAuth } from '../../auth/useAuth';
 import { errorMessage } from '../../api/errors';
@@ -48,6 +49,7 @@ import {
 import { GROUP_BY_CATEGORY_KEY, useStoredFlag } from '../../hooks/useStoredFlag';
 import { formatPrice } from '../../utils/format';
 import { itemLabel, listSummary } from '../../utils/items';
+import { itemsMarkdown } from '../../utils/markdownFile';
 import { listPermissions } from '../../utils/permissions';
 import type { CategoryIcon, ShoppingListEntry, ShoppingListItem } from '../../api/types';
 
@@ -62,7 +64,7 @@ type Group = { key: string; name: string; icon: CategoryIcon | null; items: Shop
  * (in the categories' order, those without one last) unless switched off on this device, and
  * checked items sink to the bottom of their group. Shows how many are checked, what the priced
  * ones cost together (and, once some are checked, what is in the cart and what is left), and how
- * many have no price.
+ * many have no price. Download saves the list as a markdown file, its items as shown.
  */
 const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
   const { list } = entry;
@@ -107,16 +109,18 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
 
   // Checked items last, each part in the order they were added.
   const ordered = [...items].sort((a, b) => Number(a.checked) - Number(b.checked));
-  const groups: Group[] = grouped
-    ? [...known, { uuid: NO_CATEGORY, name: t('catalog.noCategory'), icon: null }]
-        .map(({ uuid, name, icon }) => ({
-          key: uuid,
-          name,
-          icon,
-          items: ordered.filter((item) => groupOf(item) === uuid),
-        }))
-        .filter((group) => group.items.length > 0)
-    : [{ key: NO_CATEGORY, name: t('items.title'), icon: null, items: ordered }];
+  const groups = (
+    grouped
+      ? [...known, { uuid: NO_CATEGORY, name: t('catalog.noCategory'), icon: null }].map(
+          ({ uuid, name, icon }): Group => ({
+            key: uuid,
+            name,
+            icon,
+            items: ordered.filter((item) => groupOf(item) === uuid),
+          }),
+        )
+      : [{ key: NO_CATEGORY, name: t('items.title'), icon: null, items: ordered }]
+  ).filter((group) => group.items.length > 0);
 
   const checkedCount = items.filter((item) => item.checked).length;
   const { totalMinor, inCartMinor, unpriced } = listSummary(items);
@@ -202,6 +206,15 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
           >
             <TuneIcon fontSize='small' />
           </IconButton>
+          <DownloadButton
+            size='small'
+            disabled={!data}
+            title={list.title}
+            tags={list.tags}
+            body={() =>
+              [list.description, itemsMarkdown(groups, currency)].filter(Boolean).join('\n\n')
+            }
+          />
         </Stack>
         {items.length > 0 && (
           <Typography variant='body2' color='text.secondary'>
@@ -289,35 +302,32 @@ const ListItems: FC<{ entry: ShoppingListEntry }> = ({ entry }) => {
           screenReaderInstructions: { draggable: t('items.dragInstructions') },
         }}
       >
-        {groups
-          // Ungrouped, an empty list has no group to show.
-          .filter((group) => group.items.length > 0)
-          .map((group) => (
-            <ItemGroup key={group.key} group={group} heading={grouped}>
-              {group.items.map((item) => (
-                <ItemRow
-                  key={item.uuid}
-                  item={item}
-                  currency={currency}
-                  categories={known}
-                  currentUserUuid={user?.uuid}
-                  canEdit={canEdit}
-                  draggable={canEdit && grouped}
-                  onCheck={(checked) =>
-                    check.mutate({ item, changes: { checked } }, { onError: failedTo(item) })
-                  }
-                  onEdit={() => setEditing(item)}
-                  onMove={(categoryUuid) => move(item, categoryUuid)}
-                  onDelete={() =>
-                    remove.mutate(
-                      { listUuid: list.uuid, itemUuid: item.uuid },
-                      { onError: failedTo(item) },
-                    )
-                  }
-                />
-              ))}
-            </ItemGroup>
-          ))}
+        {groups.map((group) => (
+          <ItemGroup key={group.key} group={group} heading={grouped}>
+            {group.items.map((item) => (
+              <ItemRow
+                key={item.uuid}
+                item={item}
+                currency={currency}
+                categories={known}
+                currentUserUuid={user?.uuid}
+                canEdit={canEdit}
+                draggable={canEdit && grouped}
+                onCheck={(checked) =>
+                  check.mutate({ item, changes: { checked } }, { onError: failedTo(item) })
+                }
+                onEdit={() => setEditing(item)}
+                onMove={(categoryUuid) => move(item, categoryUuid)}
+                onDelete={() =>
+                  remove.mutate(
+                    { listUuid: list.uuid, itemUuid: item.uuid },
+                    { onError: failedTo(item) },
+                  )
+                }
+              />
+            ))}
+          </ItemGroup>
+        ))}
       </DndContext>
 
       <ItemDialog

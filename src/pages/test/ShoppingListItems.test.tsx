@@ -15,6 +15,7 @@ import {
   seedProduct,
   type MockList,
 } from '../../test/handlers';
+import { captureDownloads } from '../../test/downloads';
 import { renderWithProviders, waitForNoDialog } from '../../test/renderWithProviders';
 import { itemsKey } from '../../hooks/useShoppingLists';
 import { GROUP_BY_CATEGORY_KEY } from '../../hooks/useStoredFlag';
@@ -246,6 +247,62 @@ describe('the items of a list', () => {
     await user.click(within(section).getByRole('button', { name: 'Retry' }));
 
     expect(await within(section).findByRole('checkbox', { name: 'Milk' })).toBeInTheDocument();
+  });
+});
+
+describe('downloading the list', () => {
+  const download = async ({ user, section }: Awaited<ReturnType<typeof openList>>) => {
+    await user.click(within(section).getByRole('button', { name: 'Download' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Title as a heading' }));
+  };
+
+  it('saves the description, and the items as shown, with a check still being saved', async () => {
+    const downloads = captureDownloads();
+    server.use(
+      http.put(
+        api('/shopping-lists/:listUuid/items/:itemUuid/checked'),
+        () => new Promise(() => {}),
+      ),
+    );
+    const { entry } = seedGroceries({ description: 'For **Saturday**', currency: 'USD' });
+    const page = await openList(entry);
+
+    await page.user.click(within(page.section).getByRole('checkbox', { name: 'Bread' }));
+    await download(page);
+
+    expect(await downloads()).toEqual([
+      {
+        name: 'Groceries.md',
+        text: [
+          '# Groceries\n\nFor **Saturday**',
+          '## Dairy\n\n- [ ] Butter\n- [x] Milk (2 l · $3.99/l · $7.98)',
+          '## Bakery\n\n- [x] Bread ($4.50)',
+          '## No category\n\n- [ ] Batteries\n',
+        ].join('\n\n'),
+      },
+    ]);
+  });
+
+  it('saves the items in one list when grouping is switched off', async () => {
+    localStorage.setItem(GROUP_BY_CATEGORY_KEY, 'off');
+    const downloads = captureDownloads();
+    const entry = seedList({ title: 'Groceries' });
+    seedItem(entry, { name: 'Milk', categoryUuid: seedCategory('Dairy').uuid });
+
+    await download(await openList(entry));
+
+    expect((await downloads())[0].text).toBe('# Groceries\n\n## Items\n\n- [ ] Milk\n');
+  });
+
+  it('can’t be done while the items can’t be loaded', async () => {
+    server.use(
+      http.get(api('/shopping-lists/:listUuid/items'), () =>
+        errorResponse(500, 'INTERNAL_ERROR', 'Something went wrong'),
+      ),
+    );
+    const { section } = await openList(seedList());
+
+    expect(within(section).getByRole('button', { name: 'Download' })).toBeDisabled();
   });
 });
 

@@ -97,6 +97,7 @@ A switch the browser can't support is greyed out and says why (see [Browser supp
 - **New memo** opens the memo once it is created, in place of the form, so Back returns to where you came from.
 - **The editor** (`/memos/<uuid>/edit`) changes the title, content and tags. USERs, who can't edit, are sent from the editor's address to the memo's page.
 - **Make a copy,** on any memo shared with you, opens a new memo with its title (as "… (copy)"), content and tags. The copy counts as unsaved changes until it is created.
+- **Download,** on the page of any memo shared with you, saves it on the device as a markdown file named after its title. Its menu asks how the file keeps the title: as a heading above the content, or, with the tags, as YAML front matter, which apps such as Obsidian read.
 - **Share into Memotag** from other apps: the installed app is in the system's share menu for text, links, and `.md` and `.txt` files. What is shared opens a new memo with it, unsaved until it is created; signed out, you log in or register first.
   - A shared page becomes a link named by the page's title, `[title](link)`, and the memo gets that title. A link inside a sentence, one of several, or one shared without a title stays as it is.
   - A selection shared from Chrome on Android with the link to it is named by the site, such as `example.com`, when Chrome doesn't send the page's title with it.
@@ -138,6 +139,7 @@ From the app bar's Shopping link (`/shopping-lists`).
 - **A product with variants** (bin bags: 35 l, 60 l, 120 l) asks "Which variant of …?" before it is added, with a button for each: its default variant first, selected and focused, so Enter takes it, then the others, marked "on the list" when they are, and Any for none. Escape, or typing on, closes the question. The item is then named with its variant, such as "Bin bags · 60 l".
 - **Each item's menu** edits its name, variant (its product's variants are suggested, but any text will do), quantity (a number with up to 2 decimals) and unit (pieces, kg, l, packs or metres), price per unit, note and category, moves it to a category, or deletes it. The dialog shows what the item costs as you type.
 - **Grouped by category,** in the categories' order, with those without one last; an editor can drag an item by its handle into another category's group. A switch in List options (the button beside the Items heading) shows them in one list instead, remembered on the device.
+- **Download,** beside List options, is for everyone the list is shared with. It saves the list as a markdown file, in the same two formats as a memo: its description, then its items as they are shown (grouped or not), as a checklist with each one's quantity, prices and note.
 - **Others' changes show up** without reloading: an open list refetches its items every 15 seconds.
 
 ### Prices and currency
