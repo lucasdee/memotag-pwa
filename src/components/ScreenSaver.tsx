@@ -8,10 +8,13 @@ import { useBatteryLevel } from '../hooks/useBatteryLevel';
 import { useNow } from '../hooks/useNow';
 import { useScreenSaver, useScreenSaverBrightness } from '../hooks/useScreenSaver';
 import {
+  SCREEN_SAVER_ANNOUNCE_KEY,
   SCREEN_SAVER_BEST_EXACT_KEY,
   SCREEN_SAVER_BEST_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
   SCREEN_SAVER_EXACT_KEY,
+  SCREEN_SAVER_FEWEST_EXACT_KEY,
+  SCREEN_SAVER_FEWEST_KEY,
   SCREEN_SAVER_SHOW_BEST_KEY,
   useStoredFlag,
 } from '../hooks/useStoredFlag';
@@ -61,6 +64,33 @@ const dimmed = (lit: boolean, opacity: number) => ({
   animation: lit ? `${flash} 1.5s ease-out` : 'none',
 });
 
+/** Out of sight, for screen readers only. */
+const HIDDEN = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+} as const;
+
+/** A count stored on this device: a whole number from 0 up, and undefined for anything else. */
+const readCount = (key: string) => {
+  const value = Number.parseInt(readStored(key) ?? '', 10);
+  return value >= 0 ? value : undefined;
+};
+
+/** The bouncing logo's score since the screen saver opened. */
+type Score = {
+  corners: number;
+  /** The bounces since the last corner hit, or since the screen saver opened. */
+  bounces: number;
+  /** The bounces before the last corner hit, which it is read out with. */
+  previous: number;
+  /** The fewest bounces between two corner hits, none before the second. */
+  fewest?: number;
+};
+
 type Props = {
   /** Whether a new version of the app waits for a reload. */
   updateReady: boolean;
@@ -109,44 +139,82 @@ const Clock: FC<Props> = ({ updateReady }) => {
 };
 
 type CountProps = {
-  /** How many corners the logo has hit since the screen saver opened. */
-  count: number;
-  /** Whether only exact corner hits count, which have a best score of their own. */
+  /** The bouncing logo's score since the screen saver opened. */
+  score: Score;
+  /** Whether only exact corner hits count, which have records of their own. */
   exact: boolean;
   /** The brightness chosen, from 0.1 to 1, that they dim back to. */
   opacity: number;
 };
 
 /**
- * The bouncing logo's count of corner hits, which lights up when it goes up, and the best count
- * on this device, which lights up when beaten, if it is turned on.
+ * The bouncing logo's count of corner hits, which lights up when it goes up, and the bounces since
+ * the last one. Under them, if they are turned on, the records on this device, which light up
+ * when beaten: the fewest bounces between two corner hits and the most corner hits. Corner hits
+ * can also be read out to screen readers as they come.
  */
-const CornerCount: FC<CountProps> = ({ count, exact, opacity }) => {
+const CornerCount: FC<CountProps> = ({ score, exact, opacity }) => {
+  const { corners, bounces, previous, fewest } = score;
   const { t } = useTranslation();
   const [showBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
+  const [announce] = useStoredFlag(SCREEN_SAVER_ANNOUNCE_KEY);
   const bestKey = exact ? SCREEN_SAVER_BEST_EXACT_KEY : SCREEN_SAVER_BEST_KEY;
-  // The best before this screen saver: anything else stored counts as none.
-  const [before] = useState(() => Math.max(Number.parseInt(readStored(bestKey) ?? '', 10) || 0, 0));
-  const best = Math.max(before, count);
+  const fewestKey = exact ? SCREEN_SAVER_FEWEST_EXACT_KEY : SCREEN_SAVER_FEWEST_KEY;
+  // The records before this screen saver: anything else stored counts as none.
+  const [before] = useState(() => readCount(bestKey) ?? 0);
+  const [fewestBefore] = useState(() => readCount(fewestKey));
+  const best = Math.max(before, corners);
+  const fewer = fewest !== undefined && (fewestBefore === undefined || fewest < fewestBefore);
+  const fewestShown = fewer ? fewest : fewestBefore;
+  const cornerHits = (count: number) => t('screenSaver.corners', { count });
+  const bounceCount = (count: number) => t('screenSaver.bounceCount', { count });
+  const counts = { corners: cornerHits(corners), bounces: bounceCount(bounces) };
 
   useEffect(() => {
-    if (count > before) writeStored(bestKey, String(count));
-  }, [count, before, bestKey]);
+    if (corners > before) writeStored(bestKey, String(corners));
+  }, [corners, before, bestKey]);
+
+  useEffect(() => {
+    if (fewer) writeStored(fewestKey, String(fewest));
+  }, [fewer, fewest, fewestKey]);
 
   return (
     <>
       {/* Keyed, so it lights up again with every change. */}
       <Box
-        key={`count${count}`}
+        key={`count${corners}`}
         role='img'
-        aria-label={t('screenSaver.corners', { count })}
-        sx={{ ...BIG, ...dimmed(count > 0, opacity) }}
+        aria-label={
+          corners > 0
+            ? t('screenSaver.countLabel', counts)
+            : t('screenSaver.countLabelStart', counts)
+        }
+        sx={{ ...BIG, ...dimmed(corners > 0, opacity) }}
       >
-        {t('screenSaver.count', { value: count })}
+        {t('screenSaver.count', { value: corners })}
       </Box>
+      {/* Never lit up, as it changes every few seconds. The count's name already says it. */}
+      <Box aria-hidden sx={{ opacity }}>
+        {t('screenSaver.bounces', { value: bounces })}
+      </Box>
+      {showBest && fewestShown !== undefined && (
+        <Box key={`fewest${fewestShown}`} sx={dimmed(fewer, opacity)}>
+          {t('screenSaver.fewest', { value: fewestShown })}
+        </Box>
+      )}
       {showBest && (
         <Box key={`best${best}`} sx={dimmed(best > before, opacity)}>
           {t('screenSaver.best', { value: best })}
+        </Box>
+      )}
+      {/* There from the start: screen readers read out a change, not what a new region says. */}
+      {announce && (
+        <Box role='status' sx={HIDDEN}>
+          {corners > 0 &&
+            t('screenSaver.announcement', {
+              corners: cornerHits(corners),
+              bounces: bounceCount(previous),
+            })}
         </Box>
       )}
     </>
@@ -159,8 +227,22 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
   const [exact] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
   const [brightness] = useScreenSaverBrightness();
   const opacity = brightness / 100;
-  const [corners, setCorners] = useState(0);
-  const countCorner = useCallback(() => setCorners((count) => count + 1), []);
+  const [score, setScore] = useState<Score>({ corners: 0, bounces: 0, previous: 0 });
+  const countCorner = useCallback(
+    () =>
+      setScore(({ corners, bounces, fewest }) => ({
+        corners: corners + 1,
+        bounces: 0,
+        previous: bounces,
+        // The stretch before the first corner hit starts at a random spot, so it isn't a record.
+        fewest: corners > 0 ? Math.min(fewest ?? bounces, bounces) : fewest,
+      })),
+    [],
+  );
+  const countBounce = useCallback(
+    () => setScore((score) => ({ ...score, bounces: score.bounces + 1 })),
+    [],
+  );
   const root = useRef<HTMLDivElement>(null);
   // From the centre.
   const [[x, y], setSpot] = useState([0, 0]);
@@ -244,12 +326,19 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
         }}
       >
         {bounce ? (
-          <CornerCount count={corners} exact={exact} opacity={opacity} />
+          <CornerCount score={score} exact={exact} opacity={opacity} />
         ) : (
           <Clock updateReady={updateReady} />
         )}
       </Stack>
-      {bounce && <BouncingLogo exact={exact} opacity={opacity} onCorner={countCorner} />}
+      {bounce && (
+        <BouncingLogo
+          exact={exact}
+          opacity={opacity}
+          onCorner={countCorner}
+          onBounce={countBounce}
+        />
+      )}
     </Box>
   );
 };
@@ -257,10 +346,10 @@ const Screen: FC<Props & { onClose: () => void }> = ({ updateReady, onClose }) =
 /**
  * The screen saver: the logo, time, date and battery level, dimmed on a black screen, moving
  * every minute to a random spot. In its bouncing mode, the logo bounces across the screen
- * instead, and the count of its corner hits moves every minute in the same way. It starts after
- * a time without activity (useScreenSaver) and closes on a click, a key or Android's Back
- * button. Not an MUI Modal, whose focus trap would compete with that of a dialog left open
- * underneath. Render it once.
+ * instead, and the counts of its corner hits and bounces move every minute in the same way. It
+ * starts after a time without activity (useScreenSaver) and closes on a click, a key or
+ * Android's Back button. Not an MUI Modal, whose focus trap would compete with that of a dialog
+ * left open underneath. Render it once.
  */
 const ScreenSaver: FC<Props> = ({ updateReady }) => {
   const [open, close] = useScreenSaver();

@@ -12,6 +12,7 @@ import { useThemePreference } from '../theme/useThemePreference';
 import { useEditorMode, type EditorMode } from '../components/markdown/useEditorMode';
 import {
   KEEP_SCREEN_ON_KEY,
+  SCREEN_SAVER_ANNOUNCE_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
   SCREEN_SAVER_EXACT_KEY,
   SCREEN_SAVER_KEY,
@@ -64,6 +65,7 @@ const LocalSettingsPage: FC = () => {
   const [bounce, setBounce] = useStoredFlag(SCREEN_SAVER_BOUNCE_KEY);
   const [showBest, setShowBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
   const [exactCorners, setExactCorners] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
+  const [announce, setAnnounce] = useStoredFlag(SCREEN_SAVER_ANNOUNCE_KEY);
   const canShowBattery = batterySupported();
   const canKeepScreenOn = wakeLockSupported();
   // Without Keep the screen on, the device turns the screen off by itself. The switch shows off
@@ -170,6 +172,12 @@ const LocalSettingsPage: FC = () => {
               help={t('localSettings.screenSaverExactCornersHelp')}
               checked={exactCorners}
               onChange={setExactCorners}
+            />
+            <SwitchSetting
+              label={t('localSettings.screenSaverAnnounce')}
+              help={t('localSettings.screenSaverAnnounceHelp')}
+              checked={announce}
+              onChange={setAnnounce}
             />
           </Stack>
         )}

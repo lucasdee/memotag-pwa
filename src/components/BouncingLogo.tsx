@@ -16,6 +16,8 @@ type Props = {
   opacity: number;
   /** Called on every corner hit. Keep it the same function, or the logo starts over. */
   onCorner: () => void;
+  /** Called on every edge hit that isn't part of a corner hit. Keep it the same function too. */
+  onBounce: () => void;
 };
 
 /** Where the logo may be: the most it moves right and down. logo512.png is drawn edge to edge. */
@@ -30,7 +32,7 @@ const room = () => {
  * random angle between 30° and 60° from a random spot, scaled to the screen. Moved in every
  * animation frame, outside React's rendering.
  */
-const BouncingLogo: FC<Props> = ({ exact, opacity, onCorner }) => {
+const BouncingLogo: FC<Props> = ({ exact, opacity, onCorner, onBounce }) => {
   const { t } = useTranslation();
   const logo = useRef<HTMLImageElement>(null);
 
@@ -42,6 +44,11 @@ const BouncingLogo: FC<Props> = ({ exact, opacity, onCorner }) => {
     const position = start.max.map((max) => Math.random() * max);
     let last: number | undefined;
     let frame = 0;
+    // A near corner hit is two hits a few frames apart, and the top or bottom one isn't a bounce.
+    // One just before the side's is held until the side's tells whether it was a corner; one due
+    // just after a corner is skipped.
+    let held = false;
+    let skip = false;
 
     const move = (travel: number) => {
       const { size, max } = room();
@@ -54,10 +61,29 @@ const BouncingLogo: FC<Props> = ({ exact, opacity, onCorner }) => {
         direction[axis] = -direction[axis];
         return true;
       });
-      // Checked when it hits a side, so a corner counts once: the top or bottom is hit in the
-      // same frame, or is that near.
-      const fromTopOrBottom = Math.min(position[1], max[1] - position[1]);
-      if (hit[0] && fromTopOrBottom <= (exact ? 0 : size * NEAR)) onCorner();
+      const reach = exact ? 0 : size * NEAR;
+      /** How far the edge it is heading for is, along `axis`. */
+      const ahead = (axis: number) =>
+        direction[axis] < 0 ? position[axis] : max[axis] - position[axis];
+      if (hit[0]) {
+        // Checked when it hits a side, so a corner counts once: the top or bottom is hit in the
+        // same frame, or is that near.
+        if (Math.min(position[1], max[1] - position[1]) <= reach) {
+          onCorner();
+          skip = ahead(1) <= reach;
+        } else {
+          if (held) onBounce();
+          onBounce();
+          skip = false;
+        }
+        held = false;
+      } else if (hit[1]) {
+        if (skip) skip = false;
+        // How near the top or bottom will be when the side is hit: at least this, as a bounce
+        // stops the logo at the edge for the rest of its frame.
+        else if ((ahead(0) * speed[1]) / speed[0] <= reach) held = true;
+        else onBounce();
+      }
 
       const { style } = logo.current!;
       style.width = `${size}px`;
@@ -76,7 +102,7 @@ const BouncingLogo: FC<Props> = ({ exact, opacity, onCorner }) => {
     move(0);
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [exact, onCorner]);
+  }, [exact, onCorner, onBounce]);
 
   return (
     <Box

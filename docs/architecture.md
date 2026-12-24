@@ -47,7 +47,7 @@ Server data flows **page or component → hook in `hooks/` (React Query) → fun
 - `src/components/TopBarStatus.tsx` — the app bar's date, time and battery level; `src/hooks/useNow.ts`, `src/hooks/useBatteryLevel.ts`, `src/components/BatteryLevel.tsx` and `src/components/batteryIcon.ts` are shared with the screen saver
 - `src/hooks/useStoredFlag.ts` — on/off settings and choices kept on the device, shared by the Settings page and what they change
 - `src/hooks/useWakeLock.ts` — keeps the screen on while signed-in pages are visible (Screen Wake Lock API), when turned on in Settings > Local
-- `src/components/ScreenSaver.tsx`, `src/hooks/useScreenSaver.ts` — the screen saver, and when it starts and closes; `src/components/BouncingLogo.tsx` — its bouncing mode's logo, which counts the corners it hits
+- `src/components/ScreenSaver.tsx`, `src/hooks/useScreenSaver.ts` — the screen saver, and when it starts and closes; `src/components/BouncingLogo.tsx` — its bouncing mode's logo, which counts the corners it hits and the bounces between them
 - `src/utils/storage.ts` — `localStorage` access that keeps working when storage is blocked or full
 - `src/auth/` — auth state (`AuthProvider`, `useAuth`) and route guards
 - `src/components/VerifyEmailForm.tsx` — the code screen that confirms a new account's email address, shown by the register and login pages

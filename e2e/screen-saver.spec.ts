@@ -85,7 +85,7 @@ test.describe('screen saver', () => {
     await expect(dialog).toBeVisible();
   });
 
-  test('bounces the logo, counting corner hits and keeping the best score', async ({
+  test('bounces the logo, counting corner hits and bounces, and keeping the best scores', async ({
     createUser,
     pageFor,
   }) => {
@@ -94,15 +94,17 @@ test.describe('screen saver', () => {
     await page.clock.install();
     await page.goto('/settings/local');
     const count = saver(page).getByRole('img', { name: /corner/ });
+    const bounces = saver(page).getByText(/^Bounces:/);
     const logo = saver(page).getByRole('img', { name: 'Memotag' });
     /**
      * Opens Preview with the logo heading up and to the left at 45°, `left` and `top` pixels
-     * from those edges: it is a quarter of 720 px.
+     * from those edges: it is a quarter of the window's shorter side.
      */
     const preview = async (left: number, top: number) => {
       await page.evaluate(
         ([left, top]) => {
-          const random = [0.5, 0.2, 0.2, left / 1100, top / 540];
+          const size = Math.min(innerWidth, innerHeight) / 4;
+          const random = [0.5, 0.2, 0.2, left / (innerWidth - size), top / (innerHeight - size)];
           // Over and over: the dev server's StrictMode starts the logo twice.
           let calls = 0;
           Math.random = () => random[calls++ % random.length];
@@ -114,9 +116,10 @@ test.describe('screen saver', () => {
     };
 
     await toggle(page, 'Bouncing logo').click();
-    await expect(toggle(page, 'Show the best score')).toBeChecked();
+    await expect(toggle(page, 'Show the best scores')).toBeChecked();
     await preview(100, 100);
-    await expect(count).toHaveAccessibleName('0 corner hits');
+    await expect(count).toHaveAccessibleName('0 corner hits, 0 bounces');
+    await expect(bounces).toHaveText('Bounces: 0');
     await expect
       .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
@@ -126,7 +129,7 @@ test.describe('screen saver', () => {
 
     // 100 px at 15% of 720 a second, at 45°, takes about 1.3 s.
     await page.clock.runFor(2000);
-    await expect(count).toHaveAccessibleName('1 corner hit');
+    await expect(count).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
     await expect(saver(page).getByText('Best: 1')).toBeVisible();
     // Bounced off the corner, and still on the screen.
     const box = (await logo.boundingBox())!;
@@ -134,16 +137,35 @@ test.describe('screen saver', () => {
     expect(box.y).toBeGreaterThan(0);
     await saver(page).click();
 
-    // The best score stays for the next screen saver; exact hits have their own.
-    await preview(300, 200);
-    await expect(count).toHaveAccessibleName('0 corner hits');
+    // The best score stays for the next screen saver. This time the logo bounces off the top
+    // 540 px from the left, then hits the bottom left corner, about 7.1 s later.
+    await preview(640, 100);
     await expect(saver(page).getByText('Best: 1')).toBeVisible();
+    await page.clock.runFor(2000);
+    await expect(count).toHaveAccessibleName('0 corner hits, 1 bounce');
+    await expect(bounces).toHaveText('Bounces: 1');
+    await page.clock.runFor(7000);
+    await expect(count).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
+    await expect(bounces).toHaveText('Bounces: 0');
     await saver(page).click();
+
+    // In a window twice as wide as high, the logo goes from a corner off the bottom into the
+    // next corner: the fewest bounces between two corner hits is then 1, and it is read out.
+    await toggle(page, 'Read out corner hits').click();
+    await page.setViewportSize({ width: 700, height: 400 });
+    await preview(100, 100);
+    await page.clock.runFor(17_000);
+    await expect(saver(page).getByText('Fewest: 1')).toBeVisible();
+    await expect(saver(page).getByRole('status')).toHaveText('2 corner hits, 1 bounce before it');
+    await saver(page).click();
+
+    // Exact hits have best scores of their own.
     await toggle(page, 'Count only exact corner hits').click();
     await preview(100, 103);
     await page.clock.runFor(3000);
-    await expect(count).toHaveAccessibleName('0 corner hits');
+    await expect(count).toHaveAccessibleName('0 corner hits, 2 bounces');
     await expect(saver(page).getByText('Best: 0')).toBeVisible();
+    await expect(saver(page).getByText(/Fewest/)).toHaveCount(0);
   });
 
   for (const { locale, preview, name, brightness } of [
