@@ -15,7 +15,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useTranslation } from 'react-i18next';
 import CategoryLabel from '../catalog/CategoryLabel';
 import { formatPrice, userLabel } from '../../utils/format';
-import { itemLabel, itemTotalMinor, quantityText, unitPriceText } from '../../utils/items';
+import { itemDetails, itemLabel, itemTotalMinor } from '../../utils/items';
 import type { ShoppingCategory, ShoppingListItem } from '../../api/types';
 
 type Props = {
@@ -77,17 +77,8 @@ const ItemRow: FC<Props> = ({
           }),
         })
       : null;
-  const { quantity, unit, unitPriceMinor } = item;
   const cost = itemTotalMinor(item);
-  const details = [
-    // One piece is what an item is unless told otherwise, and for one unit the price is the cost.
-    !(quantity === 1 && unit === 'PIECE') && quantityText(quantity, unit),
-    unitPriceMinor !== null && quantity !== 1 && unitPriceText(unitPriceMinor, currency, unit),
-    item.description,
-    checkedBy,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const details = [...itemDetails(item, currency), checkedBy].filter(Boolean).join(' · ');
 
   const closeMenu = () => {
     setMenuAnchor(null);

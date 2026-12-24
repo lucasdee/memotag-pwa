@@ -15,14 +15,14 @@ import {
 const PHONE = { width: 360, height: 740 };
 
 /**
- * Checks a memo's four actions fit in `container`: each label on one line (all as tall as
- * one), none past its edges, and none overlapping the next. Squeezed into one row, a long
- * label such as "Make a copy" breaks over several lines instead.
+ * Checks a memo's actions, named in order, fit in `container`: each label on one line (all as
+ * tall as one), none past its edges, and none overlapping the next. Squeezed into one row, a
+ * long label such as "Make a copy" breaks over several lines instead.
  */
-const expectActionsFit = async (container: Locator) => {
+const expectActionsFit = async (container: Locator, names: string[]) => {
   const outer = (await container.boundingBox())!;
   const boxes = [];
-  for (const name of ['Edit', 'Make a copy', 'Assign', 'Delete']) {
+  for (const name of names) {
     const control = container
       .getByRole('link', { name, exact: true })
       .or(container.getByRole('button', { name, exact: true }));
@@ -100,11 +100,17 @@ test.describe('making a copy of a memo', () => {
     await gotoMemos(page);
     const memoCard = card(page, 'Groceries');
     await expect(memoCard.getByRole('link', { name: 'Make a copy' })).toBeVisible();
-    await expectActionsFit(memoCard);
+    await expectActionsFit(memoCard, ['Edit', 'Make a copy', 'Assign', 'Delete']);
 
     await openMemoPage(page, groceries.uuid);
     await expect(page.getByRole('button', { name: 'Delete' })).toBeVisible();
-    await expectActionsFit(page.getByRole('main'));
+    await expectActionsFit(page.getByRole('main'), [
+      'Edit',
+      'Make a copy',
+      'Download',
+      'Assign',
+      'Delete',
+    ]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
   });
 

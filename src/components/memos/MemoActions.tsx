@@ -11,6 +11,7 @@ import type { MemoPermissions } from '../../utils/permissions';
 import { memoEditPath } from '../../utils/paths';
 import type { CopyState } from '../../utils/memoDrafts';
 import { copyTitle } from '../../utils/validation';
+import DownloadButton from '../shared/DownloadButton';
 
 type Props = {
   memo: Memo;
@@ -25,7 +26,7 @@ type Props = {
 /**
  * A memo's Edit, Assign and Delete buttons, those the user may use, and Make a copy, which
  * everyone the memo is shared with may use: it opens a new memo with its values, titled as a
- * copy.
+ * copy. So may they Download, which only the memo's page has.
  */
 const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant }) => {
   const { t } = useTranslation();
@@ -56,6 +57,9 @@ const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant
       >
         {t('memo.makeCopy')}
       </Button>
+      {variant === 'page' && (
+        <DownloadButton title={memo.title} tags={memo.tags} body={() => memo.content} />
+      )}
       {canAssign && (
         <Button size={size} startIcon={<PersonAddAlt1OutlinedIcon />} onClick={onAssign}>
           {t('common.assign')}
@@ -69,7 +73,7 @@ const MemoActions: FC<Props> = ({ memo, permissions, onAssign, onDelete, variant
     </>
   );
 
-  // Wrapped onto more lines on a phone, which is too narrow for all four buttons in a row.
+  // Wrapped onto more lines on a phone, which is too narrow for all the buttons in a row.
   return variant === 'card' ? (
     <CardActions disableSpacing sx={{ px: 2, pb: 2, flexWrap: 'wrap', gap: 1 }}>
       {buttons}

@@ -4,7 +4,7 @@ import { cutTitle, type MemoValues } from './validation';
 const LINK_ON_ITS_OWN_LINE = /^[ \t]*(https?:\/\/\S+)[ \t]*$/gm;
 
 /** A title as markdown text: brackets, emphasis and the like stay the characters they are. */
-const asMarkdown = (title: string) => title.replace(/[\\[\]*_`<~]/g, '\\$&');
+export const asMarkdown = (title: string) => title.replace(/[\\[\]*_`<~]/g, '\\$&');
 
 /**
  * Turns the link a title belongs to into `[title](link)`. That is the only one on a line of its

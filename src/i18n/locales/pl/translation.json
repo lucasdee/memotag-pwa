@@ -504,6 +504,11 @@
     "gone": "Ta notatka już nie istnieje albo nie masz już do niej dostępu. Widzisz jej ostatnią wczytaną wersję.",
     "refreshFailed": "Nie udało się odświeżyć notatki, więc to może nie być jej najnowsza wersja. {{error}}"
   },
+  "download": {
+    "button": "Pobierz",
+    "heading": "Tytuł jako nagłówek",
+    "frontMatter": "Tytuł i tagi jako front matter"
+  },
   "shoppingLists": {
     "title": "Listy zakupów",
     "new": "Nowa lista",

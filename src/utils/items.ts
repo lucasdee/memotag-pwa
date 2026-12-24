@@ -53,6 +53,20 @@ export const itemTotalMinor = ({
 }: Pick<ShoppingListItem, 'quantity' | 'unitPriceMinor'>) =>
   unitPriceMinor === null ? null : Math.round((Math.round(quantity * 100) * unitPriceMinor) / 100);
 
+/**
+ * What is said about an item after its name: its quantity, unit price and note, or an empty value
+ * for one that goes without saying.
+ */
+export const itemDetails = (
+  { quantity, unit, unitPriceMinor, description }: ShoppingListItem,
+  currency: string,
+) => [
+  // One piece is what an item is unless told otherwise, and for one unit the price is the cost.
+  !(quantity === 1 && unit === 'PIECE') && quantityText(quantity, unit),
+  unitPriceMinor !== null && quantity !== 1 && unitPriceText(unitPriceMinor, currency, unit),
+  description,
+];
+
 /** What a list's items cost: all of them, the checked ones, and how many have no price. */
 export type ListSummary = {
   /** The priced items together; null if none has a price. */

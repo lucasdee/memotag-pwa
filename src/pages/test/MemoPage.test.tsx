@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { AppRoutes } from '../../App';
 import { server } from '../../test/server';
@@ -10,6 +10,7 @@ import {
   waitForNoDialog,
 } from '../../test/renderWithProviders';
 import { findMarkdown } from '../../test/markdown';
+import { captureDownloads } from '../../test/downloads';
 import { memoKey } from '../../hooks/useMemos';
 import type { Role } from '../../api/types';
 
@@ -109,6 +110,32 @@ describe('MemoPage', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('Groceries (copy)');
     expect(screen.getByLabelText('Content')).toHaveValue('Milk');
     expect(screen.getByText('home')).toBeInTheDocument();
+  });
+
+  it('downloads the memo in the format picked, also for a USER', async () => {
+    const downloads = captureDownloads();
+    const entry = seedMemo({
+      title: 'Groceries',
+      content: '- Milk\n- Eggs',
+      tags: ['home', 'urgent'],
+      role: 'USER',
+      ...authoredBy(bob),
+    });
+    const { user } = renderMemo(entry.memo.uuid);
+
+    await user.click(await screen.findByRole('button', { name: 'Download' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Title as a heading' }));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Download' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Title and tags as front matter' }));
+
+    expect(await downloads()).toEqual([
+      { name: 'Groceries.md', text: '# Groceries\n\n- Milk\n- Eggs\n' },
+      {
+        name: 'Groceries.md',
+        text: '---\ntitle: "Groceries"\ntags: ["home","urgent"]\n---\n\n- Milk\n- Eggs\n',
+      },
+    ]);
   });
 
   it('shows a message passed to it, e.g. after saving', async () => {

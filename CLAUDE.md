@@ -51,7 +51,7 @@ src/
                          useLanguagePreference.ts (System, English or Polski, in localStorage),
                          generated/ (key types from `npm run i18n:types`: never edit resources.d.ts)
   utils/                 permissions.ts, validation.ts, items.ts, memoDrafts.ts, storage.ts, paths.ts, format.ts,
-                         categoryIcons.ts
+                         categoryIcons.ts, markdownFile.ts
   assets/categoryIcons/  the shopping categories' icons, one SVG per API CategoryIcon key (see Styling)
   test/                  MSW server and handlers (a fake API), renderWithProviders, stubs and polyfills
   **/test/*.test.ts(x)   unit tests next to the code they cover

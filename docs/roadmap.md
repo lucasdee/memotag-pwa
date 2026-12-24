@@ -37,9 +37,9 @@ The memo and list searches match titles (and lists' item names) only, as the API
 
 An edit replaces a memo, and "Save mine anyway" deliberately overwrites a newer version, so what someone wrote can be gone for good. Once the API keeps versions (its roadmap), a History button on the memo's page would list them (who and when), show one read-only with `MarkdownViewer`, and restore it as an ordinary edit with `expectedVersion`, so the 409 choices apply as to any edit.
 
-## Download memos as markdown
+## Download all memos at once
 
-Memos are markdown, but the only way to take one out of the app is to copy its text. A memo's page could offer Download: a `.md` file named after its title, with the title as a heading, made with a `Blob` and a link, without a dependency. All of a user's memos at once means paging through `GET /memos` and packing the files into a zip, which needs a zip library, loaded lazily like the editors, or an API endpoint that streams one.
+A memo's page downloads that memo as a markdown file (`utils/markdownFile.ts`), one at a time. All of a user's memos at once means paging through `GET /memos` and packing the files into a zip, which needs a zip library, loaded lazily like the editors, or an API endpoint that streams one.
 
 ## Share into a shopping list
 
