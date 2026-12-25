@@ -12,11 +12,11 @@ import { useThemePreference } from '../theme/useThemePreference';
 import { useEditorMode, type EditorMode } from '../components/markdown/useEditorMode';
 import {
   KEEP_SCREEN_ON_KEY,
-  SCREEN_SAVER_ANNOUNCE_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
   SCREEN_SAVER_EXACT_KEY,
   SCREEN_SAVER_KEY,
   SCREEN_SAVER_SHOW_BEST_KEY,
+  SCREEN_SAVER_SPEAK_KEY,
   SHOW_BATTERY_KEY,
   SHOW_CLOCK_KEY,
   useStoredFlag,
@@ -25,6 +25,7 @@ import { batterySupported } from '../hooks/useBatteryLevel';
 import { wakeLockSupported } from '../hooks/useWakeLock';
 import {
   previewScreenSaver,
+  speechSupported,
   useScreenSaverBrightness,
   useScreenSaverDelay,
 } from '../hooks/useScreenSaver';
@@ -65,8 +66,9 @@ const LocalSettingsPage: FC = () => {
   const [bounce, setBounce] = useStoredFlag(SCREEN_SAVER_BOUNCE_KEY);
   const [showBest, setShowBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
   const [exactCorners, setExactCorners] = useStoredFlag(SCREEN_SAVER_EXACT_KEY);
-  const [announce, setAnnounce] = useStoredFlag(SCREEN_SAVER_ANNOUNCE_KEY);
+  const [speak, setSpeak] = useStoredFlag(SCREEN_SAVER_SPEAK_KEY);
   const canShowBattery = batterySupported();
+  const canSpeak = speechSupported();
   const canKeepScreenOn = wakeLockSupported();
   // Without Keep the screen on, the device turns the screen off by itself. The switch shows off
   // then, and gets its stored state back with it.
@@ -174,10 +176,13 @@ const LocalSettingsPage: FC = () => {
               onChange={setExactCorners}
             />
             <SwitchSetting
-              label={t('localSettings.screenSaverAnnounce')}
-              help={t('localSettings.screenSaverAnnounceHelp')}
-              checked={announce}
-              onChange={setAnnounce}
+              label={t('localSettings.screenSaverSpeak')}
+              help={t(
+                canSpeak ? 'localSettings.screenSaverSpeakHelp' : 'localSettings.speechUnsupported',
+              )}
+              checked={speak}
+              onChange={setSpeak}
+              disabled={!canSpeak}
             />
           </Stack>
         )}

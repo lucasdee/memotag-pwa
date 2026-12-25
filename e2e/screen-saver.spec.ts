@@ -150,13 +150,22 @@ test.describe('screen saver', () => {
     await saver(page).click();
 
     // In a window twice as wide as high, the logo goes from a corner off the bottom into the
-    // next corner: the fewest bounces between two corner hits is then 1, and it is read out.
+    // next corner: the fewest bounces between two corner hits is then 1. Corner hits are
+    // announced to screen readers, and once turned on, said out loud: recorded here instead.
     await toggle(page, 'Read out corner hits').click();
+    await page.evaluate(() => {
+      speechSynthesis.speak = ({ lang, text }) =>
+        document.body.setAttribute('data-said', `${lang}: ${text}`);
+    });
     await page.setViewportSize({ width: 700, height: 400 });
     await preview(100, 100);
     await page.clock.runFor(17_000);
     await expect(saver(page).getByText('Fewest: 1')).toBeVisible();
     await expect(saver(page).getByRole('status')).toHaveText('2 corner hits, 1 bounce before it');
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-said',
+      'en-US: 2 corner hits, 1 bounce before it',
+    );
     await saver(page).click();
 
     // Exact hits have best scores of their own.

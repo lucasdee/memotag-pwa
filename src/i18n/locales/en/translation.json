@@ -287,8 +287,9 @@
     "screenSaverShowBestHelp": "The fewest bounces between two corner hits and the most corner hits on this device so far, under the count.",
     "screenSaverExactCorners": "Count only exact corner hits",
     "screenSaverExactCornersHelp": "Otherwise, the logo hitting one edge a few pixels before the other counts too. Exact hits are rare, as on the real players, and have best scores of their own.",
-    "screenSaverAnnounce": "Read out corner hits",
-    "screenSaverAnnounceHelp": "A screen reader reads out each corner hit, with the bounces before it.",
+    "screenSaverSpeak": "Read out corner hits",
+    "screenSaverSpeakHelp": "Says each corner hit out loud, with the bounces before it. Screen readers announce them without it.",
+    "speechUnsupported": "This browser can’t read text out loud.",
     "screenSaverDelay": "Start after",
     "screenSaverPreview": "Preview",
     "version": "Version {{commit}}, {{date}}"

@@ -337,8 +337,6 @@ export default interface Resources {
         "system": "System"
       },
       "screenSaver": "Screen saver",
-      "screenSaverAnnounce": "Read out corner hits",
-      "screenSaverAnnounceHelp": "A screen reader reads out each corner hit, with the bounces before it.",
       "screenSaverBounce": "Bouncing logo",
       "screenSaverBounceHelp": "Instead of the time and date, the logo bounces from edge to edge, as on an old DVD player, and the number in the centre counts how often it hits a corner, with the bounces since the last one under it.",
       "screenSaverBrightness": "Brightness",
@@ -352,10 +350,13 @@ export default interface Resources {
       "screenSaverPreview": "Preview",
       "screenSaverShowBest": "Show the best scores",
       "screenSaverShowBestHelp": "The fewest bounces between two corner hits and the most corner hits on this device so far, under the count.",
+      "screenSaverSpeak": "Read out corner hits",
+      "screenSaverSpeakHelp": "Says each corner hit out loud, with the bounces before it. Screen readers announce them without it.",
       "showBattery": "Show the battery level in the top bar",
       "showBatteryHelp": "Shown above the date and time. A computer at 100% and charging doesn’t show it, as one without a battery reports the same.",
       "showClock": "Show the date and time in the top bar",
       "showClockHelp": "Today’s date and the current time appear next to the menu.",
+      "speechUnsupported": "This browser can’t read text out loud.",
       "theme": "Theme",
       "themes": {
         "dark": "Dark",

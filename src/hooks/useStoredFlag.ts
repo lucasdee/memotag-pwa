@@ -27,8 +27,8 @@ export const SCREEN_SAVER_BEST_EXACT_KEY = 'screenSaverBestExact';
 export const SCREEN_SAVER_FEWEST_KEY = 'screenSaverFewest';
 /** The fewest bounces between two exact corner hits on this device (a number, not a flag). */
 export const SCREEN_SAVER_FEWEST_EXACT_KEY = 'screenSaverFewestExact';
-/** Whether the bouncing logo's corner hits are read out to screen readers on this device. */
-export const SCREEN_SAVER_ANNOUNCE_KEY = 'screenSaverAnnounce';
+/** Whether the bouncing logo's corner hits are said out loud on this device. */
+export const SCREEN_SAVER_SPEAK_KEY = 'screenSaverSpeak';
 /** Whether shopping lists group their items by category on this device; on until turned off. */
 export const GROUP_BY_CATEGORY_KEY = 'shoppingGroupByCategory';
 

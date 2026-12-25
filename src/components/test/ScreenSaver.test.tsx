@@ -4,7 +4,6 @@ import ScreenSaver from '../ScreenSaver';
 import { previewScreenSaver } from '../../hooks/useScreenSaver';
 import { stubBattery, unstubBattery } from '../../test/battery';
 import {
-  SCREEN_SAVER_ANNOUNCE_KEY,
   SCREEN_SAVER_BEST_EXACT_KEY,
   SCREEN_SAVER_BEST_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
@@ -13,6 +12,7 @@ import {
   SCREEN_SAVER_FEWEST_EXACT_KEY,
   SCREEN_SAVER_FEWEST_KEY,
   SCREEN_SAVER_SHOW_BEST_KEY,
+  SCREEN_SAVER_SPEAK_KEY,
 } from '../../hooks/useStoredFlag';
 
 const saver = () => screen.queryByRole('dialog', { name: 'Screen saver' });
@@ -219,8 +219,6 @@ describe('ScreenSaver bouncing the logo', () => {
     wait(1500);
     expect(count()).toHaveAccessibleName('0 corner hits, 1 bounce');
     expect(bounces()).toHaveTextContent(/^Bounces: 1$/);
-    // Not read out unless turned on.
-    expect(within(saver()!).queryByRole('status')).not.toBeInTheDocument();
 
     // 576 px more takes about 7.1 s.
     wait(7500);
@@ -238,7 +236,6 @@ describe('ScreenSaver bouncing the logo', () => {
     'takes a top hit 3 px %s a side hit, with only exact hits counting %s',
     async (_, exact, left, top, counted, readOut) => {
       localStorage.setItem(SCREEN_SAVER_EXACT_KEY, exact);
-      localStorage.setItem(SCREEN_SAVER_ANNOUNCE_KEY, 'on');
       await bounce(left, top);
 
       wait(3000);
@@ -258,8 +255,7 @@ describe('ScreenSaver bouncing the logo', () => {
     expect(count()).toHaveAccessibleName('0 corner hits, 2 bounces');
   });
 
-  it('reads out corner hits when turned on, with the bounces before them', async () => {
-    localStorage.setItem(SCREEN_SAVER_ANNOUNCE_KEY, 'on');
+  it('announces corner hits to screen readers, with the bounces before them', async () => {
     await bounce(676, 100);
     const status = within(saver()!).getByRole('status');
     expect(status).toBeEmptyDOMElement();
@@ -268,6 +264,42 @@ describe('ScreenSaver bouncing the logo', () => {
     expect(status).toBeEmptyDOMElement();
     wait(7500);
     expect(status).toHaveTextContent(/^1 corner hit, 1 bounce before it$/);
+  });
+
+  it.each([
+    ['says them out loud in the app’s language when turned on', 'on', true, 1],
+    ['keeps quiet unless turned on', 'off', true, 0],
+    ['keeps quiet where the browser can’t speak', 'on', false, 0],
+  ])('%s, and stops when closed', async (_, speak, canSpeak, times) => {
+    const said: string[] = [];
+    if (canSpeak) {
+      vi.stubGlobal('speechSynthesis', {
+        speak: ({ lang, text }: SpeechSynthesisUtterance) => said.push(`${lang}: ${text}`),
+        cancel: () => said.push('cancel'),
+      });
+      vi.stubGlobal(
+        'SpeechSynthesisUtterance',
+        class {
+          lang = '';
+          text: string;
+          constructor(text: string) {
+            this.text = text;
+          }
+        },
+      );
+    }
+    localStorage.setItem(SCREEN_SAVER_SPEAK_KEY, speak);
+    await bounce(676, 100);
+
+    wait(9000);
+
+    expect(count()).toHaveAccessibleName('1 corner hit, 0 bounces since the last one');
+    const sentence = 'en-US: 1 corner hit, 1 bounce before it';
+    expect(said).toEqual(Array(times).fill(sentence));
+
+    fireEvent.click(saver()!);
+
+    expect(said).toEqual(times ? [sentence, 'cancel'] : []);
   });
 
   describe('in a room twice as wide as high', () => {
