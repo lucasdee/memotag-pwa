@@ -6,9 +6,8 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { useTranslation } from 'react-i18next';
 import { useBatteryLevel } from '../hooks/useBatteryLevel';
 import { useNow } from '../hooks/useNow';
-import { useScreenSaver, useScreenSaverBrightness } from '../hooks/useScreenSaver';
+import { speechSupported, useScreenSaver, useScreenSaverBrightness } from '../hooks/useScreenSaver';
 import {
-  SCREEN_SAVER_ANNOUNCE_KEY,
   SCREEN_SAVER_BEST_EXACT_KEY,
   SCREEN_SAVER_BEST_KEY,
   SCREEN_SAVER_BOUNCE_KEY,
@@ -16,8 +15,11 @@ import {
   SCREEN_SAVER_FEWEST_EXACT_KEY,
   SCREEN_SAVER_FEWEST_KEY,
   SCREEN_SAVER_SHOW_BEST_KEY,
+  SCREEN_SAVER_SPEAK_KEY,
   useStoredFlag,
 } from '../hooks/useStoredFlag';
+import { currentLanguage } from '../i18n/i18n';
+import { formattingLocale } from '../i18n/languagePreference';
 import { formatDay, formatTime } from '../utils/format';
 import { readStored, writeStored } from '../utils/storage';
 import BatteryLevel from './BatteryLevel';
@@ -150,14 +152,14 @@ type CountProps = {
 /**
  * The bouncing logo's count of corner hits, which lights up when it goes up, and the bounces since
  * the last one. Under them, if they are turned on, the records on this device, which light up
- * when beaten: the fewest bounces between two corner hits and the most corner hits. Corner hits
- * can also be read out to screen readers as they come.
+ * when beaten: the fewest bounces between two corner hits and the most corner hits. Screen
+ * readers announce corner hits as they come, and the device can say them out loud.
  */
 const CornerCount: FC<CountProps> = ({ score, exact, opacity }) => {
   const { corners, bounces, previous, fewest } = score;
   const { t } = useTranslation();
   const [showBest] = useStoredFlag(SCREEN_SAVER_SHOW_BEST_KEY, true);
-  const [announce] = useStoredFlag(SCREEN_SAVER_ANNOUNCE_KEY);
+  const [speak] = useStoredFlag(SCREEN_SAVER_SPEAK_KEY);
   const bestKey = exact ? SCREEN_SAVER_BEST_EXACT_KEY : SCREEN_SAVER_BEST_KEY;
   const fewestKey = exact ? SCREEN_SAVER_FEWEST_EXACT_KEY : SCREEN_SAVER_FEWEST_KEY;
   // The records before this screen saver: anything else stored counts as none.
@@ -169,6 +171,23 @@ const CornerCount: FC<CountProps> = ({ score, exact, opacity }) => {
   const cornerHits = (count: number) => t('screenSaver.corners', { count });
   const bounceCount = (count: number) => t('screenSaver.bounceCount', { count });
   const counts = { corners: cornerHits(corners), bounces: bounceCount(bounces) };
+  const announcement =
+    corners > 0
+      ? t('screenSaver.announcement', {
+          corners: cornerHits(corners),
+          bounces: bounceCount(previous),
+        })
+      : '';
+
+  useEffect(() => {
+    if (!speak || !announcement || !speechSupported()) return;
+    const utterance = new SpeechSynthesisUtterance(announcement);
+    // The browser's tag for the app's language, so en-GB picks a British voice.
+    utterance.lang = formattingLocale(currentLanguage(), navigator.languages);
+    speechSynthesis.speak(utterance);
+    // Not over the app once the screen saver closes.
+    return () => speechSynthesis.cancel();
+  }, [speak, announcement]);
 
   useEffect(() => {
     if (corners > before) writeStored(bestKey, String(corners));
@@ -208,15 +227,9 @@ const CornerCount: FC<CountProps> = ({ score, exact, opacity }) => {
         </Box>
       )}
       {/* There from the start: screen readers read out a change, not what a new region says. */}
-      {announce && (
-        <Box role='status' sx={HIDDEN}>
-          {corners > 0 &&
-            t('screenSaver.announcement', {
-              corners: cornerHits(corners),
-              bounces: bounceCount(previous),
-            })}
-        </Box>
-      )}
+      <Box role='status' sx={HIDDEN}>
+        {announcement}
+      </Box>
     </>
   );
 };

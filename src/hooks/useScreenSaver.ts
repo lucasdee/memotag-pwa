@@ -41,6 +41,9 @@ const PREVIEW_EVENT = 'screensaverpreview';
 /** Shows the app's one screen saver now, whatever the settings say. */
 export const previewScreenSaver = () => window.dispatchEvent(new Event(PREVIEW_EVENT));
 
+/** Whether the browser can say text out loud (the Web Speech API), for the bouncing logo. */
+export const speechSupported = () => 'speechSynthesis' in window;
+
 // `input` for text that comes without keys, such as dictation.
 const ACTIVITY = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'input'];
 

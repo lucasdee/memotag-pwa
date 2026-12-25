@@ -303,8 +303,9 @@
     "screenSaverShowBestHelp": "Najmniej odbić między dwoma trafieniami w róg i najwięcej trafień w róg na tym urządzeniu, pod licznikiem.",
     "screenSaverExactCorners": "Licz tylko dokładne trafienia w róg",
     "screenSaverExactCornersHelp": "Bez tego liczy się też logo, które trafia w jedną krawędź kilka pikseli przed drugą. Dokładne trafienia są rzadkie, jak na prawdziwych odtwarzaczach, i mają własne rekordy.",
-    "screenSaverAnnounce": "Odczytuj trafienia w róg",
-    "screenSaverAnnounceHelp": "Czytnik ekranu odczytuje każde trafienie w róg wraz z liczbą odbić przed nim.",
+    "screenSaverSpeak": "Odczytuj na głos trafienia w róg",
+    "screenSaverSpeakHelp": "Urządzenie mówi na głos każde trafienie w róg wraz z liczbą odbić przed nim. Czytniki ekranu ogłaszają je i bez tego.",
+    "speechUnsupported": "Ta przeglądarka nie potrafi czytać tekstu na głos.",
     "screenSaverDelay": "Czas bez aktywności",
     "screenSaverPreview": "Podgląd",
     "version": "Wersja {{commit}}, {{date}}"

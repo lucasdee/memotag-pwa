@@ -64,7 +64,7 @@ Everything on this tab is remembered on the device, not the account.
   - **Bouncing logo** (off by default) mimics an old DVD player instead: the logo (`logo512.png`, a quarter of the screen's shorter side) bounces from edge to edge at a random angle, and a number in the centre counts its corner hits, from 0 each time. Under it, "Bounces: 7" counts the edge hits since the last corner hit (or since the screen saver opened), and goes back to 0 at each one. A near corner hit's two edge hits count as the corner hit, not as bounces. Nothing else shows, an update included. Its switches show only while it is on, and stay on while the screen saver is off, as they change what Preview shows:
     - **Show the best scores** (on by default) adds the device's records under the bounces: the fewest bounces between two corner hits ("Fewest: 4", once there is one; the bounces before the first corner hit don't count, as the logo starts at a random spot), and the most corner hits ("Best: 5").
     - **Count only exact corner hits** (off by default): otherwise, hitting one edge within 4% of the logo's size of the other counts too, about one in every few minutes. Exact hits, both edges in the same frame, are rare, and have best scores of their own.
-    - **Read out corner hits** (off by default): a screen reader reads out each corner hit as it comes, with the bounces before it ("4 corner hits, 7 bounces before it"). Whether or not it is on, the count's accessible name includes the bounces ("3 corner hits, 7 bounces since the last one").
+    - **Read out corner hits** (off by default): the device says each corner hit out loud as it comes, with the bounces before it ("4 corner hits, 7 bounces before it"), in a voice for the app's language where the device has one, through the browser's own speech (the Web Speech API), with no screen reader needed. Screen readers announce the same words whether or not it is on, and the count's accessible name includes the bounces ("3 corner hits, 7 bounces since the last one"). Browsers speak only once the page has had a click or a tap, which Preview is; Safari on iPhone and iPad may also want its first words to follow a tap.
     - The count lights up when it goes up, and the best scores when they are beaten. The bounces never light up, as they change every few seconds. They all move every minute like the normal content.
   - In a browser tab, the browser's own bars stay visible, as a page may enter full screen only right after a click. The installed app has none where the system lets it fill the screen, as Android does.
 - **The version** the app runs, at the end of the tab: the commit it was built from and the commit's date.
@@ -193,10 +193,11 @@ How it works: [pwa.md](pwa.md).
 
 The app runs in current browsers. A few features depend on the browser:
 
-| Feature            | Needs                                                                                | Elsewhere                                           |
-| ------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Battery level      | The Battery Status API: Chromium-based browsers                                      | The switch is greyed out and says why               |
-| Keep the screen on | The Screen Wake Lock API: Chromium, Safari 16.4+, Firefox 126+; HTTPS or `localhost` | The switch is greyed out and says why               |
-| Screen saver       | Keep the screen on (above); the battery level in it needs the Battery Status API     | The switch is greyed out and says why               |
-| Install App button | The `beforeinstallprompt` event: Chromium-based browsers                             | Install from the browser's menu, where it offers it |
-| Share into Memotag | The Web Share Target API: Chromium-based browsers, with the app installed            | Paste into New memo                                 |
+| Feature              | Needs                                                                                | Elsewhere                                           |
+| -------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Battery level        | The Battery Status API: Chromium-based browsers                                      | The switch is greyed out and says why               |
+| Keep the screen on   | The Screen Wake Lock API: Chromium, Safari 16.4+, Firefox 126+; HTTPS or `localhost` | The switch is greyed out and says why               |
+| Screen saver         | Keep the screen on (above); the battery level in it needs the Battery Status API     | The switch is greyed out and says why               |
+| Read out corner hits | The Web Speech API's speech synthesis: all current browsers                          | The switch is greyed out and says why               |
+| Install App button   | The `beforeinstallprompt` event: Chromium-based browsers                             | Install from the browser's menu, where it offers it |
+| Share into Memotag   | The Web Share Target API: Chromium-based browsers, with the app installed            | Paste into New memo                                 |
